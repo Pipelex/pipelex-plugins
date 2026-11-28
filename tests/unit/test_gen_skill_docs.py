@@ -1015,7 +1015,8 @@ class TestSkillFailureDiscipline:
             assert "The server authenticates to the API with" not in skill_body, (
                 f"{target_name}/{skill}: the credential sentence lives in shared/credentials.md"
             )
-        login = "**`npx -y @pipelex/mcp@latest login`**"
+        # The user types it, so it names the spelling Windows PowerShell 5.1 runs too (L-261128-8b0b26).
+        login = "**`npx -y @pipelex/mcp@latest login`** (`npx.cmd` on Windows)"
         assert login in body, f"{target_name}: a key error is answered by the workshop's login"
         assert "does not count" not in body, f"{target_name}: a key saved by a login reaches the server now"
         assert "The pipelex CLI's `pipelex login` saves to the same file, so a key it saved counts too." in body
