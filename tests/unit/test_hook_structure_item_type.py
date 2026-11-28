@@ -65,9 +65,10 @@ REFUSED_FIELDS = (
     'type = "dict", key_type = "text", value_type = "Stop"',
     'type = "list", item_type = "string"',
 )
-# A list of a field type, and a list of concepts written as the standard writes it.
+# A list and a dict of a field type, and a list of concepts written as the standard writes it.
 ACCEPTED_FIELDS = (
     'type = "list", item_type = "text"',
+    'type = "dict", key_type = "text", value_type = "text"',
     'type = "list", item_type = "concept", item_concept_ref = "Stop"',
 )
 
