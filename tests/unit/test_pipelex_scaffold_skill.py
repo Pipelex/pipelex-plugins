@@ -673,7 +673,7 @@ class TestMethodAppBranch:
             assert row.startswith("| `refused: no-key` | STOP and offer, running none until the user picks: ")
             # Creating a method app reads the key the Pipelex login saved (L-261128-bcd0e2), so the login comes
             # first, in the spelling Windows PowerShell 5.1 runs as well, then the shell and the hand-written file.
-            login = "their login first, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry;"
+            login = "first the login they run, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry;"
             shell = "a harness restarted from a shell exporting it;"
             hand_written = '`"no-create": true` in `options` and a `<dir>/.env.local` they write'
             assert login in row and shell in row and hand_written in row
@@ -842,7 +842,10 @@ class TestUncreatedCopyReference:
         assert "`npm run create` reads that file and never touches an `.env.local` that already exists. Nothing reads it back" in reference
         # A kept `.env.local` already holds the user's key, so the report does not send them to put it there.
         assert "the report says it was kept, in place of telling the user where their key goes" in reference
-        assert "or from an env file already in the project, `.env.local` or `.env`, and refuses without one" in reference
+        assert (
+            "or from an env file already in the project, `.env.local` or `.env`, or last from the file the Pipelex login saved it in, "
+            "which it never copies into the project, and refuses without one"
+        ) in reference
         assert "so the log's tail is safe to read, and no env file is." in reference
         # The report's plane rule falls back to production, which a file the user wrote may contradict.
         assert "names its plane only from a `PIPELEX_BASE_URL` the shell exports, never production by default" in reference
