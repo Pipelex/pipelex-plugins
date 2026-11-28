@@ -75,7 +75,14 @@ The plugin runs in Claude Code on Windows with PowerShell alone, in the terminal
 **What you need.**
 
 - **Node.js 24.14.1 or later**, from the official installer at [nodejs.org](https://nodejs.org/). The installer puts `node`, `npm` and `npx` on your `PATH`. Open a new PowerShell window afterwards and run `node --version`: a window, an editor or an app started before the install keeps the `PATH` it started with. A Node.js installed with winget, Chocolatey, nvm-windows, Volta or Scoop works the same way: each ships npm beside `node.exe`, which is where the plugin finds `npx`, and puts `node` on the Windows `PATH` that every app starts with. fnm ships npm the same way but puts `node` on the `PATH` only in a terminal whose profile runs `fnm env`, so it serves Claude Code in that terminal and not in the Claude desktop app, which loads no shell profile and needs `node` on the persistent Windows `PATH`.
-- **Claude Code 2.1.139 or later.** Run `claude --version` to see yours.
+- **Claude Code 2.1.139 or later.** Its PowerShell installer, `irm https://claude.ai/install.ps1 | iex`, puts `claude.exe` in `%USERPROFILE%\.local\bin` but does not add that folder to your `Path`, so PowerShell answers that `claude` is not recognized. These lines add it to your user `Path`, with no administrator rights, keep the entries already there as they are, `%VARIABLE%` references included, change nothing when the folder is already listed, and tell Windows the environment changed; then open a new PowerShell window and run `claude --version`:
+
+    ```powershell
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment'); $bin = '%USERPROFILE%\.local\bin'
+    $parts = @($key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' | Where-Object { $_ })
+    if ($parts -notcontains $bin -and $parts -notcontains [Environment]::ExpandEnvironmentVariables($bin)) { $key.SetValue('Path', (($parts + $bin) -join ';'), 'ExpandString') }
+    [Environment]::SetEnvironmentVariable('PIPELEX_PATH_REFRESH', '1', 'User'); [Environment]::SetEnvironmentVariable('PIPELEX_PATH_REFRESH', '', 'User')
+    ```
 - **git on your `PATH`**, which [Git for Windows](https://git-scm.com/download/win) provides, because Claude Code installs a plugin by cloning its marketplace's repository with git.
 
 **Git Bash is not required.** Whether Claude Code runs the agent's own commands in Git Bash or, when it finds none, in PowerShell, the plugin works the same way: the hook and the tools start with no shell at all, and every command the skills give the agent runs as written in Windows PowerShell 5.1 and PowerShell 7 as it does in bash, `pipelex-scaffold`'s included: it makes and serves a new method app through the template's npm scripts, with no `make`, and hands every value you give it, a title or an author's name with an apostrophe included, to its scripts in a file rather than on a command line. One exception remains: on a project made from `pipelex-starter-python`, `pipelex-integrate` still names the project's `make` targets, such as `make add-method`, and on one made from `pipelex-starter-js`, which has no `check` script, `make check`; a Windows machine without `make` cannot run them, and the work to change that is in progress.
@@ -85,10 +92,12 @@ The plugin runs in Claude Code on Windows with PowerShell alone, in the terminal
 ```powershell
 claude plugin marketplace add Pipelex/pipelex-plugins
 claude plugin install pipelex@pipelex-plugins
-npx -y @pipelex/mcp@latest login
+npx.cmd -y @pipelex/mcp@latest login
 ```
 
-The last line is the login, [above](#the-key), which saves the key in `%USERPROFILE%\.pipelex\.env`, the Windows spelling of `~/.pipelex/.env`. If PowerShell answers that running scripts is disabled on this system, it picked npm's `npx.ps1`; run `npx.cmd -y @pipelex/mcp@latest login` instead. The plugin's own start of the tools does not go through `npx.ps1`: it runs npm's `npx-cli.js` with the `node` that runs the launcher.
+The last line is the login, [above](#the-key), which saves the key in `%USERPROFILE%\.pipelex\.env`, the Windows spelling of `~/.pipelex/.env`.
+
+**Type `npm.cmd` and `npx.cmd` in PowerShell.** Windows PowerShell 5.1, the one Windows ships, resolves a bare `npm` or `npx` to npm's `npm.ps1` or `npx.ps1` and, under Windows' default execution policy, refuses to load either, answering that running scripts is disabled on this system. `npm.cmd` and `npx.cmd` run in Windows PowerShell 5.1, PowerShell 7 and `cmd` alike, so type them for every `npm` or `npx` command you run in PowerShell, whether this page, a method app, the agent or the Pipelex tools give it, such as `npx.cmd -y @pipelex/mcp@latest login --paste` or `npm.cmd run serve`. The bare names run in PowerShell 7, and in Windows PowerShell 5.1 after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` where your IT department allows it. The plugin's own start of the tools does not go through `npx.ps1`: it runs npm's `npx-cli.js` with the `node` that runs the launcher.
 
 When you enable the plugin, the configuration dialog asks for an API key, as on every system: leave it empty to use the login's key, or fill it so the hook validates as well as lints. In PowerShell, `$env:PIPELEX_API_KEY = "plx_sk_..."` sets the key for the Claude Code you start from that window, as `export` does in bash, and `$env:PIPELEX_BASE_URL` likewise names another deployment.
 
