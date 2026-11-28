@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The plane of the `.env.local` the method app's `npm run create` wrote in a new copy, for
-// /pipelex-scaffold's report, read from where `npm run create` took its base URL rather than from the file.
+// The plane a new method app runs against in local development, for /pipelex-scaffold's report, read from
+// where `npm run create` took its base URL and the dev server takes it again at each start, rather than from
+// the project's `.env.local`, which holds no base URL after a run on the login's key.
 //
 // Usage: node plane.mjs
 //
@@ -8,8 +9,9 @@
 // set, which `npm run create` then writes as the hosted API's; `other` for any other base URL. The exit
 // code is presentation: always 0.
 //
-// The rule is `npm run create`'s for a copy holding no env file of its own, which is what the family's
-// initializer makes (pipelex-sdk, `method-apps/webapp-js/scripts/lib/create.mts`, `resolveCreateDeps`):
+// The rule is `npm run create`'s and the dev server's for a copy holding no env file of its own, which is what
+// the family's initializer makes (pipelex-sdk, `method-apps/webapp-js/docs/create.md`, "The login's key", from
+// `@pipelex/create-method-app` 0.74.1):
 //
 // - a `PIPELEX_BASE_URL` the shell sets is the base URL;
 // - else, when the shell exports no `PIPELEX_API_KEY`, the run took the key the Pipelex login saved, and

@@ -47,7 +47,7 @@ PRISTINE_SUBJECT_PREFIX = "Start from Pipelex/pipelex-sdk/method-apps/webapp-js 
 PRISTINE_SUBJECT_PREFIX_BEFORE_THE_MOVE = "Start from Pipelex/pipelex-method-apps/webapp-js "
 PRISTINE_COPY_COMMIT = "git -C '<dir>' add -A -- .\ngit -C '<dir>' commit -m \"Start from Pipelex/pipelex-sdk/method-apps/webapp-js <version>\" -- ."
 TARGETS = ("prod", "codex", "mistral-vibe")
-# The method app's report reads the plane of the `.env.local` `npm run create` wrote with this script, run by
+# The method app's report reads the plane it runs against in local development with this script, run by
 # `node` in every shell, since a POSIX `${VAR:-…}` test is no PowerShell command. It follows the base URL to
 # where `npm run create` took it, the login's file included, and prints a word, never a value.
 PLANE_TEST = 'node "<skill-dir>/scripts/plane.mjs"'
@@ -324,12 +324,9 @@ class TestPipelexScaffoldSkill:
                 "[references/initializers.md](references/initializers.md) gives each, never the URL"
             ) in body
             assert "`ignored:`" not in body
-            # The method app's report still reads the plane by a test, never an echo, and only of the file
-            # `npm run create` wrote: one the user wrote is `uncreated-copy.md`'s to report.
-            assert any(
-                f"the plane of the `.env.local` `npm run create` wrote, `{PLANE_TEST.replace('<skill-dir>', spelled)}`" in body
-                for spelled in SKILL_DIR_SPELLINGS
-            )
+            # The method app's report reads the plane by a script, never an echo, from the sources `npm run create`
+            # and the dev server take the base URL from: a file the user wrote is `uncreated-copy.md`'s to report.
+            assert any(f"the plane it runs against, `{PLANE_TEST.replace('<skill-dir>', spelled)}`" in body for spelled in SKILL_DIR_SPELLINGS)
             # The env file's own command left the skill: the script is the only thing that writes it.
             assert ">> <dir>/.env" not in body
             assert "cp -n" not in body
@@ -748,9 +745,13 @@ class TestMethodAppBranch:
             assert "Nothing is run through the method." in body
             assert "**On the method app, the URL comes first**" in body
             assert "how the verdict says to stop it" in body
-            # The running app took the key from the shell that started it; a restart from another shell
-            # reads `.env.local`, where the user's own key goes.
-            assert "the user puts their own key in `<dir>/.env.local` before restarting it from another shell with `npm run serve` in `<dir>`" in body
+            # The dev server takes the key from the shell, else the project's env files, else the Pipelex login's
+            # file (`@pipelex/create-method-app` 0.74.1), so a restart says which; production's own key is in the
+            # warning `npm run create` prints, which the report relays.
+            assert (
+                "a restart, `npm run serve` in `<dir>`, runs on the shell's key, else one the user puts in `<dir>/.env.local`, else the login's."
+                in body
+            )
             # Windows PowerShell 5.1 refuses a typed `npm` under the default execution policy (L-261128-8b0b26).
             assert "`npm run codegen` after a bundle edit, each `npm` typed `npm.cmd` on Windows." in body
             assert "`make serve` inside the project restarts it" not in body
@@ -898,7 +899,8 @@ class TestUncreatedCopyReference:
         # A kept `.env.local` already holds the user's key, so the report does not send them to put it there.
         assert "the report says it was kept, in place of telling the user where their key goes" in reference
         assert (
-            "or from an env file already in the project, `.env.local` or `.env`, or last from the file the Pipelex login saved it in, "
+            "or from an env file already in the project that the dev server loads, `.env.local`, `.env` and their development variants, "
+            "or last from the file the Pipelex login saved it in, "
             "which it never copies into the project, and refuses without one"
         ) in reference
         assert "so the log's tail is safe to read, and no env file is." in reference
