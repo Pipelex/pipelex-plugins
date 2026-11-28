@@ -8,8 +8,9 @@
 // <dir> is exactly that:
 //   - <dir> is the root of its own repository, whose `.git` is a directory in it, not a file pointing at a
 //     repository elsewhere;
-//   - that repository holds one commit, on every ref, the stash included, and its subject is the pristine
-//     commit's as the initializer writes it, `Start from Pipelex/pipelex-sdk/method-apps/webapp-js …`;
+//   - that repository holds one commit, on every ref and in every reflog, the stash included, so that work
+//     amended into it or reset away refuses too, and its subject is the pristine commit's as the initializer
+//     writes it, `Start from Pipelex/pipelex-sdk/method-apps/webapp-js …`;
 //   - the work tree holds nothing beside that commit but what the dry run itself wrote: the installed
 //     `node_modules/`, husky's `.husky/_/`, and `package-lock.json`, which `npm install` may rewrite. Any
 //     other change, untracked file or ignored file refuses, an `.env.local` the user wrote included.
@@ -21,7 +22,9 @@
 //                         git-failed (git could not read <dir>, with git's message on stderr), not-root
 //                         (<dir> is not the root of a repository of its own), not-pristine (its history is
 //                         not the pristine commit alone; what it holds on stderr) or changed (the work tree
-//                         holds something the dry run did not write; git's status lines on stderr)
+//                         holds something the dry run did not write; git's status lines on stderr) or
+//                         working-directory (the directory the script ran in lies inside <dir> without
+//                         being <dir>, and deleting it would stop the removal part way on Windows)
 //   failed: remove        the deletion stopped part way, with the system's message on stderr: what is left
 //                         of <dir> stays, and the user removes it
 // The exit code is presentation: 0 on removed or emptied.
@@ -63,8 +66,9 @@ const GIT_ENV = Object.fromEntries(
 );
 
 // git with its arguments as an array and no shell, its output without trailing line breaks.
-function git(args) {
-  const result = spawnSync("git", args, { encoding: "utf8", env: GIT_ENV, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+function git(args, extraEnv = {}) {
+  const env = { ...GIT_ENV, ...extraEnv };
+  const result = spawnSync("git", args, { encoding: "utf8", env, maxBuffer: 64 * 1024 * 1024, windowsHide: true });
   const stdout = (result.stdout ?? "").replace(/[\r\n]+$/, "");
   const stderr = (result.stderr ?? "").replace(/[\r\n]+$/, "");
   const message = [stdout, stderr, result.error?.message ?? ""].filter(Boolean).join("\n");
@@ -109,8 +113,9 @@ function discardCopy(args) {
 
   // `--show-prefix` prints nothing at a work tree's root and inside a `.git` directory alike, so the
   // second question tells them apart; a `.git` file is a linked worktree or a submodule, whose repository
-  // lives elsewhere and is no copy the initializer made.
-  const prefix = git(["-C", dir, "rev-parse", "--show-prefix"]);
+  // lives elsewhere and is no copy the initializer made. git's message is read in the C locale, so that
+  // "not a git repository" is the same words in every language git speaks.
+  const prefix = git(["-C", dir, "rev-parse", "--show-prefix"], { LC_ALL: "C", LANGUAGE: "C" });
   if (!prefix.ok) {
     refuse(/not a git repository/i.test(prefix.message) ? "not-root" : "git-failed", prefix.message);
   }
@@ -118,10 +123,12 @@ function discardCopy(args) {
     refuse("not-root", `${dir} is not the root of a repository of its own`);
   }
 
-  const commits = git(["-C", dir, "rev-list", "--all", "--count"]);
+  // The initializer makes its repository with `git init` and one `git commit`, so a preview's reflogs hold
+  // the pristine commit alone; `--reflog` counts a commit an amend or a reset left behind.
+  const commits = git(["-C", dir, "rev-list", "--all", "--reflog", "--count"]);
   const subject = git(["-C", dir, "log", "-1", "--format=%s", "HEAD"]);
   if (!commits.ok || commits.out !== "1" || !subject.ok || !PRISTINE_SUBJECT.test(subject.out)) {
-    const history = git(["-C", dir, "log", "--all", "--format=%h %s", "-n", "5"]);
+    const history = git(["-C", dir, "log", "--all", "--reflog", "--format=%h %s", "-n", "5"]);
     refuse("not-pristine", history.ok && history.out !== "" ? history.out : `${dir} has no pristine commit`);
   }
 
@@ -135,11 +142,16 @@ function discardCopy(args) {
   }
 
   // Windows refuses to delete a process's working directory, and a shell standing in a deleted directory
-  // misbehaves elsewhere, so a copy made "here" is emptied and kept.
+  // misbehaves elsewhere, so a copy made "here" is emptied and kept, and a working directory below <dir>,
+  // which the removal would reach part way through, refuses before anything is deleted.
   const here = physicalDirectory(process.cwd());
+  const atHere = here !== null && path.relative(dir, here) === "";
+  if (here !== null && !atHere && within(dir, here)) {
+    refuse("working-directory", `the working directory ${here} is inside ${dir}: run this from ${dir} or from outside it`);
+  }
   const options = { recursive: true, force: true, maxRetries: 3 };
   try {
-    if (here !== null && within(dir, here)) {
+    if (atHere) {
       for (const entry of fs.readdirSync(dir)) {
         fs.rmSync(path.join(dir, entry), options);
       }

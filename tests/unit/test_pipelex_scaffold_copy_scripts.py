@@ -863,6 +863,29 @@ class TestDiscardCopy:
         assert result.stdout == "refused: not-pristine\n"
         assert target.is_dir()
 
+    @pytest.mark.parametrize("fold", ["amend", "reset"])
+    def test_work_amended_into_the_pristine_commit_or_reset_away_refuses(self, tmp_path: Path, fold: str) -> None:
+        """The reflog still holds work folded into the pristine commit, or committed and reset away, which the user can
+        recover, so the history counts it."""
+        target = _preview(tmp_path / "receipt-review")
+        (target / "package.json").write_text("{}\n", encoding="utf-8")
+        if fold == "amend":
+            _git(target, "commit", "-q", "-a", "--amend", "--no-edit")
+        else:
+            _git(target, "commit", "-q", "-a", "-m", "the user's own change")
+            _git(target, "reset", "-q", "--hard", "HEAD~1")
+        result = _node(DISCARD_COPY, str(target), cwd=tmp_path)
+        assert result.stdout == "refused: not-pristine\n"
+        assert target.is_dir()
+
+    def test_a_working_directory_below_the_copy_refuses(self, tmp_path: Path) -> None:
+        """Deleting the directory a process stands in fails part way on Windows, so it refuses before deleting anything."""
+        target = _preview(tmp_path / "receipt-review")
+        result = _node(DISCARD_COPY, str(target), cwd=target / "node_modules")
+        assert result.returncode == 1
+        assert result.stdout == "refused: working-directory\n"
+        assert (target / ".git").is_dir() and (target / "node_modules" / "fake-dep").is_dir()
+
     def test_a_commit_on_another_ref_refuses(self, tmp_path: Path) -> None:
         """The stash and every branch count, since a commit there is the user's work."""
         target = _preview(tmp_path / "receipt-review")
