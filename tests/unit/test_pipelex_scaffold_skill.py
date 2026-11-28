@@ -669,10 +669,15 @@ class TestMethodAppBranch:
             assert "`write-env-file.mjs` moves it" not in body
             assert "`filled`" not in body
             row = next(line for line in body.splitlines() if line.startswith("| `refused: no-key` |"))
-            assert "a harness restarted from a shell that exports the key" in row
-            # An unattended model took the second way itself in the phase 5b smoke sessions.
-            assert row.startswith("| `refused: no-key` | STOP and offer two ways, running neither until the user picks: ")
-            assert '`"no-create": true` in `options` and a `<dir>/.env.local` the user writes in their own editor' in row
+            # An unattended model took the `no-create` way itself in the phase 5b smoke sessions.
+            assert row.startswith("| `refused: no-key` | STOP and offer, running none until the user picks: ")
+            # Creating a method app reads the key the Pipelex login saved (L-261128-bcd0e2), so the login comes
+            # first, in the spelling Windows PowerShell 5.1 runs as well, then the shell and the hand-written file.
+            login = "their login first, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry;"
+            shell = "a harness restarted from a shell exporting it;"
+            hand_written = '`"no-create": true` in `options` and a `<dir>/.env.local` they write'
+            assert login in row and shell in row and hand_written in row
+            assert row.index(login) < row.index(shell) < row.index(hand_written)
             # A key is refused by every plane but the one that issued it.
             assert "never substitute a base URL the user did not declare" in body
             assert "a git identity is the user's to set, never yours" in body
@@ -691,6 +696,8 @@ class TestMethodAppBranch:
             # The running app took the key from the shell that started it; a restart from another shell
             # reads `.env.local`, where the user's own key goes.
             assert "the user puts their own key in `<dir>/.env.local` before restarting it from another shell with `npm run serve` in `<dir>`" in body
+            # Windows PowerShell 5.1 refuses a typed `npm` under the default execution policy (L-261128-8b0b26).
+            assert "`npm run codegen` after a bundle edit, each `npm` typed `npm.cmd` on Windows." in body
             assert "`make serve` inside the project restarts it" not in body
             # The warnings are relayed, the LICENSE holder first.
             assert "first that `LICENSE` still names the template's holder when it does" in body
