@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tomllib
 from pathlib import Path
-from typing import ClassVar
+from typing import ClassVar, cast
 
 import pytest
 
@@ -53,14 +53,14 @@ FRONTMATTER_BODY = '{%- if platform == "claude" -%}\nallowed-tools:\n  - Bash\n{
 
 
 # Minimal hook templates for every platform. render_templates declares hooks
-# per platform (Claude: hooks.json + check-mthds.sh; Codex: codex-hooks.json;
+# per platform (Claude: hooks.json + check-mthds.mjs + launch-pipelex-mcp.mjs; Codex: codex-hooks.json;
 # Vibe: ai.mistral.vibe/hooks.toml + check-mthds-vibe.sh + the mcp/vibe-mcp.toml
 # launcher fragment), so any test tree that reaches skill/hook rendering must
 # provide them or render fails with "hook template not found".
 HOOK_TEMPLATE_BODIES = {
     "hooks/hooks.json.j2": '{"hooks": {"PostToolUse": []}}\n',
-    "hooks/check-mthds.sh.j2": "#!/usr/bin/env bash\nexit 0\n",
-    "hooks/launch-pipelex-mcp.sh.j2": "#!/usr/bin/env bash\nexit 0\n",
+    "hooks/check-mthds.mjs.j2": "process.exit(0);\n",
+    "hooks/launch-pipelex-mcp.mjs.j2": "process.exit(0);\n",
     "hooks/codex-hooks.json.j2": '{"hooks": {"PostToolUse": []}}\n',
     "hooks/check-mthds-codex.sh.j2": "#!/usr/bin/env bash\nexit 0\n",
     "ai.mistral.vibe/hooks.toml.j2": (
@@ -733,18 +733,30 @@ class TestTargetConfig:
         assert manifest["mcpServers"] == {
             "pipelex": {
                 "type": "stdio",
-                "command": "${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.sh",
-                "args": [],
-                "env": {"PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}", "PIPELEX_PLUGIN_BASE_URL": "${user_config.base_url}"},
+                "command": "node",
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
+                "env": {"PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}"},
             }
         }
         rendered = render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, config.template_vars, include_skills=[], target_name="prod")
-        launcher = rendered[self.REPO_ROOT / "hooks" / "launch-pipelex-mcp.sh"]
-        hook = rendered[self.REPO_ROOT / "hooks" / "check-mthds.sh"]
-        for key in ("API_KEY", "BASE_URL"):
-            assert f'export PIPELEX_{key}="$PIPELEX_PLUGIN_{key}"' in launcher
-            assert f'export PIPELEX_{key}="$CLAUDE_PLUGIN_OPTION_{key}"' in hook
-        assert launcher.rstrip().endswith('exec node "../pipelex-mcp/dist/main.js"')
+        launcher = rendered[self.REPO_ROOT / "hooks" / "launch-pipelex-mcp.mjs"]
+        hook = rendered[self.REPO_ROOT / "hooks" / "check-mthds.mjs"]
+        assert "env.PIPELEX_API_KEY = process.env.PIPELEX_PLUGIN_API_KEY;" in launcher
+        assert "env.PIPELEX_API_KEY = process.env.CLAUDE_PLUGIN_OPTION_API_KEY;" in hook
+        assert 'const COMMAND = "node";\nconst ARGS = ["../pipelex-mcp/dist/main.js"];' in launcher
+
+    def test_the_plugin_asks_for_the_key_alone(self) -> None:
+        """The base URL is not a plugin option: the hosted API is the default, and another plane is
+        the developer's to set in the shell or in `~/.pipelex/.env` (`docs/decisions.md`, "The base
+        URL is not a plugin option"). An option added back here would prompt every user at enable."""
+        defaults_server = load_defaults(self.REPO_ROOT / "targets")["mcp_server"]
+        assert isinstance(defaults_server, dict)
+        user_config = defaults_server["user_config"]
+        assert isinstance(user_config, dict)
+        assert set(cast("dict[str, object]", user_config)) == {"api_key"}
+        manifest = json.loads((self.REPO_ROOT / "pipelex" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        assert set(manifest["userConfig"]) == {"api_key"}
+        assert "PIPELEX_PLUGIN_BASE_URL" not in json.dumps(manifest)
 
     def test_a_nested_table_merges_an_array_replaces_and_no_target_aliases_another(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
@@ -799,7 +811,7 @@ class TestPluginManifests:
     def test_claude_plugin_json_declares_mcp_server_with_user_config(self, tmp_path: Path) -> None:
         """With a user_config block, the Claude manifest declares userConfig
         (prompted at enable time) and routes the MCP spawn through the
-        launch-pipelex-mcp.sh wrapper, injecting each option as
+        launch-pipelex-mcp.mjs launcher run by `node`, injecting each option as
         PIPELEX_PLUGIN_<KEY> via `${user_config.*}` substitution — the only
         credential channel on GUI launches (Claude Desktop has no shell env).
 
@@ -817,8 +829,8 @@ class TestPluginManifests:
         assert plugin_json["mcpServers"] == {
             "pipelex": {
                 "type": "stdio",
-                "command": "${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.sh",
-                "args": [],
+                "command": "node",
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
                 "env": {
                     "PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}",
                     "PIPELEX_PLUGIN_BASE_URL": "${user_config.base_url}",
@@ -826,10 +838,10 @@ class TestPluginManifests:
             }
         }
 
-    def test_claude_plugin_json_without_user_config_spawns_directly(self, tmp_path: Path) -> None:
-        """Without a user_config block, the Claude manifest spawns the workshop
-        command directly — Claude Code passes the full shell env to the spawned
-        server (verified in live plugin-dir sessions)."""
+    def test_claude_plugin_json_without_user_config_still_starts_the_launcher(self, tmp_path: Path) -> None:
+        """Without a user_config block, the Claude manifest still starts the Node
+        launcher, never `npx` itself, which is a batch file Claude Code cannot
+        spawn on Windows; with nothing to promote, the entry carries no env."""
         tree = _create_codex_tree(tmp_path)
         config = load_target_config(tree / "targets", "prod")
         mcp_server = config.template_vars["mcp_server"]
@@ -840,8 +852,8 @@ class TestPluginManifests:
         assert plugin_json["mcpServers"] == {
             "pipelex": {
                 "type": "stdio",
-                "command": "npx",
-                "args": ["-y", "@pipelex/mcp@latest"],
+                "command": "node",
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
             }
         }
 
@@ -968,14 +980,14 @@ class TestSkillFailureDiscipline:
             absent = credentials.split("## The tool is absent", 1)[1].split("## Where the key comes from", 1)[0]
             assert "plugin manifest spawns" not in credentials, f"{target_name}: Vibe's plugin declares no server"
             assert "`mcp/vibe-mcp.toml`" in absent, f"{target_name}: Vibe's message must point at the shipped MCP fragment"
-            assert 'cat "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex/mcp/vibe-mcp.toml" >> "${VIBE_HOME:-$HOME/.vibe}/config.toml"' in absent, (
-                f"{target_name}: Vibe's message must give the command that appends the entry"
+            assert "append the plugin's `mcp/vibe-mcp.toml`, which is `plugins/pipelex/mcp/vibe-mcp.toml` in that file's directory" in absent, (
+                f"{target_name}: Vibe's message must say where the entry to append is, in words every shell's user can follow"
             )
             assert "`$VIBE_HOME/config.toml` when `VIBE_HOME` is set" in absent, f"{target_name}: name the file Vibe reads (L-260912-cd8054)"
             assert "rewrite a list on one `mcp_servers = [...]` line as `[[mcp_servers]]` tables" in absent, (
                 f"{target_name}: an inline array must become tables (L-260912-fdbf27)"
             )
-            assert absent.index("delete the `mcp_servers = []` line") < absent.index("cat "), (
+            assert absent.index("delete the `mcp_servers = []` line") < absent.index("Then append"), (
                 f"{target_name}: the deletion that keeps Vibe starting comes before the command that appends"
             )
             assert "env" not in absent, f"{target_name}: the entry carries no key, so the stop line sends the user to no env table"
@@ -1062,7 +1074,7 @@ class TestSharedSkillIncludes:
         "now stale and offer": "skills/shared/stale-types-notice.md.j2",
         "`PipeFunc` is experimental": "skills/shared/pipefunc-warning.md.j2",
         "**Save the linked method's draft.**": "skills/shared/saved-copy-notice.md.j2",
-        "One search over the link files": "skills/shared/catalog-id-bridge.md.j2",
+        "One search, from the working directory down and ignored files included,": "skills/shared/catalog-id-bridge.md.j2",
         "read [the catalog-id reference]({{ shared_dir }}/catalog-id.md) before reading any file": "skills/shared/catalog-id-pointer.md.j2",
         "a `setup.py` or a `requirements.txt` at or above the working directory": "skills/shared/project-root.md.j2",
         "read [methods-dir.md]({{ shared_dir }}/methods-dir.md) before choosing": "skills/shared/methods-dir-pointer.md.j2",
@@ -1960,13 +1972,18 @@ class TestPipelexCatalogSkill:
         assert "ask the user for the directory name" in body
 
     def test_the_pull_stops_on_a_method_app(self) -> None:
-        """`make add-method` writes the action trio, the narrower and the registry
+        """`npm run add-method` writes the action trio, the narrower and the registry
         entry around the bundle, so a plain write leaves the app unable to see it.
-        The pull mirrors the stop `/pipelex-design` already makes."""
+        The pull mirrors the stop `/pipelex-design` already makes. Both name the npm
+        script, never the make target, which a Windows machine without make cannot run."""
         body = self.catalog_skill
-        assert "make add-method" in body
+        assert "npm run add-method" in body
+        assert "make add-method" not in body
         design = _skill_source(self.TEMPLATES / "pipelex-design")
-        assert "make add-method" in design, "the pull mirrors design's stop, so design must still carry it"
+        assert "npm run add-method" in design, "the pull mirrors design's stop, so design must still carry it"
+        assert "make add-method" not in design
+        for text in (body, design):
+            assert "add-method --" not in text, "PowerShell can drop a `--` before npm's shim sees it"
 
     def test_a_failed_link_write_is_never_reported_as_unlinked(self) -> None:
         """The workshop distinguishes linked-but-stale from genuinely-unlinked, and
@@ -2465,17 +2482,18 @@ class TestSyntheticInputsSkill:
 
     def test_environment_ladder_has_both_rungs_and_a_graceful_stop(self) -> None:
         body = self.synthetic
-        assert "**Rung 1 — `uv` is on `PATH`**" in body
-        assert "**Rung 2 — no `uv`, but `python3` with `venv` and `pip`.**" in body
-        assert "pipelex-plugins/synth-venv" in body
-        # The venv rung is read from its reference when `uv` is absent (the size diet, phase 6).
-        assert "When `uv` is not on `PATH` (the preflight prints nothing, and `command -v uv` finds nothing" in body
-        assert "for a format that has no preflight), read [venv.md](references/venv.md) before creating anything" in body
+        assert "**Rung 1 — `uv --version` answers**" in body
+        assert "**Rung 2 — no `uv`, but a Python 3 with `venv` and `pip`.**" in body
+        # The venv rung is read from its reference when `uv` is absent (the size diet, phase 6), and its procedure
+        # is a script every shell runs by path (the Windows campaign).
+        assert "When `uv --version` fails, read [venv.md](references/venv.md) before creating anything." in body
+        assert "The rung runs `{{ skill_dir }}/scripts/synth_venv.py`" in body
         venv = (self.REPO_ROOT / "skills" / "pipelex-synthetic-inputs" / "references" / "venv.md").read_text(encoding="utf-8")
-        assert "the runner line becomes `\"$VENV/bin/python\" << 'PYEOF'`" in venv
-        assert "That substitution is the only difference between the rungs" in venv
-        assert "**substitute the absolute path this command printed**" in venv, "the runner line must not be handed over as a $VENV reference"
-        assert "curl -LsSf https://astral.sh/uv/install.sh" in body
+        assert "pipelex-plugins/synth-venv" in venv
+        assert "That is the only difference between the rungs" in venv
+        assert "Call the interpreter through the runner, never by its printed path" in venv
+        assert "curl -LsSf https://astral.sh/uv/install.sh" in venv
+        assert 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"' in venv
         assert "return **no path** with the reason" in body
 
     def test_declares_no_mcp_tool(self) -> None:
@@ -3045,7 +3063,7 @@ class TestHookRendering:
         Every platform has an entry, an empty one where it has no hooks, so the renderer looks a platform
         up by index and an unmapped one fails instead of rendering Claude's hooks."""
         assert set(HOOK_TEMPLATES_BY_PLATFORM) == set(Platform)
-        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CLAUDE] == ["hooks/hooks.json.j2", "hooks/check-mthds.sh.j2", "hooks/launch-pipelex-mcp.sh.j2"]
+        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CLAUDE] == ["hooks/hooks.json.j2", "hooks/check-mthds.mjs.j2", "hooks/launch-pipelex-mcp.mjs.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CODEX] == ["hooks/codex-hooks.json.j2", "hooks/check-mthds-codex.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.MISTRAL_VIBE] == ["ai.mistral.vibe/hooks.toml.j2", "hooks/check-mthds-vibe.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.AGENT_SKILLS] == []
@@ -3073,7 +3091,8 @@ class TestHookRendering:
         results = render_templates(template_tree / "templates", template_tree, DEFAULT_VARS)
         output_names = {path.name for path in results}
         assert "hooks.json" in output_names
-        assert "check-mthds.sh" in output_names
+        assert "check-mthds.mjs" in output_names
+        assert "launch-pipelex-mcp.mjs" in output_names
         assert "codex-hooks.json" not in output_names
 
     def test_codex_renders_only_codex_hook(self, tmp_path: Path) -> None:
@@ -3083,7 +3102,7 @@ class TestHookRendering:
         assert "codex-hooks.json" in output_names
         assert "check-mthds-codex.sh" in output_names
         assert "hooks.json" not in output_names
-        assert "check-mthds.sh" not in output_names
+        assert "check-mthds.mjs" not in output_names
         assert "vibe-mcp.toml" not in output_names
 
     def test_vibe_renders_toml_and_vibe_script(self, tmp_path: Path) -> None:
@@ -3094,11 +3113,20 @@ class TestHookRendering:
         assert tree / "mcp" / "vibe-mcp.toml" in results
         assert not any(path.name == "vibe-hooks.toml" for path in results)
 
-    def test_generate_makes_hook_script_executable(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
-        hook_script = template_tree / "pipelex" / "hooks" / "check-mthds.sh"
+    def test_generate_makes_hook_script_executable(self, tmp_path: Path) -> None:
+        tree = _create_codex_tree(tmp_path)
+        generate(tree, "codex")
+        hook_script = tree / "pipelex-codex" / "hooks" / "check-mthds-codex.sh"
         assert hook_script.is_file()
         assert os.access(hook_script, os.X_OK)
+
+    @pytest.mark.cross_os
+    def test_generate_writes_lf_line_endings(self, template_tree: Path) -> None:
+        """The build writes `\n` whatever the OS, so a build on Windows matches the checked-in trees byte for byte."""
+        generate(template_tree, "prod")
+        for path in (template_tree / "pipelex").rglob("*"):
+            if path.is_file():
+                assert b"\r\n" not in path.read_bytes(), f"{path} was written with CRLF line endings"
 
     def test_all_platforms_declare_check_mjs_static_asset(self) -> None:
         """One vendored check.mjs bundle serves every hook platform, and its MIT notice ships beside it on each."""

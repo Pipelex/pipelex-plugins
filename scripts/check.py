@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -13,7 +15,7 @@ from typing import Any, cast
 
 import yaml
 
-from scripts.gen_skill_docs import CLAUDE_MCP_LAUNCHER_COMMAND, MCP_SERVER_NAME, SHARED_TEMPLATES, Platform
+from scripts.gen_skill_docs import CLAUDE_MCP_LAUNCHER_ARGS, CLAUDE_MCP_LAUNCHER_COMMAND, MCP_SERVER_NAME, SHARED_TEMPLATES, Platform
 from scripts.hook_bundle import HOOK_BUNDLE_PATH, HOOK_NOTICES_PATH, inlined_packages, read_bundle, read_provenance, unpublished_sources
 from scripts.skill_links import skill_link_errors
 
@@ -617,6 +619,73 @@ def check_build_error_markers(base_dir: Path) -> list[str]:
     return errors
 
 
+# What a shipped file is run by: bash, Node or Python. A file with another suffix is a script too when it opens
+# with a shebang line.
+SCRIPT_SUFFIXES = frozenset({".sh", ".bash", ".mjs", ".cjs", ".js", ".py"})
+SHEBANG = b"#!"
+
+
+def _is_script(path: Path) -> bool:
+    if path.suffix in SCRIPT_SUFFIXES:
+        return True
+    with path.open("rb") as stream:
+        return stream.read(len(SHEBANG)) == SHEBANG
+
+
+def _eol_attributes(base_dir: Path, rel_paths: list[str]) -> dict[str, str]:
+    """The `eol` attribute of each path, as the repository's own attribute files set it.
+
+    The machine's global attributes file and the system one are kept out: they pin nothing for the
+    user who clones the plugin. Raises `OSError` or `subprocess.CalledProcessError` when git cannot
+    answer, as outside a work tree.
+    """
+    env = {**os.environ, "GIT_ATTR_NOSYSTEM": "1"}
+    completed = subprocess.run(
+        ["git", "-c", f"core.attributesFile={os.devnull}", "check-attr", "--stdin", "-z", "eol"],
+        cwd=base_dir,
+        env=env,
+        input="".join(f"{rel}\0" for rel in rel_paths).encode("utf-8"),
+        capture_output=True,
+        check=True,
+    )
+    fields = completed.stdout.decode("utf-8").split("\0")
+    return {fields[idx]: fields[idx + 2] for idx in range(0, len(fields) - 2, 3)}
+
+
+def check_script_line_endings(base_dir: Path) -> list[str]:
+    """Check that every script a target ships is pinned to LF by `.gitattributes`, and holds LF.
+
+    Git for Windows installs with `core.autocrlf=true`, and Claude Code installs a marketplace
+    plugin with `git clone`, so a script no `eol=lf` attribute pins is checked out with CRLF on a
+    default Windows machine: bash stops on its first line (`set -euo pipefail\\r`), and a gate a
+    skill copies into the user's project arrives with CRLF too. The attribute is read from the
+    repository's attribute files, never the machine's global or system ones, through git itself
+    (`.git/info/attributes` still counts locally, but a clone never carries it), so a later rule
+    that unpins a path counts as git counts it. A script written with CRLF fails as well, since
+    the attribute normalises what is committed but not a copy already on disk.
+    """
+    scripts: list[tuple[str, Path]] = []
+    for output_dir in _collect_output_dirs(base_dir):
+        for path in _generated_files(base_dir, output_dir):
+            if _is_script(path):
+                scripts.append((path.relative_to(base_dir).as_posix(), path))
+    if not scripts:
+        return []
+    scripts.sort()
+    try:
+        eol = _eol_attributes(base_dir, [rel for rel, _ in scripts])
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        return [f"{base_dir}: cannot read the git attributes of the shipped scripts ({detail})"]
+    errors: list[str] = []
+    for rel, path in scripts:
+        if eol.get(rel) != "lf":
+            errors.append(f"{rel}: no `eol=lf` attribute pins this script to LF, so a Windows clone checks it out with CRLF")
+        if b"\r\n" in path.read_bytes():
+            errors.append(f"{rel}: holds CRLF line endings; a shipped script must be written with LF")
+    return errors
+
+
 def check_skill_ceiling(base_dir: Path) -> list[str]:
     """Name every rendered SKILL.md longer than the compaction ceiling, on every target.
 
@@ -641,6 +710,141 @@ def check_skill_links(base_dir: Path) -> list[str]:
     errors: list[str] = []
     for output_dir in _collect_output_dirs(base_dir):
         errors.extend(skill_link_errors(output_dir / "skills", base_dir, boundary=output_dir))
+    return errors
+
+
+# Shell-neutral skill text (L-261126-4c4a95). A command a skill gives the model, or the model gives the user,
+# must run in every shell the harness may use: bash and zsh, and on Windows PowerShell 7 and Windows
+# PowerShell 5.1, which has neither `&&` nor `||` between commands. Where no shared form exists, the step is a
+# Node script run by path or the agent's own file tools (docs/build-targets.md, "Commands every shell runs").
+#
+# Only code is read: inline code spans, and fenced blocks whose language is a shell's or unnamed. A fence in
+# another language (`ts`, `json`, `python`, `toml`, `make`…) is code for another reader, such as an npm
+# script, which npm runs through cmd.exe on Windows, where `&&` works. `${CLAUDE_SKILL_DIR}` and
+# `${CLAUDE_PLUGIN_ROOT}` are substituted by Claude Code before any shell runs, so they are not constructs, and
+# nor are Claude Code's other substitutions, `$ARGUMENTS` among them: none is an environment variable.
+CLAUDE_CODE_SUBSTITUTIONS = r"(?:CLAUDE_SKILL_DIR|CLAUDE_PLUGIN_ROOT|CLAUDE_PLUGIN_DATA|CLAUDE_SESSION_ID|ARGUMENTS)"
+POSIX_SHELL_FENCE_LANGUAGES = frozenset({"", "bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat"})
+POSIX_SHELL_CONSTRUCTS: tuple[tuple[str, re.Pattern[str], str], ...] = (
+    ("command -v", re.compile(r"\bcommand -v\b"), "run the tool with `--version`, which every shell runs"),
+    (
+        "'\\''",
+        re.compile(r"'\\''"),
+        "PowerShell spells a quote inside single quotes `''`, so a value holding one has no quoting both shells read; "
+        "pass it in a file a script reads",
+    ),
+    ("mkdir -p", re.compile(r"\bmkdir -p\b"), "PowerShell's `mkdir` takes no `-p`; let a script or the agent's file tools create it"),
+    ("mktemp", re.compile(r"\bmktemp\b"), "Windows has no `mktemp`; make the directory with Node's `fs.mkdtempSync`"),
+    ("${VAR:-…}", re.compile(r"\$\{[A-Za-z_]\w*:?[-=?+]"), "a POSIX parameter expansion, which PowerShell does not read"),
+    ("/tmp", re.compile(r"(?<![\w.~/-])/tmp(?![\w-])"), "Windows has no `/tmp`; use the OS's temporary directory"),
+    ("/dev/null", re.compile(r"/dev/null\b"), "Windows has no `/dev/null`"),
+    ("&&", re.compile(r"&&"), "Windows PowerShell 5.1 cannot chain commands with `&&`; give each command on its own"),
+    ("||", re.compile(r"\|\|"), "Windows PowerShell 5.1 cannot chain commands with `||`; give each command on its own"),
+    ("heredoc", re.compile(r"<<-?\s*['\"]?[A-Za-z_]\w*"), "PowerShell has no heredoc; write the file with the agent's file tools and run it by path"),
+    (
+        "cp from the skill's directory",
+        re.compile(r"\bcp\b[^\n]*(?:\$\{CLAUDE_SKILL_DIR\}|<skill-dir>)"),
+        "copy a skill's file with a Node script run by path",
+    ),
+    ("grep", re.compile(r"(?:^|[\s|;(])grep\s"), "Windows has no `grep`; search with the agent's own tools"),
+    ("export VAR=", re.compile(r"\bexport\s+[A-Za-z_]\w*="), "PowerShell sets a variable with `$env:`, not `export`"),
+    ("pwd -P", re.compile(r"\bpwd -P\b"), 'PowerShell\'s `pwd` takes no `-P`; resolve with `node -p "fs.realpathSync(process.argv[1])" "<path>"`'),
+    ("realpath", re.compile(r"\brealpath\b"), 'Windows has no `realpath`; resolve with `node -p "fs.realpathSync(process.argv[1])" "<path>"`'),
+    ("rm -rf", re.compile(r"\brm\s+-\w*[rf]"), "PowerShell's `rm` takes no `-r` or `-f`; let the agent's file tools remove it"),
+    ("sed", re.compile(r"(?:^|[;|&(])\s*sed(?:\s|$)"), "Windows has no `sed`; edit the file with the agent's own tools"),
+    ("awk", re.compile(r"(?:^|[;|&(])\s*awk(?:\s|$)"), "Windows has no `awk`; read the file with the agent's own tools"),
+    ("which", re.compile(r"(?:^|[;|&(])\s*which(?:\s|$)"), "Windows PowerShell has no `which`; run the tool with `--version`"),
+    ("chmod", re.compile(r"\bchmod\b"), "Windows has no `chmod`; run a script through its interpreter by path"),
+    ("touch", re.compile(r"(?:^|[;|&(])\s*touch(?:\s|$)"), "Windows has no `touch`; create the file with the agent's file tools"),
+    ("source", re.compile(r"(?:^|[;|&(])\s*source(?:\s|$)"), "PowerShell has no `source`; read the file with the agent's own tools"),
+    (
+        "VAR=x cmd",
+        re.compile(r"(?:^|[;|&(])\s*[A-Z_][A-Z0-9_]*=\S*\s+[\w./\"'-]"),
+        "PowerShell reads no environment prefix before a command; pass the value as an argument or set it in the harness",
+    ),
+    (
+        "$VAR",
+        re.compile(r"\$(?:\{(?!" + CLAUDE_CODE_SUBSTITUTIONS + r"\})[A-Z_][A-Z0-9_]+\}|(?!" + CLAUDE_CODE_SUBSTITUTIONS + r"\b)[A-Z_][A-Z0-9_]+\b)"),
+        "PowerShell reads an environment variable as `$env:NAME`, not `$NAME`; let a script read it",
+    ),
+)
+# A construct quoted as an example rather than given as a command, keyed on the file's path under a target's
+# `skills/` and the code span or fenced line exactly as rendered, with the reason it may stay. An entry that no
+# longer matches anything is reported, so the list cannot outlive what it excuses.
+POSIX_SHELL_ALLOWED: dict[tuple[str, str], str] = {
+    ("shared/writing-mthds.md", "sed"): "names `sed` among the shell routes that leave a `.mthds` file unchecked, never as a command",
+    ("shared/credentials.md", "$VIBE_HOME/config.toml"): "names the file Vibe reads, in Vibe's own notation, for the user to open, never to run",
+    (
+        "pipelex-scaffold/references/version-managers.md",
+        "PATH='<bin>':\"$PATH\" <command>",
+    ): "the bash and zsh form, given beside the PowerShell form of the same one-command PATH, each for its own shell",
+}
+# Skills whose commands other items of the Windows epic are making shell-neutral; each is removed from this
+# table by the change that lands its item, after which the rule holds that skill too.
+POSIX_SHELL_PENDING_SKILLS: dict[str, str] = {}
+_FENCE_PATTERN = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)")
+_INLINE_CODE_PATTERN = re.compile(r"(`+)(.+?)\1")
+
+
+def _shell_code(text: str) -> list[tuple[int, str]]:
+    """The code a shell might run, with its line number: inline code spans, and the lines of shell or unnamed fences."""
+    found: list[tuple[int, str]] = []
+    fence: str | None = None
+    language = ""
+    for idx, line in enumerate(text.splitlines(), start=1):
+        if fence is None:
+            opening = _FENCE_PATTERN.match(line)
+            if opening:
+                fence, language = opening.group(1), opening.group(2).lower()
+                continue
+            found.extend((idx, span.group(2)) for span in _INLINE_CODE_PATTERN.finditer(line))
+        elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+            fence = None
+        elif language in POSIX_SHELL_FENCE_LANGUAGES:
+            found.append((idx, line))
+    return found
+
+
+def check_skill_posix_shell(
+    base_dir: Path,
+    allowed: dict[tuple[str, str], str] | None = None,
+    pending: dict[str, str] | None = None,
+) -> list[str]:
+    """Refuse a POSIX-only shell construct in the skill text every target ships (L-261126-4c4a95).
+
+    Every Markdown file under each target's `skills/` is read, SKILL.md, references and shared files alike,
+    as rendered, so a template and a static reference are held to the same rule. A pending skill is read too, its
+    constructs set aside rather than reported, so that a pending entry whose skill already passes is reported, as a
+    stale allowlist entry is.
+    """
+    allowed = POSIX_SHELL_ALLOWED if allowed is None else allowed
+    pending = POSIX_SHELL_PENDING_SKILLS if pending is None else pending
+    errors: list[str] = []
+    used: set[tuple[str, str]] = set()
+    pending_found: set[str] = set()
+    for output_dir in _collect_output_dirs(base_dir):
+        skills_dir = output_dir / "skills"
+        for path in sorted(skills_dir.rglob("*.md")):
+            key_path = path.relative_to(skills_dir).as_posix()
+            skill = key_path.split("/", 1)[0]
+            rel = path.relative_to(base_dir).as_posix()
+            for idx, code in _shell_code(path.read_text(encoding="utf-8")):
+                for name, pattern, advice in POSIX_SHELL_CONSTRUCTS:
+                    if not pattern.search(code):
+                        continue
+                    if (key_path, code) in allowed:
+                        used.add((key_path, code))
+                        continue
+                    if skill in pending:
+                        pending_found.add(skill)
+                        continue
+                    shown = code.strip() if len(code.strip()) <= 100 else code.strip()[:97] + "..."
+                    errors.append(f"{rel}:{idx}: `{name}` in `{shown}`: {advice}")
+    errors.extend(f"allowlisted `{code}` in {key_path} no longer appears in any target" for key_path, code in sorted(allowed.keys() - used))
+    errors.extend(
+        f"pending skill {skill} ({pending[skill]}) gives no POSIX-only command in any target: remove it from POSIX_SHELL_PENDING_SKILLS"
+        for skill in sorted(pending.keys() - pending_found)
+    )
     return errors
 
 
@@ -1163,7 +1367,15 @@ def check_vibe_target_artifacts(base_dir: Path) -> list[str]:
         else:
             errors.extend(_vibe_mcp_fragment_errors(target_name, mcp_fragment))
 
-        for filename in ("hooks.json", "codex-hooks.json", "check-mthds.sh", "check-mthds-codex.sh"):
+        for filename in (
+            "hooks.json",
+            "codex-hooks.json",
+            "check-mthds.mjs",
+            "check-mthds.sh",
+            "launch-pipelex-mcp.mjs",
+            "launch-pipelex-mcp.sh",
+            "check-mthds-codex.sh",
+        ):
             if (output_dir / "hooks" / filename).exists():
                 errors.append(f"[{target_name}] hooks/{filename} is not an artifact of the native Vibe plugin")
 
@@ -1199,9 +1411,10 @@ def check_credential_wiring(base_dir: Path) -> list[str]:
     missing: a table override used to replace the defaults' table whole and do exactly that.
 
     - Claude: the manifest's `userConfig` offers every option, a sensitive one still sensitive; its
-      `pipelex` server spawns the `launch-pipelex-mcp.sh` launcher with each option substituted into
-      `PIPELEX_PLUGIN_<KEY>`; the launcher promotes each to `PIPELEX_<KEY>` only when it is non-empty,
-      and the hook wrapper promotes `CLAUDE_PLUGIN_OPTION_<KEY>` the same way.
+      `pipelex` server spawns `node` on the `launch-pipelex-mcp.mjs` launcher with each option
+      substituted into `PIPELEX_PLUGIN_<KEY>`; the launcher promotes each to `PIPELEX_<KEY>` only when
+      it is non-empty, and the hook wrapper `check-mthds.mjs` promotes `CLAUDE_PLUGIN_OPTION_<KEY>` the
+      same way.
     - Codex: the manifest's `pipelex` server forwards every `env_vars` name into the spawn.
     - Mistral Vibe: nothing to forward. The fragment carries no `env` table, which
       `check_vibe_target_artifacts` holds it to, because the workshop reads the key its login saved.
@@ -1259,8 +1472,11 @@ def _mcp_server_entry(manifest: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _promotes(text: str, source: str, target: str) -> bool:
-    """Whether a shell script exports `target` from `source`, guarded so an empty `source` changes nothing."""
-    pattern = re.escape(f'if [[ -n "${{{source}:-}}" ]]; then') + r"\s+" + re.escape(f'export {target}="${source}"') + r"\s+fi\b"
+    """Whether a Node script sets `target` in the child's `env` from `source`, guarded so an empty `source` changes nothing.
+
+    An empty string is falsy in JavaScript, so `if (process.env.X)` is the non-empty guard.
+    """
+    pattern = re.escape(f"if (process.env.{source}) {{") + r"\s+" + re.escape(f"env.{target} = process.env.{source};") + r"\s+\}"
     return re.search(pattern, text) is not None
 
 
@@ -1284,10 +1500,9 @@ def _claude_credential_errors(label: str, output_dir: Path, options: dict[str, d
         if entry is None:
             errors.append(f"{where}: declares no `{MCP_SERVER_NAME}` MCP server")
         else:
-            if entry.get("command") != CLAUDE_MCP_LAUNCHER_COMMAND:
-                errors.append(
-                    f"{where}: the `{MCP_SERVER_NAME}` server does not spawn {CLAUDE_MCP_LAUNCHER_COMMAND}, the launcher that promotes the options"
-                )
+            if entry.get("command") != CLAUDE_MCP_LAUNCHER_COMMAND or entry.get("args") != CLAUDE_MCP_LAUNCHER_ARGS:
+                launcher = " ".join([CLAUDE_MCP_LAUNCHER_COMMAND, *CLAUDE_MCP_LAUNCHER_ARGS])
+                errors.append(f"{where}: the `{MCP_SERVER_NAME}` server does not spawn `{launcher}`, the launcher that promotes the options")
             raw_env: object = entry.get("env")
             env = cast(dict[str, object], raw_env) if isinstance(raw_env, dict) else {}
             for key in options:
@@ -1295,7 +1510,7 @@ def _claude_credential_errors(label: str, output_dir: Path, options: dict[str, d
                 substitution = f"${{user_config.{key}}}"
                 if env.get(name) != substitution:
                     errors.append(f"{where}: the `{MCP_SERVER_NAME}` server's env does not set {name} to {substitution}")
-    for script, prefix in (("launch-pipelex-mcp.sh", "PIPELEX_PLUGIN_"), ("check-mthds.sh", "CLAUDE_PLUGIN_OPTION_")):
+    for script, prefix in (("launch-pipelex-mcp.mjs", "PIPELEX_PLUGIN_"), ("check-mthds.mjs", "CLAUDE_PLUGIN_OPTION_")):
         script_path = output_dir / "hooks" / script
         if not script_path.is_file():
             continue
@@ -1325,6 +1540,56 @@ def _codex_credential_errors(label: str, output_dir: Path, env_vars: list[str]) 
         f"{where}: the `{MCP_SERVER_NAME}` server's env_vars forwards no {', '.join(missing)}; "
         "Codex spawns it with a whitelisted environment, so the workshop would never see it"
     ]
+
+
+CLAUDE_PLUGIN_ROOT_PLACEHOLDER = "${CLAUDE_PLUGIN_ROOT}"
+
+
+def check_claude_exec_form(base_dir: Path) -> list[str]:
+    """Check that Claude Code starts the plugin's hook and workshop as `node <script>`, with no shell on any OS.
+
+    Claude Code spawns an exec-form hook, a `command` with an `args` array, and a stdio MCP server
+    directly. On Windows only a real executable can be spawned that way, and a hook in the shell form
+    needs a POSIX shell PowerShell is not, so every command hook in `hooks/hooks.json` and the
+    manifest's `pipelex` server must name `node` and pass a script under `${CLAUDE_PLUGIN_ROOT}` that
+    the target ships (docs/decisions.md, "The MCP launcher and the Claude Code hook run on Node").
+    A file that is missing or does not parse is left to the checks that report exactly that.
+    """
+    errors: list[str] = []
+    defaults = load_defaults_vars(base_dir)
+    for target_name, config in load_target_configs(base_dir).items():
+        if _platform_for_config(config, defaults) is not Platform.CLAUDE:
+            continue
+        source = config.get("plugin", {}).get("source", "./")
+        output_dir = base_dir if source == "./" else base_dir / str(source).rstrip("/")
+        label = f"[{target_name}] {output_dir.relative_to(base_dir).as_posix()}"
+        starts: list[tuple[str, object, object]] = []
+        hooks_config = _read_json_object(output_dir / "hooks" / "hooks.json")
+        if hooks_config is not None:
+            raw_events: object = hooks_config.get("hooks", {})
+            events = cast(dict[str, object], raw_events) if isinstance(raw_events, dict) else {}
+            for event, raw_groups in events.items():
+                for group in cast(list[object], raw_groups) if isinstance(raw_groups, list) else []:
+                    raw_hooks: object = cast(dict[str, object], group).get("hooks", []) if isinstance(group, dict) else []
+                    for hook in cast(list[object], raw_hooks) if isinstance(raw_hooks, list) else []:
+                        if isinstance(hook, dict) and cast(dict[str, object], hook).get("type") == "command":
+                            entry = cast(dict[str, object], hook)
+                            starts.append((f"{label}/hooks/hooks.json: a {event} hook", entry.get("command"), entry.get("args")))
+        manifest = _read_json_object(output_dir / ".claude-plugin" / "plugin.json")
+        server = _mcp_server_entry(manifest) if manifest is not None else None
+        if server is not None:
+            starts.append((f"{label}/.claude-plugin/plugin.json: the `{MCP_SERVER_NAME}` server", server.get("command"), server.get("args")))
+        for where, command, args in starts:
+            if command != "node" or not isinstance(args, list) or not args:
+                errors.append(f"{where} is not started as `node <script>` with no shell, so it cannot start on Windows: {command!r} {args!r}")
+                continue
+            script = str(cast(list[object], args)[0])
+            prefix = f"{CLAUDE_PLUGIN_ROOT_PLACEHOLDER}/"
+            if not script.startswith(prefix):
+                errors.append(f"{where} runs {script!r}, which is not a script under {CLAUDE_PLUGIN_ROOT_PLACEHOLDER}")
+            elif not (output_dir / script.removeprefix(prefix)).is_file():
+                errors.append(f"{where} runs {script!r}, which the target does not ship")
+    return errors
 
 
 def _run_check(title: str, errors: list[str], failure_message: str, success_message: str) -> bool:
@@ -1431,10 +1696,22 @@ def run_shared_checks(base_dir: Path) -> bool:
         "  No generated file carries a build-error marker.",
     )
     failed |= _run_check(
+        "Checking every shipped script is pinned to LF line endings...",
+        check_script_line_endings(base_dir),
+        "FAIL: A shipped script is not pinned to LF by .gitattributes, or holds CRLF; a Windows clone would break it.",
+        "  Every shipped script is pinned to LF and holds LF.",
+    )
+    failed |= _run_check(
         "Checking that links resolve both ways in every target...",
         check_skill_links(base_dir),
         "FAIL: A link names no file or heading, or a shipped reference, script or shared file is named by nothing.",
         "  Every link resolves, and every shipped reference, script and shared file is named.",
+    )
+    failed |= _run_check(
+        "Checking skill text for commands only a POSIX shell runs...",
+        check_skill_posix_shell(base_dir),
+        "FAIL: A skill gives a command PowerShell cannot run. Give one form every shell runs, or a Node script run by path.",
+        "  Every command in the skill text runs in bash, zsh and PowerShell alike.",
     )
     failed |= _report_skill_ceiling(base_dir)
     failed |= _run_check(
@@ -1472,6 +1749,12 @@ def run_shared_checks(base_dir: Path) -> bool:
         check_vibe_target_artifacts(base_dir),
         "FAIL: Mistral Vibe target artifacts are inconsistent.",
         "  Mistral Vibe target artifacts are consistent.",
+    )
+    failed |= _run_check(
+        "Checking that Claude Code starts the hook and the workshop as `node <script>`...",
+        check_claude_exec_form(base_dir),
+        "FAIL: A Claude Code hook or the workshop is started through a shell or by a script's own path, which Windows cannot run.",
+        "  The Claude Code hook and workshop start as `node <script>`, with no shell.",
     )
     failed |= _run_check(
         "Checking every target's credential wiring against targets/defaults.toml...",
