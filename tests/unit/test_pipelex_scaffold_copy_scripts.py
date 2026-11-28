@@ -1,9 +1,10 @@
-"""Execute the scripts `pipelex-scaffold` runs by path for the method app: `read-copy-git.mjs` and `method-app.mjs`.
+"""Execute the scripts `pipelex-scaffold` runs by path for the method app: `read-copy-git.mjs`, `method-app.mjs` and `discard-copy.mjs`.
 
 `read-copy-git.mjs` reads where a copy of the method app stands in git and gives it a repository only where the
 family's initializer would. `method-app.mjs` reads the user's values from a request file and runs the family's
 initializer (`init`) or the copy's own `npm run create` (`create`), installing the copy's dependencies first when
-they are missing, with the gesture's output in a log and its warnings listed once each. They replaced bash blocks
+they are missing, with the gesture's output in a log and its warnings listed once each. `discard-copy.mjs` deletes the
+copy a declined dry run left, and nothing it cannot prove the initializer made. The first two replaced bash blocks
 and POSIX-quoted command lines, which a Windows machine with PowerShell alone could not run (L-261126-54e9af), so the
 suite runs them as a user's harness does, through `node`, and is marked `cross_os`. The skill's side, which keys on
 their verdicts, is pinned in `test_pipelex_scaffold_skill.py`.
@@ -23,6 +24,7 @@ REPO_ROOT = Path(__file__).parents[2]
 SCRIPTS = REPO_ROOT / "skills" / "pipelex-scaffold" / "scripts"
 READ_COPY_GIT = SCRIPTS / "read-copy-git.mjs"
 METHOD_APP = SCRIPTS / "method-app.mjs"
+DISCARD_COPY = SCRIPTS / "discard-copy.mjs"
 REQUEST_FILE = "pipelex-scaffold-request.json"
 WINDOWS = os.name == "nt"
 
@@ -738,7 +740,7 @@ class TestUncreatedCopyScripts:
         assert found.returncode == 0, found.stdout + found.stderr
         assert json.loads(record.read_text(encoding="utf-8"))["args"][:3] == ["create", "--yes", "@pipelex/method-app@latest"]
 
-    @pytest.mark.parametrize("script", [READ_COPY_GIT, METHOD_APP], ids=lambda path: path.name)
+    @pytest.mark.parametrize("script", [READ_COPY_GIT, METHOD_APP, DISCARD_COPY], ids=lambda path: path.name)
     def test_each_script_says_what_it_prints_and_is_executable(self, script: Path) -> None:
         """The reference keys on the verdict words, so each script's header states them. The reference runs each
         through `node`, and the build keeps the executable bit it ships with for a direct run on macOS and Linux."""
@@ -784,3 +786,113 @@ class TestUncreatedCopyScripts:
         assert result.returncode == 0, result.stdout + result.stderr
         assert record.is_file(), "the npm beside the npm.cmd on the PATH ran"
         assert not beside_node_ran.exists()
+
+
+def _preview(target: Path, subject: str = f"{PRISTINE_SUBJECT_PREFIX}0.4.0 (2598d4e)") -> Path:
+    """A copy as a declined dry run leaves it: the template committed as the pristine commit in a repository of its
+    own, its husky hook tracked as the template's is, then what `npm install` wrote, the ignored `node_modules/` and
+    husky's `.husky/_/`."""
+    _repository(target)
+    (target / "package.json").write_text('{"name": "pipelex-method-webapp-js"}\n', encoding="utf-8")
+    (target / "package-lock.json").write_text("{}\n", encoding="utf-8")
+    (target / ".gitignore").write_text("node_modules/\n.env*.local\n", encoding="utf-8")
+    (target / ".husky").mkdir()
+    (target / ".husky" / "pre-commit").write_text("npm run check\n", encoding="utf-8")
+    _git(target, "add", "-A", "--", ".")
+    _commit(target, subject)
+    (target / "node_modules" / "fake-dep").mkdir(parents=True)
+    (target / "node_modules" / "fake-dep" / "index.js").write_text("module.exports = 1;\n", encoding="utf-8")
+    (target / ".husky" / "_").mkdir()
+    (target / ".husky" / "_" / ".gitignore").write_text("*\n", encoding="utf-8")
+    return target
+
+
+class TestDiscardCopy:
+    """`discard-copy.mjs` deletes a declined preview's copy, and refuses anything it cannot prove the initializer made."""
+
+    def test_a_declined_preview_is_removed_with_its_dependencies_and_its_commit(self, tmp_path: Path) -> None:
+        target = _preview(tmp_path / "receipt review")
+        # `npm install` may re-sync the lock file, which is the dry run's doing, not the user's.
+        (target / "package-lock.json").write_text('{"lockfileVersion": 3}\n', encoding="utf-8")
+        # git leaves its objects read-only, which a removal on Windows has to get past.
+        result = _node(DISCARD_COPY, "receipt review", cwd=tmp_path)
+        assert result.returncode == 0, result.stdout + result.stderr
+        verdict, printed = result.stdout.rstrip("\n").split(" ", 1)
+        assert verdict == "removed:"
+        assert Path(printed).name == "receipt review"
+        assert not target.exists()
+
+    def test_a_preview_made_here_is_emptied_and_kept(self, tmp_path: Path) -> None:
+        """Windows refuses to delete a process's working directory, so a copy made where the user stands is emptied."""
+        target = _preview(tmp_path / "here")
+        result = _node(DISCARD_COPY, ".", cwd=target)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert result.stdout.startswith("emptied: ")
+        assert _names(result.stdout[len("emptied: ") :].rstrip("\n"), target)
+        assert target.is_dir()
+        assert list(target.iterdir()) == []
+
+    @pytest.mark.parametrize(
+        ("name", "content", "listed"),
+        [("notes.md", "mine\n", "?? notes.md"), ("package.json", "{}\n", " M package.json"), (".env.local", "SECRET=1\n", "!! .env.local")],
+        ids=["an-untracked-file", "a-changed-file", "an-ignored-file"],
+    )
+    def test_anything_the_dry_run_did_not_write_refuses(self, tmp_path: Path, name: str, content: str, listed: str) -> None:
+        target = _preview(tmp_path / "receipt-review")
+        (target / name).write_text(content, encoding="utf-8")
+        result = _node(DISCARD_COPY, str(target), cwd=tmp_path)
+        assert result.returncode == 1
+        assert result.stdout == "refused: changed\n"
+        assert listed in result.stderr.splitlines()
+        assert (target / ".git").is_dir() and (target / "node_modules").is_dir()
+
+    @pytest.mark.parametrize(
+        "subjects",
+        [
+            (f"{PRISTINE_SUBJECT_PREFIX}0.4.0 (2598d4e)", "the user's own change"),
+            ("the user's copy",),
+            (f"{PRISTINE_SUBJECT_PREFIX_BEFORE_THE_MOVE}0.4.0",),
+        ],
+        ids=["a-later-commit", "another-subject", "a-copy-from-before-the-move"],
+    )
+    def test_a_history_other_than_the_pristine_commit_alone_refuses(self, tmp_path: Path, subjects: tuple[str, ...]) -> None:
+        target = tmp_path / "receipt-review"
+        _committed_copy(target, *subjects)
+        result = _node(DISCARD_COPY, str(target), cwd=tmp_path)
+        assert result.returncode == 1
+        assert result.stdout == "refused: not-pristine\n"
+        assert target.is_dir()
+
+    def test_a_commit_on_another_ref_refuses(self, tmp_path: Path) -> None:
+        """The stash and every branch count, since a commit there is the user's work."""
+        target = _preview(tmp_path / "receipt-review")
+        (target / "package.json").write_text("{}\n", encoding="utf-8")
+        _git(target, "stash", "-q")
+        result = _node(DISCARD_COPY, str(target), cwd=tmp_path)
+        assert result.stdout == "refused: not-pristine\n"
+        assert target.is_dir()
+
+    def test_a_directory_that_is_not_its_own_repository_s_root_refuses(self, tmp_path: Path) -> None:
+        monorepo = _preview(tmp_path / "monorepo")
+        inside = _copy(monorepo / "apps" / "receipt-review")
+        outside = _copy(tmp_path / "loose")
+        for target in (inside, outside):
+            result = _node(DISCARD_COPY, str(target), cwd=tmp_path)
+            assert result.returncode == 1
+            assert result.stdout == "refused: not-root\n", result.stderr
+            assert target.is_dir()
+
+    def test_a_linked_worktree_refuses(self, tmp_path: Path) -> None:
+        """A `.git` file names a repository elsewhere, which the initializer never makes."""
+        main = _preview(tmp_path / "main")
+        linked = tmp_path / "linked"
+        _git(main, "worktree", "add", "-q", "-b", "other", str(linked))
+        result = _node(DISCARD_COPY, str(linked), cwd=tmp_path)
+        assert result.stdout == "refused: not-root\n"
+        assert linked.is_dir()
+
+    @pytest.mark.parametrize(("arguments", "verdict"), [((), "refused: usage\n"), (("missing",), "refused: no-directory\n")])
+    def test_a_wrong_command_refuses(self, tmp_path: Path, arguments: tuple[str, ...], verdict: str) -> None:
+        result = _node(DISCARD_COPY, *arguments, cwd=tmp_path)
+        assert result.returncode == 1
+        assert result.stdout == verdict

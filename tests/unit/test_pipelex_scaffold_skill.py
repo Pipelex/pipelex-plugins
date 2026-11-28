@@ -40,6 +40,7 @@ SERVE_COMMAND = "npm --prefix '<dir>' run serve"
 # The uncreated copy's three blocks: the git reading, the pristine commit and the gesture's run.
 READ_COPY_GIT_COMMAND = "node \"<skill-dir>/scripts/read-copy-git.mjs\" '<dir>'"
 RUN_CREATE_COMMAND = 'node "<skill-dir>/scripts/method-app.mjs" create'
+DISCARD_COPY_COMMAND = "node \"<skill-dir>/scripts/discard-copy.mjs\" '<dir>'"
 # The pristine commit's subject, as `pipelex-sdk`'s initializer writes it (`method-apps/initializers/js/lib/git.mjs`,
 # `pristineMessage`), and as it wrote it from `pipelex-method-apps` before the move, which a copy made then keeps.
 PRISTINE_SUBJECT_PREFIX = "Start from Pipelex/pipelex-sdk/method-apps/webapp-js "
@@ -148,7 +149,7 @@ class TestPipelexScaffoldSkill:
     REFERENCES = ("initializers.md", "version-managers.md", "github.md", "uncreated-copy.md")
     SCRIPTS = ("commit-pristine.mjs", "write-env-file.mjs")
     # The scripts `references/uncreated-copy.md` runs, named by path there rather than in the skill.
-    REFERENCE_SCRIPTS = ("read-copy-git.mjs", "method-app.mjs")
+    REFERENCE_SCRIPTS = ("read-copy-git.mjs", "method-app.mjs", "discard-copy.mjs")
     SCRIPTS_DIR = REPO_ROOT / "skills" / "pipelex-scaffold" / "scripts"
     RULES = (
         "exactly two branches and carries no templates of its own",
@@ -787,6 +788,24 @@ class TestUncreatedCopyReference:
             assert refusal in reference, f"the reference has no reading of {refusal}"
         # The history is read first, since the user seldom says who made the copy, and git before anything is initialized.
         assert "Read git before anything else, since the user seldom says who made the copy, and before initializing anything" in reference
+
+    def test_a_declined_preview_s_copy_is_deleted_only_on_the_user_s_yes(self) -> None:
+        """A dry run leaves the template's files, its installed dependencies and its commit, so a user who declines the
+        real run is offered their removal; the script deletes only what it proves the initializer made."""
+        reference = self.reference
+        dry_run = next(item for item in reference.split("\n- ") if item.startswith("**`copied` after `dry-run`**"))
+        assert "**When the user declines the real run, offer to delete the copy, and delete it only on their yes**" in dry_run
+        # A repository the user made before the initializer wrote into it is theirs, so only a repository the
+        # initializer made is deleted, as its `git:` line says.
+        assert (
+            "only when the initializer's `git:` line said it made the repository (`made a repository on main` or `got a repository of its own`)"
+            in dry_run
+        )
+        assert _recipe(reference, "discard-copy.mjs").strip() == DISCARD_COPY_COMMAND
+        header = (REPO_ROOT / "skills" / "pipelex-scaffold" / "scripts" / "discard-copy.mjs").read_text(encoding="utf-8").split("\nimport ", 1)[0]
+        for verdict in ("removed:", "emptied:", "refused: <reason>", "failed: remove"):
+            assert f"//   {verdict}" in header, verdict
+            assert f"`{verdict}" in dry_run, f"the reference has no reading of {verdict}"
 
     def test_a_cause_the_sandbox_imposes_is_handed_to_the_user(self) -> None:
         """Codex's `workspace-write` sandbox denies `ps`, which the template's tests and `npm run serve` need,
