@@ -116,4 +116,7 @@ class TestTheHandOffs:
         prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
         report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
-        assert report.rstrip().endswith(f"invoke `{prefix}pipelex-meaning` on the bundle, to write the meaning the method still lacks.")
+        pass_2 = report.index(f"invoke `{prefix}pipelex-meaning` on the bundle, to write the meaning the method still lacks")
+        assert pass_2 < report.index("**Generated types may now be stale.**") < report.index("**Save the linked method's draft.**"), (
+            "the draft is saved before pass 2 writes"
+        )

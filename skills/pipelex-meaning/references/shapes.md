@@ -15,7 +15,7 @@ Read this when `/pipelex-meaning` is about to choose a method's meaning, after i
 
 The method holds something to a standard and decides: an NDA against a playbook, a quote against a policy, a piece of marketing against brand guidelines.
 
-- The output is **one record** that opens with what was reviewed (`title`), the decision (`verdict`, options toned `positive`, `caution` and `negative`, an option such as "Not reviewed" left without a tone) and what to do next (`summary`), then counts by grade as `metric` integers, then the findings (`evidence`).
+- The output is **one record** that opens with what was reviewed (`title`), the decision (`verdict`, options toned `positive`, `caution` and `negative`, an option such as "Not reviewed" left without a tone) and what to do next (`summary`), then its headline figures, such as the amount at stake (`metric`), then the findings (`evidence`).
 - Each **finding** is a record of its own: the rule it applies (`title`), its grade (`verdict`, toned), why in one sentence (`summary`), and the reviewed words it relies on (`evidence`).
 - The verdict's labels word the result line on their own. With a `METHODS.toml` already there, a `result_line` adds the counts: `Negotiate · 2 rules broken`.
 - **An output with no verdict field**, only a printed memo, cannot lead with one: offer `/pipelex-design` to return a record holding the verdict beside the document.
@@ -49,7 +49,8 @@ verdict = { description = "Whether to accept the quote", required = true, hints 
   { value = "reject", label = "Reject", tone = "negative" },
 ] }
 summary = { type = "text", description = "What the buyer should do next, in two sentences", required = true, hints = { part = "summary", intent = "prose" } }
-total = { type = "number", description = "The quote's total before tax", required = true, unit = "EUR", hints = { part = "metric" } }
+total = { type = "number", description = "The quote's total before tax, as printed", required = true, hints = { part = "metric" } }
+currency = { type = "text", description = "The currency the quote prints, as its ISO code", required = true }
 findings = { type = "list", item_type = "concept", item_concept_ref = "QuoteFinding", description = "One finding per rule of the policy", required = true, hints = { part = "evidence" } }
 
 [pipe.review_quote]
@@ -70,14 +71,14 @@ Review this supplier quote against the purchasing policy. The budget for this pu
 [pipe.review_quote.inputs]
 quote = { concept = "Document", description = "The supplier's quote, as a PDF", hints = { role = "subject", intent = "scan" } }
 policy = { concept = "Document", description = "Your purchasing policy, with its numbered rules", hints = { role = "reference" } }
-budget = { concept = "Number", description = "The budget approved for this purchase", exclusive_minimum = 0, unit = "EUR", examples = [
+budget = { concept = "Number", description = "The budget approved for this purchase", unit = "EUR", examples = [
   12000,
 ], hints = { role = "context" } }
 depth = { concept = "Text", description = "How closely to read the quote", hints = { role = "setting" }, choices = [
   { value = "quick", label = "Quick check", description = "The price, the terms and the delivery date" },
   { value = "full", label = "Full review", description = "Every rule of the policy" },
 ] }
-focus = { concept = "Text?", description = "Anything the reviewer should look at most closely", max_length = 500, hints = { role = "guidance", intent = "prose" } }
+focus = { concept = "Text?", description = "Anything the reviewer should look at most closely", hints = { role = "guidance", intent = "prose" } }
 ```
 
 ## An extraction into a table
@@ -111,7 +112,7 @@ page       = { type = "integer", description = "The page the line is printed on"
 The method writes something new: a post, a letter, a summary, a picture, a printed document.
 
 - The output's main content is its `body` (`intent = "prose"` for text), its headline or subject line its `title`, and the rest `detail`. There is no verdict, so no line is derived: a `result_line`, when a manifest is there, names what was made.
-- What it writes about is the `subject`; how the person wants it is `guidance`; its length, voice or language are `setting`s, a length bounded with `minimum` and `maximum` and given an `examples` value, a voice offered as labelled `choices`.
+- What it writes about is the `subject`; how the person wants it is `guidance`; its length, voice or language are `setting`s: a length takes an `examples` value, and the bounds its prompt already states; a voice's existing `choices` take labels.
 - A file it writes takes an `output_filename` built from one of its inputs, such as the topic, so a download is named after what it is about.
 
 ```toml
@@ -132,7 +133,7 @@ type        = "PipeLLM"
 description = "Write a post announcing the change the release notes describe"
 activity    = "Writing the post"
 output      = "Post"
-prompt      = "Write a post of at most $words words, in a $voice voice, announcing what these release notes describe.\n\n@notes"
+prompt      = "Write a post of at most $words words (between 50 and 400), in a $voice voice, announcing what these release notes describe.\n\n@notes"
 
 [pipe.write_post.inputs]
 notes = { concept = "Text", description = "The release notes the post announces", hints = { role = "subject", intent = "prose" } }
@@ -149,7 +150,7 @@ voice = { concept = "Text", description = "How the post sounds", hints = { role 
 
 The method puts each item in one of a fixed set of classes: tickets by topic, documents by type, leads by fit.
 
-- The class is the record's `verdict`, an enumeration whose every option carries a `label` and a `description` of what belongs in it. Most classes take no tone; one that is plainly bad news, such as spam or a fraud signal, may take `negative`.
+- The class is the record's `verdict`, an enumeration whose every option carries a `label`, and a `description` of what belongs in it wherever the label alone does not say. Most classes take no tone; one that is plainly bad news, such as spam or a fraud signal, may take `negative`.
 - The item's name is the `title`, why it is in this class the `summary`, and the words that decided it the `evidence`.
 - Over many items the output is a list, and the derived line counts the items by class (`12 Billing · 3 Bug`), so it rarely needs a `result_line`.
 
@@ -176,7 +177,7 @@ cue = { type = "text", description = "The ticket's words that decided it, quoted
 type             = "PipeBatch"
 description      = "Sort each ticket of the inbox"
 activity         = "Sorting the tickets"
-inputs           = { tickets = "Text[]" }
+inputs           = { tickets = { concept = "Text[]", description = "The support tickets to sort, as the customers wrote them", hints = { role = "subject", intent = "prose" } } }
 output           = "TicketSorting[]"
 input_list_name  = "tickets"
 input_item_name  = "ticket"

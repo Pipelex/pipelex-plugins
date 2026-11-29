@@ -1370,7 +1370,7 @@ class TestSharedSkillIncludes:
         assert 'include "skills/shared/template-not-stored.md.j2"' in notice
         repo_root = self.REPO_TEMPLATES.parent
         config = load_target_config(repo_root / "targets", target_name)
-        savers = ["pipelex-design", "pipelex-edit", "pipelex-organize", "pipelex-catalog"]
+        savers = ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize", "pipelex-catalog"]
         rendered = render_templates(self.REPO_TEMPLATES, repo_root, config.template_vars, include_skills=savers, target_name=config.name)
         for skill in savers:
             body = next(content for path, content in rendered.items() if path.match(f"skills/{skill}/SKILL.md"))
@@ -1926,10 +1926,10 @@ class TestPipelexCatalogSkill:
         assert "deletion is admin-only on the platform and erases every run the method produced" in body
 
     def test_the_file_based_skills_may_save_a_draft_and_never_publish(self) -> None:
-        """Box Q, amended by the drafts campaign: design, edit and organize end by saving the
+        """Box Q, amended by the drafts campaign: design, edit, meaning and organize end by saving the
         linked method's draft, so each declares the save tool; the publish and the pull stay
         the catalog's, so none declares those."""
-        for skill in ("pipelex-design", "pipelex-edit", "pipelex-organize"):
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"):
             body = _skill_source(self.TEMPLATES / skill)
             assert "mcp__plugin_pipelex_pipelex__mthds_save_method" in body, f"{skill} must declare the save tool"
             assert "mthds_publish_method" not in body, f"{skill} must not declare the publish tool"

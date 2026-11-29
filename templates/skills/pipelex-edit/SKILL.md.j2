@@ -12,7 +12,7 @@ description: Edit an existing MTHDS method bundle (.mthds files). Use when the u
 
 # Edit a MTHDS bundle
 
-Modify an existing MTHDS method bundle. There are two classes of change; this skill applies the first and routes the second:
+Modify an existing MTHDS method bundle. This skill applies the first kind of change below and routes the others:
 
 - **Contract-preserving edits** (this skill): prompt and instruction text, `description` and `system_prompt` wording, model references, operator settings, and mechanical renames of pipes, concepts or input variables. The method's structure — which pipes exist, how they wire, what each one takes and produces — stays the same.
 - **Structural or contract changes** (route to `{{ skill_prefix }}pipelex-design`): adding, removing, or rewiring steps; changing any pipe's `inputs`/`output` beyond a pure rename; reshaping a concept's structure; refactoring the flow. These are design work: say in one line which pipe(s) the change touches, then invoke `{{ skill_prefix }}pipelex-design`, which re-enters existing methods adaptively. Never attempt a partial structural edit here.
@@ -47,7 +47,7 @@ Read **every** `.mthds` file of the bundle directory outside `runs/` — the roo
 
 ### Step 2: Classify the change
 
-Check the requested change against the scope split at the top. **Read a file the user gives with the change, and [file-roles.md]({{ shared_dir }}/file-roles.md), before classifying it**: a file given as what the result should look like, such as "make it look like this", is an example output, and when following it adds, drops or reshapes an output field, the change is a contract change; one that moves only a prompt's wording or format stays here. **An example's values, numbers too, stay out of the method.** Structural or contract-changing → hand off to `{{ skill_prefix }}pipelex-design` now, before any files change. Everything else proceeds to the baseline. Classification calls no tool, so it comes before the baseline verdict on purpose.
+Check the requested change against the scope split at the top. **Read a file the user gives with the change, and [file-roles.md]({{ shared_dir }}/file-roles.md), before classifying it**: a file given as what the result should look like, such as "make it look like this", is an example output, and when following it adds, drops or reshapes an output field, the change is a contract change; one that moves only a prompt's wording or format stays here. **An example's values, numbers too, stay out of the method.** Structural or contract-changing → hand off to `{{ skill_prefix }}pipelex-design` now, before any files change; meaning alone → to `{{ skill_prefix }}pipelex-meaning`. Everything else proceeds to the baseline. Classification calls no tool, so it comes before the baseline verdict on purpose.
 
 ### Step 3: Baseline verdict
 
@@ -78,11 +78,11 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. {% include "skills/pipelex-edit/parts/closing-suggestions.md.j2" %}
 
+**Then pass 2, never skipped**: once the edit's verdict holds, invoke `{{ skill_prefix }}pipelex-meaning` on the bundle, to write the meaning the method still lacks, and give these two notices after it.
+
 **Generated types may now be stale.** {% include "skills/shared/stale-types-notice.md.j2" %}
 
 {% include "skills/shared/saved-copy-notice.md.j2" %}
-
-**Then pass 2, never skipped**: once the edit's verdict holds, invoke `{{ skill_prefix }}pipelex-meaning` on the bundle, to write the meaning the method still lacks.
 
 ## Stops
 

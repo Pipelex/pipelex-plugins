@@ -117,7 +117,8 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "Do not touch the bundle files without validation available.",
         "Never write meaning unvalidated.",
         "**Add meaning, never change what the method computes.**",
-        "**A constraint on a field a model fills is enforced on the model's output**",
+        "**Keep the meaning the method already has**",
+        "**A constraint narrows what the method accepts**",
         "**Never guess a tone from an option's words**",
         "**An example's values, numbers too, stay out of the method**",
         "**Never create a `METHODS.toml` for a result line**",
@@ -126,7 +127,10 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**Never write meaning on a broken baseline**",
         "**Retain the original contents until the final verdict is restored.**",
         "the platform predates MTHDS 9.2.0**",
-        "**If two focused fixes do not restore the baseline, restore the retained contents and report the failure.**",
+        (
+            "**If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry,"
+            " restore the retained contents and report the failure.**"
+        ),
         "**Never publish here: a publish is `/pipelex-catalog`'s, on the user's request.**",
         "**no `name`, no `expected_updated_at`, no `python`, no `link_dir`**",
         "never retry with a token or inline",

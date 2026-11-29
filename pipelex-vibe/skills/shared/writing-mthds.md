@@ -101,6 +101,7 @@ notes          = { type = "text", description = "Free-text notes" }
 | `concept_ref` | Conditional | Required when `type = "concept"`. |
 | `item_type` | Conditional | Required when `type = "list"`. |
 | `item_concept_ref` | Conditional | Required when `item_type = "concept"`. |
+| `key_type`, `value_type` | Conditional | A `dict` field's key and value types (outside the authoring subset, below). |
 | `hints` | No | Intent hints and the field's `part` (section 12). |
 | `minimum`, `maximum`, `exclusive_minimum`, `exclusive_maximum`, `min_length`, `max_length`, `pattern`, `format`, `unit`, `aggregate`, `examples` | No | Contract facts (section 12). |
 
@@ -115,6 +116,8 @@ notes          = { type = "text", description = "Free-text notes" }
 | `"number"` | `2.5` |
 | `"boolean"` | `true` |
 | `"date"` | (datetime literal) |
+| `"datetime"` | (datetime literal) |
+| `"time"` | (time literal) |
 | `"concept"` | not allowed |
 | `"list"` | not allowed |
 
@@ -1151,9 +1154,9 @@ On a structure field, and on an input slot table whose concept holds a plain val
 | `aggregate` | number, fields only | combines across records as a `sum` or an `average` |
 | `examples` | text, number, date, time | is like these: a non-empty array of values written as values, `[12000]`, `["PO-004211"]`, `[2026-07-07]` |
 
-A text value is a `text` field or a `Text` concept, a number an `integer` or `number` field or a `Number` concept, a date a `date` or `datetime` field or a `Date` concept, and a time a `time` field or a `Time` concept. A `boolean`, `list` or `dict` field, an enumeration and any other concept take none of these keys.
+A text value is a `text` field, or a concept that is `Text`, a description-only concept or a refinement of one, a number an `integer` or `number` field or a concept refining `Number`, a date a `date` or `datetime` field or a `Date` concept, and a time a `time` field or a `Time` concept. A `boolean`, `list` or `dict` field, an enumeration and any other concept take none of these keys.
 
-- The first six are **constraints**: a value that breaks one is invalid, wherever the value is checked. `unit`, `aggregate` and `examples` are **descriptions**: they never make a value invalid.
+- The bounds, the lengths, `pattern` and `format` are **constraints**: a value that breaks one is invalid, wherever the value is checked, so on an input it refuses what a caller passes and on a field a model fills it fails the run. `unit`, `aggregate` and `examples` are **descriptions**: they never make a value invalid.
 - A bound on an `integer` field is an integer. `minimum` and `exclusive_minimum` never sit together, nor do `maximum` and `exclusive_maximum`, and the range they leave holds at least one value.
 - Each example satisfies every constraint of its site, and so does a `default_value`. `examples` never sits beside `choices`.
 - A `unit` is a currency's ISO code in capitals (`EUR`, `USD`), `percent` (where `100` is the whole: a fraction from `0` to `1` takes no unit), or one of `mm`, `cm`, `m`, `km`, `m2`, `ml`, `l`, `g`, `kg`, `t`, `ms`, `s`, `min`, `h`, `day`, `byte`, `kB`, `MB`, `GB`. Nothing else is a unit. A concept refining `Number` may declare `unit`, which every field or slot it types inherits unless that site declares its own.
@@ -1180,7 +1183,7 @@ Beside `concept` and `description` (section 5), a slot table takes `hints`, and,
 ```toml
 [pipe.review_quote.inputs]
 quote  = { concept = "Document", description = "The supplier's quote, as a PDF", hints = { role = "subject", intent = "scan" } }
-budget = { concept = "Number", description = "The budget approved for this purchase", exclusive_minimum = 0, unit = "EUR", hints = { role = "context" } }
+budget = { concept = "Number", description = "The budget approved for this purchase", unit = "EUR", hints = { role = "context" } }
 depth  = { concept = "Text", description = "How closely to read the quote", hints = { role = "setting" }, choices = [
   { value = "quick", label = "Quick check", description = "The price, the terms and the delivery date" },
   { value = "full",  label = "Full review", description = "Every rule of the policy" },
@@ -1193,7 +1196,7 @@ depth  = { concept = "Text", description = "How closely to read the quote", hint
 
 ### 12e. Activity
 
-`activity` is the present-tense phrase a person following a run sees for a step, in place of its `description`, which is written for builders: `activity = "Reading the NDA"`. It is plain text, never a template, holds no line break and no final full stop, and is not empty. A typeless `PipeSignature` takes none. A run shows the steps that call a model, read a file or search (`PipeLLM`, `PipeStructure`, `PipeImgGen`, `PipeExtract`, `PipeSearch`, `PipeJudge`), a `PipeFunc` that produces a file, and its controllers as groups; it hides a `PipeCompose`, another `PipeFunc` and a binding step, so an activity on one of them is never shown.
+`activity` is the present-tense phrase a person following a run sees for a step, in place of its `description`, which is written for builders: `activity = "Reading the NDA"`. It is plain text, never a template, holds no line break and no final full stop, and is not empty. A typeless `PipeSignature` takes none. A run shows the steps that call a model, read a file or search (`PipeLLM`, `PipeStructure`, `PipeImgGen`, `PipeExtract`, `PipeSearch`, `PipeJudge`), a `PipeDocGen`, a `PipeFunc` that produces a file, and its controllers as groups; it hides a `PipeCompose`, another `PipeFunc` and a binding step, so an activity on one of them is never shown.
 
 ### 12f. Outcome tables
 
@@ -1211,7 +1214,7 @@ low  = "standard_check"
 
 ### 12g. The name of a produced file
 
-An operator whose output is an `Image` or a `Document` may name the file with `output_filename`, a Jinja2 template over its own inputs, such as `output_filename = "cover-{{ topic }}"`; the runtime adds the extension. A controller takes none, an optional input it reads is guarded with `{% if %}`, and a `PipeDocGen` names its file with its own `filename` instead.
+An operator whose output is an `Image` or a `Document` may name the file with `output_filename`, a Jinja2 template over its own inputs, such as `output_filename = "cover-{{ topic }}"`; the runtime adds the extension. A controller takes none, an optional input it reads is guarded with `{% if %}`, and a `PipeDocGen` takes either `output_filename` or its own `filename`, never both.
 
 ### 12h. The result line and example inputs
 
@@ -1233,4 +1236,4 @@ pipes = ["review_quote"]
 
 - **`result_line`** words a finished run in one line, for a run history, a notification or a link's preview. It is a Jinja2 template whose one free variable is `output`, the main pipe's output, an object for a single value and an array for a list; the `$` and `@` shorthands mean nothing in it, and it keeps to `if`, `for`, `set` and common filters such as `length`, `selectattr`, `sum`, `round` and `join`. A manifest without `[exports.<domain>]` listing the main pipe is ignored by Pipelex with a warning, its `result_line` with it.
 - **Without one, the line is derived** from the output's enumeration field marked `part = "verdict"`: the chosen option's label for one record (`Negotiate`), or the records counted by option for a list, or for a record holding one list of such records (`3 Accept · 3 Negotiate`).
-- **`examples`** lists files of the method's folder, each holding one complete set of inputs for the main pipe in the run's wire form, which every surface can offer as a try.
+- **`examples`** lists files of the method's folder, each holding one complete set of inputs for the main pipe, every value a stuff in the run's wire form (`{ concept, content }`, never a bare value), which every surface can offer as a try. A file named `inputs.json` is never one, and an example holds made-up data, never a real person's.
