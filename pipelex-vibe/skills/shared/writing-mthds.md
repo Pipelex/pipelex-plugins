@@ -1115,7 +1115,7 @@ These keys, from MTHDS 9.2.0, say what a value is, what part it plays and how a 
 | `screenshot` | image | a capture of a screen |
 | `scan` | image or document | a paper document scanned or photographed |
 
-A text site is a `text` field, or a field or slot whose concept is `Text`, a description-only concept or a refinement of one; a number site is an `integer` or `number` field, or a concept refining `Number`. On a list, the word applies to each item.
+A text site is a `text` field, or a field or slot whose concept is `Text`, a description-only concept or a refinement of one; a number site is an `integer` or `number` field, or a concept that is `Number` or refines it. On a list, the word applies to each item.
 
 | `role`, on an input slot | The input is | It changes |
 |---|---|---|
@@ -1154,7 +1154,7 @@ On a structure field, and on an input slot table whose concept holds a plain val
 | `aggregate` | number, fields only | combines across records as a `sum` or an `average` |
 | `examples` | text, number, date, time | is like these: a non-empty array of values written as values, `[12000]`, `["PO-004211"]`, `[2026-07-07]` |
 
-A text value is a `text` field, or a concept that is `Text`, a description-only concept or a refinement of one, a number an `integer` or `number` field or a concept refining `Number`, a date a `date` or `datetime` field or a `Date` concept, and a time a `time` field or a `Time` concept. A `boolean`, `list` or `dict` field, an enumeration and any other concept take none of these keys.
+A text value is a `text` field, or a concept that is `Text`, a description-only concept or a refinement of one, a number an `integer` or `number` field or a concept that is `Number` or refines it, a date a `date` or `datetime` field or a `Date` concept, and a time a `time` field or a `Time` concept. A `boolean`, `list` or `dict` field, an enumeration and any other concept take none of these keys.
 
 - The bounds, the lengths, `pattern` and `format` are **constraints**: a value that breaks one is invalid, wherever the value is checked, so on an input it refuses what a caller passes and on a field a model fills it fails the run. `unit`, `aggregate` and `examples` are **descriptions**: they never make a value invalid.
 - A bound on an `integer` field is an integer. `minimum` and `exclusive_minimum` never sit together, nor do `maximum` and `exclusive_maximum`, and the range they leave holds at least one value.

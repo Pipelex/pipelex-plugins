@@ -101,13 +101,19 @@ class TestTheShapes:
 
 
 class TestTheHandOffs:
+    @staticmethod
+    def reaches_meaning(target_name: str, line: str) -> bool:
+        """Claude invokes a sibling skill; Codex and Vibe have no cross-skill invocation, so they open its file."""
+        if target_name == "prod":
+            return "invoke `/pipelex-meaning`" in line
+        return "open `../pipelex-meaning/SKILL.md` and follow it" in line and "invoke" not in line
+
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_design_starts_pass_2_after_the_runnable_gate(self, target_name: str) -> None:
         body = skill_body(target_name, "pipelex-design")
-        prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
         delivery = body.split("### 6. The runnable gate and delivery\n", 1)[1].split("\n## ", 1)[0]
         line = next(line for line in delivery.splitlines() if "**Pass 2, never skipped**" in line)
-        assert f"`{prefix}pipelex-meaning`" in line
+        assert self.reaches_meaning(target_name, line)
         assert delivery.index("**Project the input schema**") < delivery.index("**Pass 2, never skipped**") < delivery.index("**Hand off**")
 
     @pytest.mark.parametrize("target_name", TARGETS)
@@ -116,7 +122,9 @@ class TestTheHandOffs:
         prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
         report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
-        pass_2 = report.index(f"invoke `{prefix}pipelex-meaning` on the bundle, to write the meaning the method still lacks")
+        line = next(line for line in report.splitlines() if "**Then pass 2, never skipped**" in line)
+        assert self.reaches_meaning(target_name, line) and "on the bundle, to write the meaning the method still lacks" in line
+        pass_2 = report.index(line)
         assert pass_2 < report.index("**Generated types may now be stale.**") < report.index("**Save the linked method's draft.**"), (
             "the draft is saved before pass 2 writes"
         )

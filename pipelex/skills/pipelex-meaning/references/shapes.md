@@ -86,7 +86,7 @@ focus = { concept = "Text?", description = "Anything the reviewer should look at
 The method reads documents and returns rows: the lines of invoices, the clauses of contracts, the readings of a meter.
 
 - The output is **a list of records**, or one record holding one list. Each row's naming text is its `title`; an invoice, order or account number is `intent = "identifier"`; the page or the quote a value was read from is `evidence`.
-- **An amount takes a `unit` only when the method fixes the currency.** When each document prints its own, the currency is a field beside the amount, and the amount has no unit. Amounts that add up take `aggregate = "sum"`; quantities of different things, unit prices and identifiers take no aggregate.
+- **An amount takes a `unit` only when the method fixes the currency.** When each document prints its own, the currency is a field beside the amount, and the amount has no unit. Amounts that add up take `aggregate = "sum"`, which needs that fixed currency, since amounts in different currencies never add up; quantities of different things, unit prices and identifiers take no aggregate.
 - **Put no constraint on an extracted field**: the model writes what the document prints, and a bound the document breaks would fail the run.
 - The documents are the `subject`, with `intent = "scan"` when they may be scans or photographs. A `result_line`, when a manifest is there, counts and totals: `37 lines · 3 documents`.
 
@@ -101,9 +101,9 @@ description = "One line of a supplier invoice"
 item       = { type = "text", description = "What the line bills", required = true, hints = { part = "title" } }
 invoice_no = { type = "text", description = "The invoice's number as printed", required = true, hints = { intent = "identifier" } }
 quantity   = { type = "number", description = "How many units the line bills", hints = { part = "detail" } }
-amount     = { type = "number", description = "The line's amount as printed, negative for a credit", required = true, aggregate = "sum", hints = { part = "metric" } }
+amount     = { type = "number", description = "The line's amount as printed, negative for a credit", required = true, hints = { part = "metric" } }
 currency   = { type = "text", description = "The currency the invoice prints, as its ISO code", required = true }
-vat_rate   = { type = "number", description = "The VAT rate the line is charged at", unit = "percent", hints = { part = "detail" } }
+vat_rate   = { type = "number", description = "The VAT rate the line is charged at, as a percentage: 20 for 20%", unit = "percent", hints = { part = "detail" } }
 page       = { type = "integer", description = "The page the line is printed on", hints = { part = "evidence" } }
 ```
 

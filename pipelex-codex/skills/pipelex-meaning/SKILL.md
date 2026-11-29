@@ -36,7 +36,9 @@ Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's t
 
 Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: it holds the rule of thumb for a review with a verdict, an extraction into a table, a generator and a classifier, each with a worked example.
 
-### 3. Write the meaning, site by site
+### 3. Choose the meaning, site by site
+
+Choose for every site first, and write nothing yet:
 
 - **The main pipe's inputs**: each as a slot table with its `description`, a `role`, and an `intent` where one of its words fits. On a slot holding a plain value, its `unit`, a made-up `examples` value, labels on its existing `choices`, and a constraint only as the guard allows.
 - **The output, and every record a person reads in it**: a `part` on its title, summary, verdict, headline figures, body and evidence; option tables with a `label`, a `description` where the label alone does not say what the option means, and a `tone` as the guard allows; a `unit` on a number whose unit is fixed, and an `aggregate` only where the column truly adds up or averages.
@@ -46,7 +48,7 @@ Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what
 
 ### 4. Ask only what changes the page
 
-Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Everything else is your choice.
+Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Everything else is your choice. Once answered, write every choice into the bundle in one pass.
 
 ### 5. Validate
 

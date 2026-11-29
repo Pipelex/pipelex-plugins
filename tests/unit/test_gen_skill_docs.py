@@ -2442,7 +2442,10 @@ class TestAdaptiveDesignSkill:
 
     def test_edit_hands_structural_changes_off_by_invoking_design(self) -> None:
         edit = _skill_source(self.SKILLS / "pipelex-edit")
-        assert "then invoke `{{ skill_prefix }}pipelex-design`" in edit
+        assert (
+            'then {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-design`'
+            "{% else %}open `../pipelex-design/SKILL.md` and follow it{% endif %}" in edit
+        )
         assert "hand off to `{{ skill_prefix }}pipelex-design` now, before any files change" in edit
         assert "and stop. Never attempt a partial structural edit here." not in edit
 
