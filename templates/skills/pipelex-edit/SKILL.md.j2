@@ -78,7 +78,7 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. {% include "skills/pipelex-edit/parts/closing-suggestions.md.j2" %}
 
-**Then pass 2, never skipped**: once the edit's verdict holds, {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle, to write the meaning the method still lacks, and give these two notices after it.
+**Then pass 2, never skipped**: once the edit's verdict holds, {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle, naming what the edit changed, so that it writes only what the edit touched or made stale, and give these two notices after it.
 
 **Generated types may now be stale.** {% include "skills/shared/stale-types-notice.md.j2" %}
 

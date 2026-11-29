@@ -72,7 +72,7 @@ Read [log.md](references/log.md) before the first entry: it holds the entry form
 3. **Score every Must and Must not line** as pass, fail or partial, quoting the field and the value you relied on. A reading an Also acceptable line allows passes the line it names; planted facts serve the diagnosis and are not scored.
 4. **Log each run** as log.md says: its id, its case, its cost, its duration, its score and the regressions.
 5. **Diagnose**, the inputs first, as the guard above says, then the method: which pipe produced the wrong value, and why.
-6. **Make one fix**: the change that addresses the most failing lines without touching the contract, through `{{ skill_prefix }}pipelex-edit` when it keeps the method's structure and through `{{ skill_prefix }}pipelex-design` when it changes it. Log it as the next round's "Changed" line before that round runs.
+6. **Make one fix**: the change that addresses the most failing lines without touching the contract, through `{{ skill_prefix }}pipelex-edit` when it keeps the method's structure and through `{{ skill_prefix }}pipelex-design` when it changes it. Log it, with what pass 2 rewrote, as the next round's "Changed" line before that round runs.
 
 **The loop stops, and ends the turn on the scorecard**, when:
 

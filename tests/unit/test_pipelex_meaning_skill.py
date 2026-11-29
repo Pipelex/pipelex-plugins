@@ -123,7 +123,10 @@ class TestTheHandOffs:
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
         report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
         line = next(line for line in report.splitlines() if "**Then pass 2, never skipped**" in line)
-        assert self.reaches_meaning(target_name, line) and "on the bundle, to write the meaning the method still lacks" in line
+        assert (
+            self.reaches_meaning(target_name, line)
+            and "on the bundle, naming what the edit changed, so that it writes only what the edit touched or made stale" in line
+        )
         pass_2 = report.index(line)
         assert pass_2 < report.index("**Generated types may now be stale.**") < report.index("**Save the linked method's draft.**"), (
             "the draft is saved before pass 2 writes"

@@ -125,7 +125,9 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**When several directories are linked to the method, ask which is the work; never choose.**",
         "**Never present a linked directory as the saved method's current content.**",
         "**Never write meaning on a broken baseline**",
+        "**from disk even when the method is already in your context**",
         "**Retain the original contents until the final verdict is restored.**",
+        "**After a change to a method that already has meaning, write only what the change made stale**",
         "the platform predates MTHDS 9.2.0**",
         (
             "**If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry,"

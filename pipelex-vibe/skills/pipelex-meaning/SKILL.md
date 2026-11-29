@@ -16,7 +16,7 @@ The second pass of authoring. The first, `/pipelex:pipelex-design` or `/pipelex:
 ## Guards
 
 - **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, a concept, a field or an input, and never changes a type, a value of `choices`, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `/pipelex:pipelex-design`'s: say so and offer it.
-- **Keep the meaning the method already has**: write only where a site has none, and change an existing role, label, tone, unit, activity or result line only when the user asks for that change.
+- **Keep the meaning the method already has**: write only where a site has none, and change an existing role, label, tone, unit, activity or result line only when the user asks for that change or a change to the method made it stale (step 3).
 - **A constraint narrows what the method accepts**: a bound, a length, a `pattern` or a `format` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks for it or the method's own prompt states exactly that limit, such as a score from 1 to 5, and name each in the report. `unit`, `aggregate`, `examples` and labels refuse nothing.
 - **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to the person reading this method's result, and leave the others without.
 - **An example's values, numbers too, stay out of the method**: an `examples` entry is a made-up value shaped like the real ones, never one taken from a file the user gave.
@@ -30,7 +30,7 @@ The second pass of authoring. The first, `/pipelex:pipelex-design` or `/pipelex:
 
 Called by `/pipelex:pipelex-design` or `/pipelex:pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `mthds_validate` on the bundle directory. Pass the bundle directory as `method_dir`: the workshop sends its `.mthds` files and the templates their steps name, listed in `files_sent`. It refuses one outside **its own** working directory; relaunching the harness from a directory holding the bundle cures that. Inline `files` (the bundle's `.mthds` files outside `runs/`, root file first, as `{content, uri}`) are the fallback for a bundle with no template file; **for a templated one, stop and ask for that relaunch**. A workshop whose tools lack `method_dir`, or answer it *Provide MTHDS files*, is older: read [the reference](../shared/writing-mthds.md#template-files) first. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `/pipelex:pipelex-design` first.
 
-Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one. **Retain the original contents until the final verdict is restored.**
+Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **from disk even when the method is already in your context**: a hook's format or a compaction may have moved it since. **Retain the original contents until the final verdict is restored.**
 
 ### 2. Know the keys and the shape
 
@@ -38,7 +38,9 @@ Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what
 
 ### 3. Choose the meaning, site by site
 
-Choose for every site first, and write nothing yet:
+**After a change to a method that already has meaning, write only what the change made stale**: an edit, a re-entry of `/pipelex:pipelex-design`, a lab round's fix. Read the whole method still, since meaning depends on its context, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or a `part` naming a renamed or removed field, the subject role once another input is added, tones and labels once a verdict's options change. Every other site stays as it stands. The change is the one the caller names or this session made; when neither says, and for a method with no meaning yet, take the full pass.
+
+Choose for every site in scope first, and write nothing yet:
 
 - **The main pipe's inputs**: each as a slot table with its `description`, a `role`, and an `intent` where one of its words fits. On a slot holding a plain value, its `unit`, a made-up `examples` value, labels on its existing `choices`, and a constraint only as the guard allows.
 - **The output, and every record a person reads in it**: a `part` on its title, summary, verdict, headline figures, body and evidence; option tables with a `label`, a `description` where the label alone does not say what the option means, and a `tone` as the guard allows; a `unit` on a number whose unit is fixed, and an `aggregate` only where the column truly adds up or averages.
@@ -48,7 +50,7 @@ Choose for every site first, and write nothing yet:
 
 ### 4. Ask only what changes the page
 
-Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Everything else is your choice. Once answered, write every choice into the bundle in one pass.
+Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page, never again what the user already answered or the method's meaning already says: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Everything else is your choice. Once answered, write every choice into the bundle in one pass.
 
 ### 5. Validate
 
