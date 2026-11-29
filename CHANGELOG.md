@@ -2,7 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`pipelex-meaning`, the second pass of authoring**: a new skill writes a validated method's meaning in MTHDS 9.2.0 terms, the input roles and intent hints, the output's parts and its verdict, units, bounds, option labels, descriptions and tones, examples, activity wording on the steps a run shows, outcome labels, a produced file's name and, where the method has a `METHODS.toml`, its result line, following a rule of thumb for a review with a verdict, an extraction into a table, a generator and a classifier. It picks a default everywhere and says what it picked, asks only where the answer is ambiguous and changes the page, never changes what the method computes, and removes what a Pipelex deployment older than MTHDS 9.2.0 refuses. `pipelex-design` starts it after its runnable gate and `pipelex-edit` after its edit validates, never skipped, and you can call it on any method that has none.
+- **The MTHDS reference teaches the meaning keys**: the shared language reference gains a section on hints (the intent, role and part words), contract facts, option tables, input slot tables, `activity`, outcome tables, `output_filename`, and the manifest's `result_line` and `examples`, and its input section shows the slot table with a `description`, which `pipelex-design` now gives every input of a main pipe.
+
 ### Changed
+
+- **`pipelex-edit` routes a change to a method's meaning to `/pipelex-meaning`**: a request that only labels options, marks a verdict or words the run's steps goes there rather than being edited by hand.
 
 - **`pipelex-scaffold` offers the Pipelex login first when a method app finds no key**: on `refused: no-key`, the skill now offers the login, `npx -y @pipelex/mcp@latest login`, after which it runs the initializer again, ahead of restarting the agent from a shell that exports the key and of writing `.env.local` yourself, since from `@pipelex/create-method-app` 0.74.1 the method app's creation and its local dev server read the key the login saved, and never write it into the project. The report says a restart runs on your shell's key, else on one in `.env.local`, else on the login's, and the install page's key section says that one login serves the Pipelex tools and a method app in local development, in the Claude desktop app too, while production needs a key of its own.
 - **A command the skills tell you to type names its Windows spelling**: the login in the credentials reference and in the no-key stop, and the plugin configuration dialog's description of the key, add `npx.cmd` on Windows, and `pipelex-scaffold`'s report and its sandbox case say to type `npm.cmd` there, since Windows PowerShell 5.1 refuses a bare `npm` or `npx` under Windows' default execution policy. Commands the agent runs itself are unchanged.

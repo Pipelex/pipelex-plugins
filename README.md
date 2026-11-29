@@ -79,6 +79,7 @@ Your agent picks the skill your request calls for, and you can also name one you
 
 - **`/pipelex-design`** designs a method contract-first and writes it as `.mthds` files, directly when the method is simple and step by step when it is not.
 - **`/pipelex-edit`** makes an edit that keeps a method's contract, such as a prompt, a model or a rename, and proves it with a validation before and after.
+- **`/pipelex-meaning`** writes a method's meaning once it validates, its input roles, its verdict, units, option labels and tones, and its run's step wording, so its form and its results read well before anyone designs a page; design and edit hand off to it.
 - **`/pipelex-organize`** regroups a method's files into a layout you can browse, without changing what the method does.
 - **`/pipelex-explain`** explains a method in plain language, its contract, its flow and every pipe, and writes nothing.
 

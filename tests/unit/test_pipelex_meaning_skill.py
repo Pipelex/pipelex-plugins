@@ -1,0 +1,119 @@
+"""Pin the second pass of authoring: `pipelex-meaning`, which writes a method's meaning over a method that validates.
+
+A method states what its values are, what part they play and how its run reads through the MTHDS 9.2.0 meaning keys:
+input roles, output parts, units, bounds, option labels and tones, examples, activities, intent hints and a manifest's
+result line. Pass 1, `pipelex-design` or `pipelex-edit`, writes concepts and pipes and validates them; both then hand
+off to this skill, which is never skipped, and a user may call it on any method that has no meaning yet. Its rules of
+thumb per method shape live in `references/shapes.md`, whose worked examples are complete bundles: the suite runs each
+through the vendored hook offline, whose lint embeds the MTHDS JSON Schema, so an example holding a key the standard
+does not define fails here rather than teaching it. The rationale is `docs/decisions.md`, "Meaning is a second pass".
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from scripts.check import SKILL_CEILING_CHARS
+from scripts.gen_skill_docs import load_target_config, render_templates
+
+TARGETS = ("prod", "codex", "mistral-vibe")
+REPO_ROOT = Path(__file__).parents[2]
+SHAPES = REPO_ROOT / "skills" / "pipelex-meaning" / "references" / "shapes.md"
+CHECK_MJS = REPO_ROOT / "templates" / "hooks" / "assets" / "check.mjs"
+SECTION_ANCHOR = "writing-mthds.md#12-meaning-what-a-method-tells-people"
+SHAPE_HEADINGS = ("## A review with a verdict", "## An extraction into a table", "## A generator", "## A classifier")
+
+
+def render(target_name: str, skill: str) -> dict[str, str]:
+    config = load_target_config(REPO_ROOT / "targets", target_name)
+    rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, config.template_vars, include_skills=[skill], target_name=config.name)
+    return {str(path): content for path, content in rendered.items()}
+
+
+def skill_body(target_name: str, skill: str) -> str:
+    return next(content for path, content in render(target_name, skill).items() if path.endswith(f"skills/{skill}/SKILL.md"))
+
+
+def shape_examples() -> list[tuple[str, str]]:
+    """Each fenced TOML example of the shapes reference, keyed by the shape it sits under."""
+    text = SHAPES.read_text(encoding="utf-8")
+    examples: list[tuple[str, str]] = []
+    for heading in SHAPE_HEADINGS:
+        section = text.split(f"\n{heading}\n", 1)[1].split("\n## ", 1)[0]
+        examples += [(heading.removeprefix("## "), block) for block in re.findall(r"```toml\n(.*?)```", section, flags=re.DOTALL)]
+    return examples
+
+
+class TestPipelexMeaningSkill:
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_skill_fits_what_a_compaction_keeps(self, target_name: str) -> None:
+        size = len(skill_body(target_name, "pipelex-meaning"))
+        assert size <= SKILL_CEILING_CHARS, f"{target_name}: pipelex-meaning renders {size} characters"
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_keys_and_the_shapes_are_read_before_acting(self, target_name: str) -> None:
+        body = skill_body(target_name, "pipelex-meaning")
+        step = body.split("### 2. Know the keys and the shape\n", 1)[1].split("\n### ", 1)[0]
+        assert f"({'../shared/' + SECTION_ANCHOR}) before writing a key" in step
+        assert "[shapes.md](references/shapes.md) before choosing anything" in step
+        index = body.split("## References\n", 1)[1]
+        assert "(references/shapes.md)" in index and SECTION_ANCHOR in index
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_rule_comes_before_any_layout(self, target_name: str) -> None:
+        assert "**Meaning goes into the method before any taste goes into a layout**" in skill_body(target_name, "pipelex-meaning")
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_language_reference_holds_the_section_it_points_at(self, target_name: str) -> None:
+        shared = next(content for path, content in render(target_name, "pipelex-meaning").items() if path.endswith("skills/shared/writing-mthds.md"))
+        assert "\n## 12. Meaning: what a method tells people\n" in shared
+        for key in ("role", "part", "intent", "exclusive_minimum", "aggregate", "tone", "activity", "output_filename", "result_line"):
+            assert f"`{key}`" in shared.split("## 12. Meaning", 1)[1], f"{target_name}: section 12 does not teach `{key}`"
+
+
+class TestTheShapes:
+    def test_the_reference_opens_with_its_condition_and_is_static(self) -> None:
+        text = SHAPES.read_text(encoding="utf-8")
+        assert text.split("\n\n", 1)[1].startswith("Read this when ")
+        assert "{{" not in text and "{%" not in text, "a static reference is copied verbatim, never rendered"
+
+    def test_every_shape_has_its_rules_and_an_example(self) -> None:
+        shapes = {shape for shape, _ in shape_examples()}
+        assert shapes == {heading.removeprefix("## ") for heading in SHAPE_HEADINGS}
+
+    @pytest.mark.parametrize(("shape", "example"), shape_examples(), ids=lambda value: value if len(value) < 40 else "toml")
+    def test_each_example_passes_the_hook_offline(self, shape: str, example: str, node: str, tmp_path: Path) -> None:
+        """The hook's lint embeds the MTHDS JSON Schema, so a key the standard does not define blocks the write."""
+        method = tmp_path / "main.mthds"
+        method.write_text(example, encoding="utf-8")
+        environment = {key: value for key, value in os.environ.items() if not key.startswith(("PIPELEX_", "CLAUDE_PLUGIN_OPTION_"))}
+        payload = json.dumps({"hook_event_name": "PostToolUse", "tool_name": "Write", "tool_input": {"file_path": str(method)}})
+        result = subprocess.run(
+            [node, str(CHECK_MJS), "--platform=claude"], input=payload, capture_output=True, text=True, env=environment, timeout=60, check=False
+        )
+        assert result.returncode == 0 and not result.stdout.strip(), f"{shape}: the hook refused the example: {result.stdout}{result.stderr}"
+
+
+class TestTheHandOffs:
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_design_starts_pass_2_after_the_runnable_gate(self, target_name: str) -> None:
+        body = skill_body(target_name, "pipelex-design")
+        prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
+        delivery = body.split("### 6. The runnable gate and delivery\n", 1)[1].split("\n## ", 1)[0]
+        line = next(line for line in delivery.splitlines() if "**Pass 2, never skipped**" in line)
+        assert f"`{prefix}pipelex-meaning`" in line
+        assert delivery.index("**Project the input schema**") < delivery.index("**Pass 2, never skipped**") < delivery.index("**Hand off**")
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_edit_routes_meaning_and_ends_with_pass_2(self, target_name: str) -> None:
+        body = skill_body(target_name, "pipelex-edit")
+        prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
+        assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
+        report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
+        assert report.rstrip().endswith(f"invoke `{prefix}pipelex-meaning` on the bundle, to write the meaning the method still lacks.")

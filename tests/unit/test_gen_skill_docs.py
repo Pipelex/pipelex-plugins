@@ -48,7 +48,16 @@ FRONTMATTER_PARTIAL = "skills/shared/frontmatter.md.j2"
 # The skills that stop when the workshop is absent. A skill that works without it
 # — pipelex-explain, pipelex-synthetic-inputs, pipelex-scaffold, and pipelex-lab,
 # whose loop alone needs it — stays out.
-MCP_SKILLS = ("pipelex-design", "pipelex-organize", "pipelex-edit", "pipelex-inputs", "pipelex-integrate", "pipelex-run", "pipelex-catalog")
+MCP_SKILLS = (
+    "pipelex-design",
+    "pipelex-meaning",
+    "pipelex-organize",
+    "pipelex-edit",
+    "pipelex-inputs",
+    "pipelex-integrate",
+    "pipelex-run",
+    "pipelex-catalog",
+)
 FRONTMATTER_BODY = '{%- if platform == "claude" -%}\nallowed-tools:\n  - Bash\n{% endif -%}\n'
 
 
@@ -1372,7 +1381,7 @@ class TestSharedSkillIncludes:
 
     def test_a_valid_verdicts_warnings_are_read_where_a_skill_reports_the_verdict(self) -> None:
         """`mthds_validate` relays a valid verdict's advisory `warnings`, a `PipeDocGen` step's template check
-        among them. The skills that report a verdict read them: design and edit, which fix what they wrote,
+        among them. The skills that report a verdict read them: design, edit and meaning, which fix what they wrote,
         explain's verdict line and run's proof before spending credit. Integrate's validation is a gate it
         reports nothing of, and the save, the inputs template and organize's proof carry no such verdict, so the
         roster is pinned here, with the pointer to where a `pipelex.docgen.template_warning` is read."""
@@ -1380,7 +1389,7 @@ class TestSharedSkillIncludes:
         carriers = sorted(
             path.parent.name for path in (self.REPO_TEMPLATES / "skills").glob("*/SKILL.md.j2") if include in _skill_source(path.parent)
         )
-        assert carriers == ["pipelex-design", "pipelex-edit", "pipelex-explain", "pipelex-run"]
+        assert carriers == ["pipelex-design", "pipelex-edit", "pipelex-explain", "pipelex-meaning", "pipelex-run"]
         partial = (self.REPO_TEMPLATES / "skills" / "shared" / include.rsplit("/", 1)[1]).read_text(encoding="utf-8")
         assert "({{ shared_dir }}/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`" in partial
 
@@ -3377,7 +3386,7 @@ class TestCatalogIdInEverySkill:
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATES = REPO_ROOT / "templates" / "skills"
 
-    BRIDGED: ClassVar[tuple[str, ...]] = ("pipelex-design", "pipelex-edit", "pipelex-organize")
+    BRIDGED: ClassVar[tuple[str, ...]] = ("pipelex-design", "pipelex-edit", "pipelex-organize", "pipelex-meaning")
     # Every file-based skill reads the bridge block from the shared reference
     # `skills/shared/catalog-id.md`: `pipelex-design` since the size diet's phase 4, and
     # `pipelex-edit` and `pipelex-organize` since phase 6, so none carries it inline.
