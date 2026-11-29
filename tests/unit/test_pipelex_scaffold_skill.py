@@ -4,8 +4,8 @@ The method app is the template family's own two commands, its initializer and `n
 and tests live in `pipelex-sdk`'s `method-apps/`, and which run with no `make` on every OS. The initializer
 branch's two scripts are executed in `test_pipelex_scaffold_scripts.py`, and the two scripts
 `references/uncreated-copy.md` runs, for a copy of the template the initializer did not finish, in
-`test_pipelex_scaffold_copy_scripts.py`. What this module executes is the report's plane test, a `node`
-one-liner, in every shell the machine has.
+`test_pipelex_scaffold_copy_scripts.py`. What this module executes is the report's plane script, `plane.mjs`,
+in every shell the machine has and against every source `npm run create` takes its base URL from.
 """
 
 from __future__ import annotations
@@ -47,11 +47,12 @@ PRISTINE_SUBJECT_PREFIX = "Start from Pipelex/pipelex-sdk/method-apps/webapp-js 
 PRISTINE_SUBJECT_PREFIX_BEFORE_THE_MOVE = "Start from Pipelex/pipelex-method-apps/webapp-js "
 PRISTINE_COPY_COMMIT = "git -C '<dir>' add -A -- .\ngit -C '<dir>' commit -m \"Start from Pipelex/pipelex-sdk/method-apps/webapp-js <version>\" -- ."
 TARGETS = ("prod", "codex", "mistral-vibe")
-# The method app's report reads the plane of the `.env.local` `npm run create` wrote with this test, a `node`
-# one-liner every shell runs, since a POSIX `${VAR:-…}` test is no PowerShell command.
-PLANE_TEST = (
-    "node -p \"['','https://api.pipelex.com','https://api.pipelex.com/'].includes(process.env.PIPELEX_BASE_URL ?? '') ? 'production' : 'other'\""
-)
+# The method app's report reads the plane it runs against in local development with this script, run by
+# `node` in every shell, since a POSIX `${VAR:-…}` test is no PowerShell command. It follows the base URL to
+# where `npm run create` took it, the login's file included, and prints a word, never a value.
+PLANE_TEST = "node \"<skill-dir>/scripts/plane.mjs\" '<dir>'"
+# A login's file holding a development key beside a development base URL.
+LOGIN_DEV = "PIPELEX_API_KEY=plx_sk_test\nPIPELEX_BASE_URL=https://api-dev.pipelex.com\n"
 # Every `make` the template has is also an npm script, and the npm script is the one every OS runs, Windows
 # without `make` included. The one `make` a shipped file still names is the guard's `make dev`, a way of
 # starting the server the skill forbids.
@@ -147,7 +148,7 @@ class TestPipelexScaffoldSkill:
     SKILLS = REPO_ROOT / "templates" / "skills"
     TEMPLATE = SKILL_TEMPLATE
     REFERENCES = ("initializers.md", "version-managers.md", "github.md", "uncreated-copy.md")
-    SCRIPTS = ("commit-pristine.mjs", "write-env-file.mjs")
+    SCRIPTS = ("commit-pristine.mjs", "write-env-file.mjs", "plane.mjs")
     # The scripts `references/uncreated-copy.md` runs, named by path there rather than in the skill.
     REFERENCE_SCRIPTS = ("read-copy-git.mjs", "method-app.mjs", "discard-copy.mjs")
     SCRIPTS_DIR = REPO_ROOT / "skills" / "pipelex-scaffold" / "scripts"
@@ -325,9 +326,9 @@ class TestPipelexScaffoldSkill:
                 "[references/initializers.md](references/initializers.md) gives each, never the URL"
             ) in body
             assert "`ignored:`" not in body
-            # The method app's report still reads the plane by a test, never an echo, and only of the file
-            # `npm run create` wrote: one the user wrote is `uncreated-copy.md`'s to report.
-            assert f"the plane of the `.env.local` `npm run create` wrote, `{PLANE_TEST}`" in body
+            # The method app's report reads the plane by a script, never an echo, from the sources `npm run create`
+            # and the dev server take the base URL from: a file the user wrote is `uncreated-copy.md`'s to report.
+            assert any(f"the plane it runs against, `{PLANE_TEST.replace('<skill-dir>', spelled)}`" in body for spelled in SKILL_DIR_SPELLINGS)
             # The env file's own command left the skill: the script is the only thing that writes it.
             assert ">> <dir>/.env" not in body
             assert "cp -n" not in body
@@ -369,21 +370,107 @@ class TestPipelexScaffoldSkill:
         assert "warn that a key from `app.pipelex.com` is production's and will be refused there" in initializers
 
     @pytest.mark.cross_os
-    @pytest.mark.skipif(shutil.which("node") is None, reason="the plane test is a node one-liner")
+    @pytest.mark.skipif(shutil.which("node") is None, reason="the plane script runs on node")
     @pytest.mark.parametrize("shell", _shells(), ids=lambda shell: Path(shell[0]).stem)
     @pytest.mark.parametrize(
-        ("base_url", "plane"),
-        [(None, "production"), ("https://api.pipelex.com/", "production"), ("https://api-dev.pipelex.com", "other")],
-        ids=["unset", "production-with-a-slash", "another-plane"],
+        ("shell_values", "project_files", "login_file", "plane"),
+        [
+            ({}, {}, None, "production"),
+            ({"PIPELEX_BASE_URL": "https://api.pipelex.com/"}, {}, None, "production"),
+            ({"PIPELEX_BASE_URL": "https://api.pipelex.com//"}, {}, None, "production"),
+            ({"PIPELEX_BASE_URL": "https://api-dev.pipelex.com"}, {}, None, "other"),
+            ({}, {}, LOGIN_DEV, "other"),
+            ({}, {}, "\ufeff" + LOGIN_DEV, "other"),
+            ({}, {}, "PIPELEX_API_KEY=plx_sk_test\n", "production"),
+            ({}, {}, "PIPELEX_API_KEY=\nPIPELEX_BASE_URL=https://api-dev.pipelex.com\n", "production"),
+            ({"PIPELEX_API_KEY": "plx_sk_shell"}, {}, LOGIN_DEV, "production"),
+            ({"PIPELEX_API_KEY": "  "}, {}, LOGIN_DEV, "other"),
+            ({"PIPELEX_BASE_URL": "  "}, {}, None, "production"),
+            ({"PIPELEX_BASE_URL": "  "}, {}, LOGIN_DEV, "other"),
+            ({"PIPELEX_BASE_URL": "https://api.pipelex.com"}, {}, LOGIN_DEV, "production"),
+            ({}, {".env.local": "PIPELEX_API_KEY=plx_sk_file\nPIPELEX_BASE_URL=https://api-dev.pipelex.com\n"}, None, "other"),
+            ({}, {".env.local": "PIPELEX_API_KEY=plx_sk_file\n"}, LOGIN_DEV, "production"),
+            ({}, {".env.local": "PIPELEX_API_KEY=\n"}, LOGIN_DEV, "other"),
+            ({}, {".env.local": "PIPELEX_BASE_URL=\n", ".env": "PIPELEX_BASE_URL=https://api-dev.pipelex.com\n"}, None, "production"),
+            (
+                {},
+                {".env.development.local": "PIPELEX_BASE_URL=https://api.pipelex.com\n", ".env": "PIPELEX_BASE_URL=https://api-dev.pipelex.com\n"},
+                None,
+                "production",
+            ),
+            ({"PIPELEX_BASE_URL": "https://api.pipelex.com"}, {".env.local": "PIPELEX_BASE_URL=https://api-dev.pipelex.com\n"}, None, "production"),
+        ],
+        ids=[
+            "nothing-set",
+            "shell-production-with-a-slash",
+            "shell-production-with-two-slashes",
+            "shell-another-plane",
+            "login-another-plane",
+            "login-another-plane-after-a-bom",
+            "login-key-without-a-base-url",
+            "login-base-url-without-a-key",
+            "shell-key-hides-the-login",
+            "blank-shell-key-is-no-key",
+            "blank-shell-base-url-is-none",
+            "blank-shell-base-url-leaves-the-login",
+            "shell-base-url-wins-over-the-login",
+            "env-file-another-plane",
+            "env-file-key-hides-the-login",
+            "blank-env-file-key-leaves-the-login",
+            "first-env-file-decides-even-blank",
+            "development-local-wins-over-env",
+            "shell-base-url-wins-over-the-env-files",
+        ],
     )
-    def test_the_plane_test_reads_an_unset_base_url_as_production(self, shell: list[str], base_url: str | None, plane: str) -> None:
-        """`npm run create` writes production's URL when the shell exports none, so the test must say so too, in
-        every shell: the same line runs in bash, zsh and sh, PowerShell 5.1 and 7, and cmd."""
-        environment = {key: value for key, value in os.environ.items() if key != "PIPELEX_BASE_URL"}
-        if base_url is not None:
-            environment["PIPELEX_BASE_URL"] = base_url
-        result = _run_in(shell, PLANE_TEST, environment)
+    def test_the_plane_script_follows_the_base_url_the_app_runs_on(
+        self,
+        shell: list[str],
+        shell_values: dict[str, str],
+        project_files: dict[str, str],
+        login_file: str | None,
+        plane: str,
+        tmp_path: Path,
+    ) -> None:
+        """The template's dev server, and `npm run create` with it, take the base URL from the shell, else the env
+        files `next dev` loads, else, when it runs on the key the Pipelex login saved, from beside that key, else
+        run against production (pipelex-sdk's `devCredentials`, `@pipelex/create-method-app` 0.74.1). The script
+        reads the same sources in the same order, in every shell: bash, zsh and sh, PowerShell 5.1 and 7, and cmd,
+        and prints the plane alone, never a value it read."""
+        environment = {key: value for key, value in os.environ.items() if key not in {"PIPELEX_BASE_URL", "PIPELEX_API_KEY", "PIPELEX_HOME"}}
+        environment.update(shell_values)
+        # The login's home is always a fresh directory, so the machine's own login never reaches the test.
+        login_home = tmp_path / "pipelex-home"
+        login_home.mkdir()
+        environment["PIPELEX_HOME"] = str(login_home)
+        if login_file is not None:
+            (login_home / ".env").write_text(login_file, encoding="utf-8")
+        project = tmp_path / "project"
+        project.mkdir()
+        for name, content in project_files.items():
+            (project / name).write_text(content, encoding="utf-8")
+        # cmd takes no single quotes, so its line spells the directory in double ones.
+        quoted = f'"{project}"' if Path(shell[0]).stem.lower() == "cmd" else f"'{project}'"
+        command = PLANE_TEST.replace("<skill-dir>", str(self.SCRIPTS_DIR.parent)).replace("'<dir>'", quoted)
+        result = _run_in(shell, command, environment)
         assert result.stdout.strip() == plane
+        assert "plx_sk" not in result.stdout + result.stderr
+        assert "api-dev" not in result.stdout + result.stderr
+
+    @pytest.mark.skipif(shutil.which("node") is None, reason="the plane script runs on node")
+    def test_the_plane_script_refuses_a_relative_login_home_and_a_missing_directory(self, tmp_path: Path) -> None:
+        """A relative `PIPELEX_HOME` would resolve against the working directory, where a cloned repository could
+        put a `.env` of its own, so it is refused, as pipelex-sdk's `login.mts` refuses it, and no base URL is read;
+        and the script names its usage rather than guess the project's directory."""
+        (tmp_path / "relative-home").mkdir()
+        (tmp_path / "relative-home" / ".env").write_text(LOGIN_DEV, encoding="utf-8")
+        environment = {key: value for key, value in os.environ.items() if key not in {"PIPELEX_BASE_URL", "PIPELEX_API_KEY"}}
+        environment["PIPELEX_HOME"] = "relative-home"
+        script = str(self.SCRIPTS_DIR / "plane.mjs")
+        result = subprocess.run(["node", script, "."], capture_output=True, text=True, check=True, env=environment, cwd=tmp_path)
+        assert result.stdout.strip() == "production"
+        refused = subprocess.run(["node", script], capture_output=True, text=True, check=False, env=environment, cwd=tmp_path)
+        assert refused.stdout.strip() == "refused: usage"
+        assert refused.returncode == 2
 
     def test_the_interpreter_check_needs_uv_only_where_uv_runs(self) -> None:
         """A poetry, pdm or hatch project on a machine with no uv is not stopped for lacking one."""
@@ -669,10 +756,15 @@ class TestMethodAppBranch:
             assert "`write-env-file.mjs` moves it" not in body
             assert "`filled`" not in body
             row = next(line for line in body.splitlines() if line.startswith("| `refused: no-key` |"))
-            assert "a harness restarted from a shell that exports the key" in row
-            # An unattended model took the second way itself in the phase 5b smoke sessions.
-            assert row.startswith("| `refused: no-key` | STOP and offer two ways, running neither until the user picks: ")
-            assert '`"no-create": true` in `options` and a `<dir>/.env.local` the user writes in their own editor' in row
+            # An unattended model took the `no-create` way itself in the phase 5b smoke sessions.
+            assert row.startswith("| `refused: no-key` | STOP and offer, running none until the user picks: ")
+            # Creating a method app reads the key the Pipelex login saved (L-261128-bcd0e2), so the login comes
+            # first, in the spelling Windows PowerShell 5.1 runs as well, then the shell and the hand-written file.
+            login = "first the login they run, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry;"
+            shell = "a harness restarted from a shell exporting the key;"
+            hand_written = '`"no-create": true` in `options` and a `<dir>/.env.local` they write'
+            assert login in row and shell in row and hand_written in row
+            assert row.index(login) < row.index(shell) < row.index(hand_written)
             # A key is refused by every plane but the one that issued it.
             assert "never substitute a base URL the user did not declare" in body
             assert "a git identity is the user's to set, never yours" in body
@@ -688,9 +780,15 @@ class TestMethodAppBranch:
             assert "Nothing is run through the method." in body
             assert "**On the method app, the URL comes first**" in body
             assert "how the verdict says to stop it" in body
-            # The running app took the key from the shell that started it; a restart from another shell
-            # reads `.env.local`, where the user's own key goes.
-            assert "the user puts their own key in `<dir>/.env.local` before restarting it from another shell with `npm run serve` in `<dir>`" in body
+            # The dev server takes the key from the shell, else the project's env files, else the Pipelex login's
+            # file (`@pipelex/create-method-app` 0.74.1), so a restart says which; production's own key is in the
+            # warning `npm run create` prints, which the report relays.
+            assert (
+                "a restart, `npm run serve` in `<dir>`, runs on the shell's key, else one the user puts in `<dir>/.env.local`, else the login's."
+                in body
+            )
+            # Windows PowerShell 5.1 refuses a typed `npm` under the default execution policy (L-261128-8b0b26).
+            assert "`npm run codegen` after a bundle edit, each `npm` typed `npm.cmd` on Windows." in body
             assert "`make serve` inside the project restarts it" not in body
             # The warnings are relayed, the LICENSE holder first.
             assert "first that `LICENSE` still names the template's holder when it does" in body
@@ -835,10 +933,17 @@ class TestUncreatedCopyReference:
         assert "`npm run create` reads that file and never touches an `.env.local` that already exists. Nothing reads it back" in reference
         # A kept `.env.local` already holds the user's key, so the report does not send them to put it there.
         assert "the report says it was kept, in place of telling the user where their key goes" in reference
-        assert "or from an env file already in the project, `.env.local` or `.env`, and refuses without one" in reference
+        assert (
+            "or from an env file already in the project that the dev server loads, `.env.local`, `.env` and their development variants, "
+            "or last from the file the Pipelex login saved it in, "
+            "which it never copies into the project, and refuses without one"
+        ) in reference
         assert "so the log's tail is safe to read, and no env file is." in reference
         # The report's plane rule falls back to production, which a file the user wrote may contradict.
-        assert "names its plane only from a `PIPELEX_BASE_URL` the shell exports, never production by default" in reference
+        assert (
+            "names its plane with the report's own `plane.mjs` on `<dir>`, which reads the file's base URL without printing anything from it"
+            in reference
+        )
         # The gesture's run decides the next step, so it runs in the foreground.
         assert "**Run the script in the foreground with a long timeout**, never in the background" in reference
 

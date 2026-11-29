@@ -48,7 +48,16 @@ FRONTMATTER_PARTIAL = "skills/shared/frontmatter.md.j2"
 # The skills that stop when the workshop is absent. A skill that works without it
 # — pipelex-explain, pipelex-synthetic-inputs, pipelex-scaffold, and pipelex-lab,
 # whose loop alone needs it — stays out.
-MCP_SKILLS = ("pipelex-design", "pipelex-organize", "pipelex-edit", "pipelex-inputs", "pipelex-integrate", "pipelex-run", "pipelex-catalog")
+MCP_SKILLS = (
+    "pipelex-design",
+    "pipelex-meaning",
+    "pipelex-organize",
+    "pipelex-edit",
+    "pipelex-inputs",
+    "pipelex-integrate",
+    "pipelex-run",
+    "pipelex-catalog",
+)
 FRONTMATTER_BODY = '{%- if platform == "claude" -%}\nallowed-tools:\n  - Bash\n{% endif -%}\n'
 
 
@@ -1015,7 +1024,8 @@ class TestSkillFailureDiscipline:
             assert "The server authenticates to the API with" not in skill_body, (
                 f"{target_name}/{skill}: the credential sentence lives in shared/credentials.md"
             )
-        login = "**`npx -y @pipelex/mcp@latest login`**"
+        # The user types it, so it names the spelling Windows PowerShell 5.1 runs too (L-261128-8b0b26).
+        login = "**`npx -y @pipelex/mcp@latest login`** (`npx.cmd` on Windows)"
         assert login in body, f"{target_name}: a key error is answered by the workshop's login"
         assert "does not count" not in body, f"{target_name}: a key saved by a login reaches the server now"
         assert "The pipelex CLI's `pipelex login` saves to the same file, so a key it saved counts too." in body
@@ -1360,7 +1370,7 @@ class TestSharedSkillIncludes:
         assert 'include "skills/shared/template-not-stored.md.j2"' in notice
         repo_root = self.REPO_TEMPLATES.parent
         config = load_target_config(repo_root / "targets", target_name)
-        savers = ["pipelex-design", "pipelex-edit", "pipelex-organize", "pipelex-catalog"]
+        savers = ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize", "pipelex-catalog"]
         rendered = render_templates(self.REPO_TEMPLATES, repo_root, config.template_vars, include_skills=savers, target_name=config.name)
         for skill in savers:
             body = next(content for path, content in rendered.items() if path.match(f"skills/{skill}/SKILL.md"))
@@ -1371,7 +1381,7 @@ class TestSharedSkillIncludes:
 
     def test_a_valid_verdicts_warnings_are_read_where_a_skill_reports_the_verdict(self) -> None:
         """`mthds_validate` relays a valid verdict's advisory `warnings`, a `PipeDocGen` step's template check
-        among them. The skills that report a verdict read them: design and edit, which fix what they wrote,
+        among them. The skills that report a verdict read them: design, edit and meaning, which fix what they wrote,
         explain's verdict line and run's proof before spending credit. Integrate's validation is a gate it
         reports nothing of, and the save, the inputs template and organize's proof carry no such verdict, so the
         roster is pinned here, with the pointer to where a `pipelex.docgen.template_warning` is read."""
@@ -1379,7 +1389,7 @@ class TestSharedSkillIncludes:
         carriers = sorted(
             path.parent.name for path in (self.REPO_TEMPLATES / "skills").glob("*/SKILL.md.j2") if include in _skill_source(path.parent)
         )
-        assert carriers == ["pipelex-design", "pipelex-edit", "pipelex-explain", "pipelex-run"]
+        assert carriers == ["pipelex-design", "pipelex-edit", "pipelex-explain", "pipelex-meaning", "pipelex-run"]
         partial = (self.REPO_TEMPLATES / "skills" / "shared" / include.rsplit("/", 1)[1]).read_text(encoding="utf-8")
         assert "({{ shared_dir }}/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`" in partial
 
@@ -1916,10 +1926,10 @@ class TestPipelexCatalogSkill:
         assert "deletion is admin-only on the platform and erases every run the method produced" in body
 
     def test_the_file_based_skills_may_save_a_draft_and_never_publish(self) -> None:
-        """Box Q, amended by the drafts campaign: design, edit and organize end by saving the
+        """Box Q, amended by the drafts campaign: design, edit, meaning and organize end by saving the
         linked method's draft, so each declares the save tool; the publish and the pull stay
         the catalog's, so none declares those."""
-        for skill in ("pipelex-design", "pipelex-edit", "pipelex-organize"):
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"):
             body = _skill_source(self.TEMPLATES / skill)
             assert "mcp__plugin_pipelex_pipelex__mthds_save_method" in body, f"{skill} must declare the save tool"
             assert "mthds_publish_method" not in body, f"{skill} must not declare the publish tool"
@@ -2432,7 +2442,10 @@ class TestAdaptiveDesignSkill:
 
     def test_edit_hands_structural_changes_off_by_invoking_design(self) -> None:
         edit = _skill_source(self.SKILLS / "pipelex-edit")
-        assert "then invoke `{{ skill_prefix }}pipelex-design`" in edit
+        assert (
+            'then {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-design`'
+            "{% else %}open `../pipelex-design/SKILL.md` and follow it{% endif %}" in edit
+        )
         assert "hand off to `{{ skill_prefix }}pipelex-design` now, before any files change" in edit
         assert "and stop. Never attempt a partial structural edit here." not in edit
 
@@ -3376,7 +3389,7 @@ class TestCatalogIdInEverySkill:
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATES = REPO_ROOT / "templates" / "skills"
 
-    BRIDGED: ClassVar[tuple[str, ...]] = ("pipelex-design", "pipelex-edit", "pipelex-organize")
+    BRIDGED: ClassVar[tuple[str, ...]] = ("pipelex-design", "pipelex-edit", "pipelex-organize", "pipelex-meaning")
     # Every file-based skill reads the bridge block from the shared reference
     # `skills/shared/catalog-id.md`: `pipelex-design` since the size diet's phase 4, and
     # `pipelex-edit` and `pipelex-organize` since phase 6, so none carries it inline.

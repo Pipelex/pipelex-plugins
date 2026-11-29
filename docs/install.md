@@ -18,7 +18,7 @@ In every agent, the plugin needs Node.js 24.14.1 or later on your `PATH`: the ho
 
 ### The key
 
-One command sets up the key for the Pipelex tools in every agent:
+One command sets up the key for the Pipelex tools in every agent, and for a method app in local development:
 
 ```bash
 npx -y @pipelex/mcp@latest login
@@ -27,6 +27,8 @@ npx -y @pipelex/mcp@latest login
 It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your account's current organization and saves it in `~/.pipelex/.env`, or in the `.env` of `PIPELEX_HOME` when that is set. On a machine with no browser, `npx -y @pipelex/mcp@latest login --paste` reads a key you created in your console instead. The Pipelex tools read that file afresh on every call, so a key saved while a session runs is used from its next call. The pipelex CLI's `pipelex login` saves to the same file, so a key it saved works too.
 
 The tools take a key from the agent first, and the saved one only when the agent hands them none: a key you give the agent, as its section below describes, wins over the login's. **The hook reads no file.** It validates a method against the API only with a key the agent hands it, and without one it still lints and formats every edit on your machine.
+
+**The same login serves a method app in local development.** From `@pipelex/create-method-app` 0.74.1, the method-app initializer, `npm create @pipelex/method-app`, which `pipelex-scaffold` runs, the `npm run create` of a copy of its template, and the app's local dev server, `npm run dev` or `npm run serve`, read the login's file as the last place they look for the key, after your shell and the project's env files, the dev server each time it starts. The key goes only into the environment of the process that runs and is never written into the project, so a method app is created and run with the login alone, in the Claude desktop app too, where a variable set in a terminal never reaches the agent. A production build, `npm run build` then `npm run start`, and a deployment never read the login's file: give production a `PIPELEX_API_KEY` of its own.
 
 Cursor takes no plugin. Registering the Pipelex tools there by hand is described in [`pipelex-mcp`'s host registration page](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/hosts.md#cursor).
 
@@ -66,7 +68,7 @@ A key set in the dialog wins over the environment, and an empty field leaves the
 
 **Claude Code in the Claude desktop app.** An app launched from the desktop carries no shell environment, so when the plugin runs in Claude Code inside the Claude desktop app, an `export` in your shell profile never reaches it: the tools find the login's key, and the hook validates only with a key in the plugin configuration dialog, against the hosted API alone. Where Node.js is not on the desktop app's `PATH`, the plugin's tools cannot start; add the Pipelex MCP instead, [by its address](#the-pipelex-mcp-for-chatbots), and sign in.
 
-**What loads.** The hook loads with the plugin and needs Node.js on your `PATH`: it lints and formats every `.mthds` edit on your machine, offline, and validates the whole method on the Pipelex API when a key is set. Claude Code starts the Pipelex tools at the beginning of each session, through Node, which fetches them with `npx`, and with the same key. Without Node.js the hook cannot start, and Claude Code reports a hook error while the edit stands. Without a key the tools still connect, and every call that needs the API answers with how to set one. The skills that need the tools (`pipelex-design`, `pipelex-organize`, `pipelex-edit`, `pipelex-inputs`, `pipelex-run`, `pipelex-catalog` and `pipelex-integrate`) stop with a setup instruction when the tools are absent.
+**What loads.** The hook loads with the plugin and needs Node.js on your `PATH`: it lints and formats every `.mthds` edit on your machine, offline, and validates the whole method on the Pipelex API when a key is set. Claude Code starts the Pipelex tools at the beginning of each session, through Node, which fetches them with `npx`, and with the same key. Without Node.js the hook cannot start, and Claude Code reports a hook error while the edit stands. Without a key the tools still connect, and every call that needs the API answers with how to set one. The skills that need the tools (`pipelex-design`, `pipelex-meaning`, `pipelex-organize`, `pipelex-edit`, `pipelex-inputs`, `pipelex-run`, `pipelex-catalog` and `pipelex-integrate`) stop with a setup instruction when the tools are absent.
 
 ### Claude Code on Windows
 
@@ -141,7 +143,7 @@ A plugin path holding a space or backslashes reaches the hook and the tools inta
     The hook refuses the write with `MTHDS lint errors in` the file's path, naming `not_a_field`, and the agent fixes the file. Once the field is gone, the hook passes the edit and formats the file in place, and with a key in the configuration dialog it also validates the whole method on the Pipelex API.
 3. **The key reaches the tools.** Ask the agent to validate `hello.mthds`: it calls `mthds_validate` and reports the verdict, where a missing key would get an answer saying how to set one.
 
-**In the Claude desktop app.** Claude Code in the desktop app starts the hook and the tools the same way, as `node` with no shell, and finds `node` on the `PATH` the desktop app started with: after installing Node.js, quit the desktop app fully and start it again. The desktop app carries no PowerShell window's variables, so a `$env:PIPELEX_API_KEY` never reaches it: the tools read the login's key from `%USERPROFILE%\.pipelex\.env`, and the hook validates only with the key in the plugin configuration dialog.
+**In the Claude desktop app.** Claude Code in the desktop app starts the hook and the tools the same way, as `node` with no shell, and finds `node` on the `PATH` the desktop app started with: after installing Node.js, quit the desktop app fully and start it again. The desktop app carries no PowerShell window's variables, so a `$env:PIPELEX_API_KEY` never reaches it: the tools, and [a method app in local development](#the-key), read the login's key from `%USERPROFILE%\.pipelex\.env`, and the hook validates only with the key in the plugin configuration dialog.
 
 **WSL.** Inside WSL the plugin behaves as on Linux, with the steps above this section, provided Claude Code runs inside WSL and Node.js 24.14.1 or later is installed inside WSL too: a Node.js installed on Windows does not serve it. Run the login inside WSL as well, since it saves the key in the WSL home, `~/.pipelex/.env`, which is not the Windows one.
 
