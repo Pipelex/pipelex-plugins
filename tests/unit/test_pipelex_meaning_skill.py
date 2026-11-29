@@ -125,7 +125,11 @@ class TestTheHandOffs:
         line = next(line for line in report.splitlines() if "**Then pass 2, never skipped**" in line)
         assert (
             self.reaches_meaning(target_name, line)
-            and "on the bundle, naming what the edit changed, so that it writes only what the edit touched or made stale" in line
+            and (
+                "on the bundle, naming what the edit changed, so that on a method that already has meaning"
+                " it writes only what the edit touched or made stale"
+            )
+            in line
         )
         pass_2 = report.index(line)
         assert pass_2 < report.index("**Generated types may now be stale.**") < report.index("**Save the linked method's draft.**"), (

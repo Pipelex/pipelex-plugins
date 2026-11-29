@@ -24,7 +24,7 @@ $0.21 · 64 s · 9 of 11 lines · pass bar met: no
 Failed: M3 (the memo puts the relocation clause below the medium items). Partial: M7 (names the landlord, not the guarantor). Regressed: M5, which passed at run_….
 ```
 
-- **Changed** says in one line what the fix changed and through which skill, with the meaning `/pipelex-meaning` rewrote after it, which is only what the fix made stale. In the first round of a series it says what changed since the last series, or "baseline" in the first series.
+- **Changed** says in one line what the fix changed and through which skill, with the meaning `/pipelex-meaning` wrote after it: at the sites the fix touched or made stale, or everywhere on a method that had none. In the first round of a series it says what changed since the last series, or "baseline" in the first series.
 - **A run's estimate** is the highest cost its case has had in the series, or, before the case has run in it, the round's estimate divided by the cases.
 - **The cost** is `usage.cost_usd` from `mthds_run_results`. When it is `null`, or `usage` is absent because the run failed or did not finish, write "cost unknown" and count the run's estimate in its place, so that the budget is never checked against a zero nobody measured. When `usage.cost_partial` is true, the cost is a lower bound: write "at least $…" and count the larger of it and the run's estimate.
 - **The duration** runs from the status's `created_at` to its `finished_at`.

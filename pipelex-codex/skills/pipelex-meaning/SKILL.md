@@ -38,7 +38,7 @@ Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what
 
 ### 3. Choose the meaning, site by site
 
-**After a change to a method that already has meaning, write only what the change made stale**: an edit, a re-entry of `/pipelex-design`, a lab round's fix. Read the whole method still, since meaning depends on its context, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or a `part` naming a renamed or removed field, the subject role once another input is added, tones and labels once a verdict's options change. Every other site stays as it stands. The change is the one the caller names or this session made; when neither says, and for a method with no meaning yet, take the full pass.
+**After a change to a method that already has meaning, write only what the change made stale**: an edit, a re-entry of `/pipelex-design`, a lab round's fix. Read the whole method still, since meaning depends on its context, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or an `output_filename` naming a renamed or removed field or input, the subject role once another input is added, tones and labels once a verdict's options change. Every other site stays as it stands. The change is the one the caller names. A request of the user's about meaning sets its own scope, and with neither, or on a method with no meaning yet, take the full pass.
 
 Choose for every site in scope first, and write nothing yet:
 
