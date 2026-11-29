@@ -26,4 +26,4 @@ For a signature-driven re-entry, and only after reading the stepwise reference t
 
 ## 4. Converge and deliver
 
-Restore at least the baseline verdict, then deliver as the skill's step 6 says, with two things particular to a re-entry: run `/pipelex-organize` only if a signature-driven re-entry produced a construction-shaped layout that needs regrouping, and when you re-project the input template, if an `inputs.json` exists and the client surface changed, flag the drift and hand the refresh to `/pipelex-inputs`.
+Restore at least the baseline verdict, then deliver as the skill's step 6 says, with two things particular to a re-entry: run `/pipelex-organize` only if a signature-driven re-entry produced a construction-shaped layout that needs regrouping, and when you re-project the input template, if an `inputs.json` exists and the client surface changed, flag the drift and hand the refresh to `/pipelex-inputs`. When the method already had meaning, name the change as you start pass 2, so that it writes only what the re-entry touched or made stale.
