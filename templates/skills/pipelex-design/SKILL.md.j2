@@ -1,6 +1,6 @@
 ---
 name: pipelex-design
-description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "create a pipeline", "build a .mthds", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow", "add a step to mt_abc123". A re-entry takes a bundle directory or a catalog id (mt_…).
+description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". A re-entry takes a bundle directory or a catalog id (mt_…).
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
   - mcp__plugin_pipelex_pipelex__mthds_validate
@@ -39,9 +39,9 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 Read [writing-mthds.md]({{ shared_dir }}/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
-Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct `from = "x.field"`), and can stay simple otherwise. Declare each concept exactly once, complete, owned by the root boundary or by the controller that introduces it.
+Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), and can stay simple otherwise. Declare each concept exactly once, complete, owned by the root boundary or by the controller that introduces it.
 
-**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting for a reply. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when the user asks to collaborate.
+**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
 
 ### 2. Resolve the bundle home before writing
 
@@ -54,7 +54,7 @@ Fix the **input concept(s)**, the **output concept** and the **description**, an
 - **Direct** when the complete graph can be authored without placeholders or speculative contracts: the graph is one concrete operator; or one top-level controller whose children are concrete leaf operators; no child is a controller unless the whole nested graph and every contract is fixed and a direct layout is still clearly safer; every branch, iteration, mapping and intermediate owner is decided; every concept shape can be fixed from its consumers; every pipe can be concrete in the first coherent artifact. One controller is a strong fast-path signal, not a rule. Pipe count is secondary: cross-branch concept dependencies, uncertain ownership, or unresolved child contracts make even a lone controller stepwise.
 - **Stepwise** otherwise, and even where direct holds, for a large graph that benefits from independently valid review checkpoints or on an explicit request for a scaffold, partial design, staged work, or a resumable intermediate result: read [stepwise.md](references/stepwise.md) before writing any file.
 
-When borderline, take the simplest path that can be written **completely**.
+When borderline, take the simplest path written **completely**.
 
 ### 4. Direct construction
 
@@ -64,18 +64,19 @@ Design the whole graph in memory, then write `main.mthds` in the bundle home, to
 
 Call `mthds_validate`. {% include "skills/shared/validate-call.md.j2" %}
 
-Branch on the **structured verdict**, never on transport: `is_valid: true` is complete with `is_runnable: true` and nothing pending, and otherwise a scaffold whose backlog is the summary's `## Pending signatures`; on `is_valid: false`, fix from `errors[]`, then re-validate. {% include "skills/shared/validate-warnings.md.j2" %}
+Branch on the **structured verdict**, never on transport: `is_valid: true` is complete with `is_runnable: true` and nothing pending, else a scaffold whose backlog is the summary's `## Pending signatures`; on `is_valid: false`, fix from `errors[]`, then re-validate. {% include "skills/shared/validate-warnings.md.j2" %}
 
 ### 6. The runnable gate and delivery
 
 For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
-1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally invokes `{{ skill_prefix }}pipelex-organize`; a result already coherent in either mode skips it.
+1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally {% if platform == "claude" %}invokes `{{ skill_prefix }}pipelex-organize`{% else %}opens `../pipelex-organize/SKILL.md` and follows it{% endif %}; a result already coherent in either mode skips it.
 2. **Project the input schema**: `mthds_inputs_template` with the gate's source and `explicit: false`; show the compact template.
 3. **Present the flow** as concise text. {% include "skills/shared/graph-page.md.j2" %}
 4. **Warn again for a `PipeFunc`**, naming its pipes: {% include "skills/shared/pipefunc-warning.md.j2" %}
-5. {% include "skills/pipelex-design/parts/hand-off.md.j2" %}
-6. {% include "skills/shared/stale-types-notice.md.j2" %}
+5. **Pass 2, never skipped**: {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle now.
+6. {% include "skills/pipelex-design/parts/hand-off.md.j2" %}
+7. {% include "skills/shared/stale-types-notice.md.j2" %}
 
 {% include "skills/shared/saved-copy-notice.md.j2" %}
 

@@ -1,0 +1,84 @@
+---
+name: pipelex-meaning
+description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, option labels, descriptions and tones, examples, the result line, activity wording on its steps and intent hints — so its form, its result page and its runs read well before anyone designs a layout. Use right after a method first validates, which {{ skill_prefix }}pipelex-design and {{ skill_prefix }}pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a bundle directory or a catalog id (mt_…). Never changes what the method computes.
+{%- include "skills/shared/frontmatter.md.j2" %}
+{%- if platform == "claude" %}
+  - mcp__plugin_pipelex_pipelex__mthds_validate
+  - mcp__plugin_pipelex_pipelex__mthds_save_method
+{%- endif %}
+---
+
+# Write a method's meaning
+
+The second pass of authoring. The first, `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit`, gave a valid method: its concepts and pipes, plain descriptions, a flowchart and a basic input form. This pass reads the whole method and adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the plain form, the result page, a designed layout, the API, the run history and the notifications at once, and a layout only arranges it.
+
+## Requirements
+
+- **`mthds_validate`** is required: this pass ends only on a verdict.
+{% set mcp_absent_suffix %} Do not touch the bundle files without validation available.{% endset -%}
+{% set mcp_config_suffix %} Never write meaning unvalidated.{% endset -%}
+{% include "skills/shared/mcp-requirements.md.j2" %}
+
+## Guards
+
+- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, a concept, a field or an input, and never changes a type, a value of `choices`, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `{{ skill_prefix }}pipelex-design`'s: say so and offer it.
+- **Keep the meaning the method already has**: write only where a site has none, and change an existing role, label, tone, unit, activity or result line only when the user asks for that change.
+- **A constraint narrows what the method accepts**: a bound, a length, a `pattern` or a `format` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks for it or the method's own prompt states exactly that limit, such as a score from 1 to 5, and name each in the report. `unit`, `aggregate`, `examples` and labels refuse nothing.
+- **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to the person reading this method's result, and leave the others without.
+- **An example's values, numbers too, stay out of the method**: an `examples` entry is a made-up value shaped like the real ones, never one taken from a file the user gave.
+- **Never create a `METHODS.toml` for a result line**: its address and version are the user's. Without one, the verdict's labels word the line.
+
+## Process
+
+### 1. Read the method and its baseline
+
+{% include "skills/shared/catalog-id-pointer.md.j2" %}
+
+Called by `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `mthds_validate` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `{{ skill_prefix }}pipelex-design` first.
+
+Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one. **Retain the original contents until the final verdict is restored.**
+
+### 2. Know the keys and the shape
+
+Read [section 12 of writing-mthds.md]({{ shared_dir }}/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: it holds the rule of thumb for a review with a verdict, an extraction into a table, a generator and a classifier, each with a worked example.
+
+### 3. Choose the meaning, site by site
+
+Choose for every site first, and write nothing yet:
+
+- **The main pipe's inputs**: each as a slot table with its `description`, a `role`, and an `intent` where one of its words fits. On a slot holding a plain value, its `unit`, a made-up `examples` value, labels on its existing `choices`, and a constraint only as the guard allows.
+- **The output, and every record a person reads in it**: a `part` on its title, summary, verdict, headline figures, body and evidence; option tables with a `label`, a `description` where the label alone does not say what the option means, and a `tone` as the guard allows; a `unit` on a number whose unit is fixed, and an `aggregate` only where the column truly adds up or averages.
+- **The steps**: an `activity` on each step a run shows and each controller that groups them, in the present tense and the user's words ("Reading the invoices"); labels on a `PipeCondition`'s outcomes; an `output_filename` on an operator that writes a file a person downloads.
+- **The result line**: a labelled `verdict` part words it on its own. Write a `result_line` only when the line needs figures and a `METHODS.toml` is already there whose exports list its `main_pipe`; the bundle directory's validation reads it, and a save that sends the `.mthds` files alone leaves it out of the draft, which the report then says.
+- A concept only the method's own steps read needs nothing more than pass 1 gave it.
+
+### 4. Ask only what changes the page
+
+Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Everything else is your choice. Once answered, write every choice into the bundle in one pass.
+
+### 5. Validate
+
+Call `mthds_validate` on the whole bundle, as in step 1. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0**: remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
+
+### 6. Report
+
+Say in a few lines what each site now carries, every default you picked, and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest. The method's graph and input form read the meaning the next time they are shown.
+
+**Unless `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` invoked this pass after their own verdict** (their reports give both notices after it), end with them:
+
+1. {% include "skills/shared/stale-types-notice.md.j2" %}
+2. {% include "skills/shared/saved-copy-notice.md.j2" %}
+
+## Stops
+
+| Condition | Do this |
+|---|---|
+| `is_valid: false` at the baseline | write nothing: report the verdict and point to `{{ skill_prefix }}pipelex-design` |
+| `status: "error"`, `domain: "input"` | fix the call |
+| any other `status: "error"` | report it, after one retry when its `retry` is `"yes"`; after a write, restore the retained contents first |
+| the meaning seems to need a new field, input, pipe or type | leave that site, finish the rest, and offer `{{ skill_prefix }}pipelex-design` in the report |
+
+## References
+
+{% include 'skills/shared/reference-names.md.j2' %}- [writing-mthds.md, section 12]({{ shared_dir }}/writing-mthds.md#12-meaning-what-a-method-tells-people): before writing a meaning key.
+- [shapes.md](references/shapes.md): before choosing the meaning, for the rule of thumb of the method's shape.

@@ -1587,12 +1587,12 @@ class TestPipelexIntegrateSkill:
         assert "a file edited, removed or added" in cells["re-checked"]
         assert "never add its hash to `sources` by hand" in self.the_line(body, "| `stale-source`")
 
-        # The three editing skills state the same `bundle_dir` fact through one
+        # The editing skills state the same `bundle_dir` fact through one
         # include, in one wording since the size diet unified the three.
         templates = self.REPO_ROOT / "templates" / "skills"
         notice = (templates / "shared" / "stale-types-notice.md.j2").read_text(encoding="utf-8")
         assert "**or whose `bundle_dir` holds a `.mthds` file this change created**" in notice
-        for skill in ("pipelex-edit", "pipelex-design", "pipelex-organize"):
+        for skill in ("pipelex-edit", "pipelex-design", "pipelex-meaning", "pipelex-organize"):
             assert 'include "skills/shared/stale-types-notice.md.j2"' in (templates / skill / "SKILL.md.j2").read_text(encoding="utf-8")
         organize = (templates / "pipelex-organize" / "SKILL.md.j2").read_text(encoding="utf-8")
         assert "**When invoked on its own rather than by `{{ skill_prefix }}pipelex-design`**" in organize

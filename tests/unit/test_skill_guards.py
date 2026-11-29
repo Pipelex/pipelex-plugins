@@ -113,6 +113,31 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**Report a valid verdict's `warnings`**",
         "With a `template_file`, say the catalog stores no template file yet",
     ),
+    "pipelex-meaning": (
+        "Do not touch the bundle files without validation available.",
+        "Never write meaning unvalidated.",
+        "**Add meaning, never change what the method computes.**",
+        "**Keep the meaning the method already has**",
+        "**A constraint narrows what the method accepts**",
+        "**Never guess a tone from an option's words**",
+        "**An example's values, numbers too, stay out of the method**",
+        "**Never create a `METHODS.toml` for a result line**",
+        "**When several directories are linked to the method, ask which is the work; never choose.**",
+        "**Never present a linked directory as the saved method's current content.**",
+        "**Never write meaning on a broken baseline**",
+        "**Retain the original contents until the final verdict is restored.**",
+        "the platform predates MTHDS 9.2.0**",
+        (
+            "**If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry,"
+            " restore the retained contents and report the failure.**"
+        ),
+        "**Never publish here: a publish is `/pipelex-catalog`'s, on the user's request.**",
+        "**no `name`, no `expected_updated_at`, no `python`, no `link_dir`**",
+        "never retry with a token or inline",
+        "Never write or edit `pipelex-method.json`",
+        "**Report a valid verdict's `warnings`**",
+        "With a `template_file`, say the catalog stores no template file yet",
+    ),
     "pipelex-organize": (
         "this skill never reorganizes without proving the verdict is preserved",
         "Do not touch the bundle files without validation available.",

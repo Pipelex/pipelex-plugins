@@ -72,7 +72,7 @@ description = "A subject or theme that can be used as the basis for a joke"
 refines = "Text"
 ```
 
-Refinement means substitutability: any pipe that accepts `Text` also accepts `Topic`.
+Refinement means substitutability: any pipe that accepts `Text` also accepts `Topic`. A concept refining `Number` may also declare the `unit` its numbers are counted in (section 12).
 
 `refines` accepts:
 - bare code: `"Text"`
@@ -111,6 +111,11 @@ notes          = { type = "text", description = "Free-text notes" }
 | `concept_ref` | Conditional | Required when `type = "concept"`. |
 | `item_type` | Conditional | Required when `type = "list"`. |
 | `item_concept_ref` | Conditional | Required when `item_type = "concept"`. |
+| `key_type`, `value_type` | Conditional | A `dict` field's key and value types (outside the authoring subset, below). |
+| `hints` | No | Intent hints and the field's `part` (section 12). |
+| `minimum`, `maximum`, `exclusive_minimum`, `exclusive_maximum`, `min_length`, `max_length`, `pattern`, `format`, `unit`, `aggregate`, `examples` | No | Contract facts (section 12). |
+
+**These keys are a closed set.** Any other key, such as `min_value`, `placeholder` or `currency`, is refused, and so is a key on a field it does not apply to.
 
 **Supported field types** (use exactly these strings):
 
@@ -121,6 +126,8 @@ notes          = { type = "text", description = "Free-text notes" }
 | `"number"` | `2.5` |
 | `"boolean"` | `true` |
 | `"date"` | (datetime literal) |
+| `"datetime"` | (datetime literal) |
+| `"time"` | (time literal) |
 | `"concept"` | not allowed |
 | `"list"` | not allowed |
 
@@ -149,7 +156,7 @@ priority = { type = "text", choices = ["low", "medium", "high"], description = "
 score    = { type = "number", choices = ["0", "0.5", "1"], description = "Half-point score" }
 ```
 
-When `choices` is set and `type` is omitted, type defaults to `text`. `choices` is only valid with `text`, `integer`, or `number`. Not valid with `boolean`, `date`, `concept`, or `list`. The field takes only the listed values, and generated Python types it as a `Literal`.
+When `choices` is set and `type` is omitted, type defaults to `text`. `choices` is only valid with `text`, `integer`, or `number`. Not valid with `boolean`, `date`, `concept`, or `list`. The field takes only the listed values, and generated Python types it as a `Literal`. An option may also be written as a table carrying a label, a description and a tone for people (section 12).
 
 ## 3. Native Concepts (always available)
 
@@ -206,11 +213,13 @@ type        = "PipeLLM"         # one of the types below
 description = "What it does"
 inputs      = { x = "Text", y = "Document[]" }
 output      = "Summary"
+# activity  = "Summarizing the report"  # optional: what the step is doing, for a person watching the run (section 12)
 # ...plus type-specific fields
 ```
 
 - `type`, `description`, `output` are required for every pipe.
 - `inputs` is optional in the schema but almost always present. Keys are plain `snake_case` names, each naming one whole value; values are concept refs with optional multiplicity. Keep on a single line.
+- **An input may be written as a table, to say what this pipe uses it for**: `contract = { concept = "legal.Contract", description = "The supplier's signed framework agreement" }`. `concept` takes exactly the string form's grammar, multiplicity and `?` included, and `description`, never empty, says what the slot is for here, which the concept's own description cannot; give one to each input of the main pipe. The table's other keys, `hints`, contract facts and `choices`, are the method's meaning (section 12). A platform older than MTHDS 9.2.0 refuses a slot table's `description` as `Extra inputs are not permitted`: there, write the string form.
 - **An input name never holds a dot.** A key such as `"invoice.total" = "Number"` does not declare a field of `invoice`: validation refuses it as `invalid_input_name`. A pipe that needs one field of a value either declares the whole value and reads the field in its template (`invoice = "Invoice"`, read as `$invoice.total`), or declares the field's concept under a plain name (`total_amount = "Number"`) and lets the calling sequence hand the field over with a binding step (section 6, `PipeSequence`).
 
 ## 6. Pipe Type Reference
@@ -443,7 +452,7 @@ large  = "process_large"
 
 **Required:** `expression_template` (Jinja2) or `expression` (bare value) — exactly one. Plus `outcomes` and `default_outcome`.
 
-`default_outcome`, like each value of `outcomes`, accepts a pipe reference OR the special values `"fail"` (abort) or `"continue"` (pass-through, no sub-pipe).
+`default_outcome`, like each value of `outcomes`, accepts a pipe reference OR the special values `"fail"` (abort) or `"continue"` (pass-through, no sub-pipe), written as a string or as a table carrying a label for people (section 12).
 
 **`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` (`output = "Text?"`). Validation rejects it otherwise.
 
@@ -1041,6 +1050,12 @@ When the bundle stays in one domain (the common case), use bare names everywhere
 - ❌ Writing `type = "PipeSignature"` — a signature header has NO `type` field at all; omitting `type` is what makes it a signature.
 - ❌ `signature_for = "PipeSignature"` — must name a real implementation type, or omit it entirely.
 - ❌ A definition whose `inputs`/`output` contract differs from its header's — they must match by concept identity.
+- ❌ A hopeful key such as `placeholder`, `min_value`, `currency`, `color` or `icon` on a field, a slot, an option or an outcome — the keys are closed sets (section 12).
+- ❌ A contract fact or `choices` on a slot whose concept is structured, a `Document` or an `Image` — the structure's fields carry them.
+- ❌ `tone = "green"` or any colour — a tone is `positive`, `caution`, `negative` or `neutral`.
+- ❌ `part = "title"` on a `list` field, or two fields of one structure marked `verdict`.
+- ❌ An `activity` that is a template, holds a line break, or sits on a typeless `PipeSignature`.
+- ❌ A `result_line` reading anything but `output`, or written in a bundle — it lives in `METHODS.toml`.
 
 ## 11. End-to-End Example
 
@@ -1088,3 +1103,147 @@ inputs      = { topic = "Topic" }
 output      = "Joke"
 prompt      = "Write a clever one-liner joke about $topic. Be concise and witty."
 ```
+
+## 12. Meaning: what a method tells people
+
+These keys, from MTHDS 9.2.0, say what a value is, what part it plays and how a run reads to the person watching it. A form, a result page, a run's history and a designed layout read them, so none of them is guessed later. They change nothing a method computes. `{{ skill_prefix }}pipelex-meaning` writes them in a second pass over a validated method and says how to choose them; this section is their syntax.
+
+### 12a. Hints
+
+`hints` is a flat table of strings, on a concept, a structure field or an input slot table: `hints = { role = "subject", intent = "scan" }`. An unknown key or word is a warning, never an error.
+
+| `intent` | Applies to | The value is |
+|---|---|---|
+| `prose` | text | running sentences, to write and read as text |
+| `label` | text | a short name, title or heading, on one line |
+| `code` | text | code or another formal text a machine reads |
+| `identifier` | text | a short exact reference, copied rather than written: an order number, a SKU |
+| `question` | text | a request addressed to the method in the person's own words |
+| `rating` | number | a subjective score on a scale |
+| `quantity` | number | a count or a measured amount |
+| `photo` | image | a picture taken with a camera |
+| `screenshot` | image | a capture of a screen |
+| `scan` | image or document | a paper document scanned or photographed |
+
+A text site is a `text` field, or a field or slot whose concept is `Text`, a description-only concept or a refinement of one; a number site is an `integer` or `number` field, or a concept that is `Number` or refines it. On a list, the word applies to each item.
+
+| `role`, on an input slot | The input is | It changes |
+|---|---|---|
+| `subject` | the material the method works on: the NDA, the invoices, the photos | every run |
+| `context` | a fact about this case: the counterparty's name, the deal size | most runs |
+| `guidance` | how the person wants the work done: "focus on liability" | sometimes |
+| `reference` | the yardstick applied: a playbook, a checklist, a style guide | rarely |
+| `setting` | a choice with a sensible default: the language, the depth | rarely |
+
+Write `role` on the slot: Pipelex warns about one on a concept.
+
+| `part`, on a structure field | The field is | Applies to |
+|---|---|---|
+| `title` | the words that name the record | a text field |
+| `summary` | the record in one or two sentences | a text field |
+| `verdict` | the answer the reader came for: a decision, a status, a score | an enumeration, a `boolean`, a number, or a `YesNo`, `Choice` or `Rating` concept |
+| `metric` | a headline number that is not the verdict: a total, a count | a number field |
+| `body` | the main content to read or take away | any field |
+| `evidence` | what supports the verdict: quotes, citations, pages | any field |
+| `detail` | anything else worth showing | any field |
+
+`title`, `summary`, `verdict` and `metric` never go on a `list` field. One structure holds at most one `title`, one `summary` and one `verdict`.
+
+### 12b. Contract facts
+
+On a structure field, and on an input slot table whose concept holds a plain value:
+
+| Key | Applies to | The value |
+|---|---|---|
+| `minimum`, `maximum` | number | is at least, at most, this number |
+| `exclusive_minimum`, `exclusive_maximum` | number | is strictly above, strictly below, this number |
+| `min_length`, `max_length` | text | holds at least, at most, this many characters |
+| `pattern` | text | matches this regular expression, anchored with `^…$` to match the whole value |
+| `format` | text | is an `email`, a `uri`, a `date-time`, a `uuid`, a `hostname`, an `ipv4` or an `ipv6` |
+| `unit` | number | is counted in this unit |
+| `aggregate` | number, fields only | combines across records as a `sum` or an `average` |
+| `examples` | text, number, date, time | is like these: a non-empty array of values written as values, `[12000]`, `["PO-004211"]`, `[2026-07-07]` |
+
+A text value is a `text` field, or a concept that is `Text`, a description-only concept or a refinement of one, a number an `integer` or `number` field or a concept that is `Number` or refines it, a date a `date` or `datetime` field or a `Date` concept, and a time a `time` field or a `Time` concept. A `boolean`, `list` or `dict` field, an enumeration and any other concept take none of these keys.
+
+- The bounds, the lengths, `pattern` and `format` are **constraints**: a value that breaks one is invalid, wherever the value is checked, so on an input it refuses what a caller passes and on a field a model fills it fails the run. `unit`, `aggregate` and `examples` are **descriptions**: they never make a value invalid.
+- A bound on an `integer` field is an integer. `minimum` and `exclusive_minimum` never sit together, nor do `maximum` and `exclusive_maximum`, and the range they leave holds at least one value.
+- Each example satisfies every constraint of its site, and so does a `default_value`. `examples` never sits beside `choices`.
+- A `unit` is a currency's ISO code in capitals (`EUR`, `USD`), `percent` (where `100` is the whole: a fraction from `0` to `1` takes no unit), or one of `mm`, `cm`, `m`, `km`, `m2`, `ml`, `l`, `g`, `kg`, `t`, `ms`, `s`, `min`, `h`, `day`, `byte`, `kB`, `MB`, `GB`. Nothing else is a unit. A concept refining `Number` may declare `unit`, which every field or slot it types inherits unless that site declares its own.
+- A unit is fixed by the method. An amount whose currency changes from one document to the next takes no `unit`: the currency is a field of its own beside it.
+
+### 12c. Option tables
+
+An option of `choices` is a string, its value, or a table:
+
+```toml
+verdict = { description = "What to do with the clause", required = true, hints = { part = "verdict" }, choices = [
+  { value = "accept",    label = "Accept",    tone = "positive" },
+  { value = "negotiate", label = "Negotiate", tone = "caution", description = "Acceptable once the wording changes" },
+  { value = "refuse",    label = "Refuse",    tone = "negative" },
+] }
+```
+
+`value` is required and is what a payload holds; `label`, `description` and `tone` are for people, and only `value` is validated. `tone` is one of `positive`, `caution`, `negative` and `neutral`, and an option without one reads as neutral. No two options of a list share a value or a label, and the two forms may be mixed.
+
+### 12d. Input slot tables
+
+Beside `concept` and `description` (section 5), a slot table takes `hints`, and, only when its concept holds a plain value as 12b defines it, the contract facts and `choices`:
+
+```toml
+[pipe.review_quote.inputs]
+quote  = { concept = "Document", description = "The supplier's quote, as a PDF", hints = { role = "subject", intent = "scan" } }
+budget = { concept = "Number", description = "The budget approved for this purchase", unit = "EUR", hints = { role = "context" } }
+depth  = { concept = "Text", description = "How closely to read the quote", hints = { role = "setting" }, choices = [
+  { value = "quick", label = "Quick check", description = "The price, the terms and the delivery date" },
+  { value = "full",  label = "Full review", description = "Every rule of the policy" },
+] }
+```
+
+- On a slot whose concept is structured, a `Document`, an `Image`, a `YesNo` or any other concept without a plain value, a contract fact or `choices` is refused: the structure's fields carry them.
+- `choices` goes on a text slot only, and beside it no length, `pattern`, `format` or `examples`. `aggregate` never goes on a slot.
+- On a list slot (`Text[]`), the facts apply to each item. No other key exists, and `output` is always a string.
+
+### 12e. Activity
+
+`activity` is the present-tense phrase a person following a run sees for a step, in place of its `description`, which is written for builders: `activity = "Reading the NDA"`. It is plain text, never a template, holds no line break and no final full stop, and is not empty. A typeless `PipeSignature` takes none. A run shows the steps that call a model, read a file or search (`PipeLLM`, `PipeStructure`, `PipeImgGen`, `PipeExtract`, `PipeSearch`, `PipeJudge`), a `PipeDocGen`, a `PipeFunc` that produces a file, and its controllers as groups; it hides a `PipeCompose`, another `PipeFunc` and a binding step, so an activity on one of them is never shown.
+
+### 12f. Outcome tables
+
+A `PipeCondition`'s outcome, `default_outcome` included, may be a table carrying its `pipe` beside a choice option's words:
+
+```toml
+default_outcome = { pipe = "standard_check", label = "Standard check" }
+
+[pipe.route_by_risk.outcomes]
+high = { pipe = "detailed_check", label = "Detailed check", description = "A lawyer-grade review of every clause", tone = "caution" }
+low  = "standard_check"
+```
+
+`pipe` is required and takes what the string form takes, `"fail"` and `"continue"` included. No two outcomes of one condition share a label.
+
+### 12g. The name of a produced file
+
+An operator whose output is an `Image` or a `Document` may name the file with `output_filename`, a Jinja2 template over its own inputs, such as `output_filename = "{% raw %}cover-{{ topic }}{% endraw %}"`; the runtime adds the extension. A controller takes none, an optional input it reads is guarded with `{% raw %}{% if %}{% endraw %}`, and a `PipeDocGen` takes either `output_filename` or its own `filename`, never both.
+
+### 12h. The result line and example inputs
+
+Two meaning keys live in the method's `METHODS.toml` manifest rather than in a bundle, both under `[package]` and both requiring its `main_pipe`, which Pipelex also wants listed in the manifest's exports:
+
+```toml
+[package]
+name          = "quote_review"
+address       = "github.com/acme/quote-review"
+version       = "0.1.0"
+description   = "Review a supplier quote against the purchasing policy"
+mthds_version = ">=9.2.0"
+main_pipe     = "review_quote"
+result_line   = "{% raw %}{{ output.verdict | capitalize }} · {{ output.findings | selectattr('grade', 'equalto', 'breaks') | list | length }} rules broken{% endraw %}"
+
+[exports.purchasing]
+pipes = ["review_quote"]
+```
+
+- **`result_line`** words a finished run in one line, for a run history, a notification or a link's preview. It is a Jinja2 template whose one free variable is `output`, the main pipe's output, an object for a single value and an array for a list; the `$` and `@` shorthands mean nothing in it, and it keeps to `if`, `for`, `set` and common filters such as `length`, `selectattr`, `sum`, `round` and `join`. A manifest without `[exports.<domain>]` listing the main pipe is ignored by Pipelex with a warning, its `result_line` with it.
+- **Without one, the line is derived** from the output's enumeration field marked `part = "verdict"`: the chosen option's label for one record (`Negotiate`), or the records counted by option for a list, or for a record holding one list of such records (`3 Accept · 3 Negotiate`).
+- **`examples`** lists files of the method's folder, each holding one complete set of inputs for the main pipe, every value a stuff in the run's wire form (`{ concept, content }`, never a bare value), which every surface can offer as a try. A file named `inputs.json` is never one, and an example holds made-up data, never a real person's.

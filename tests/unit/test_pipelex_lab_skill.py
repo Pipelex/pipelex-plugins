@@ -257,7 +257,7 @@ class TestIntegrationPoints:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_design_hands_off_to_the_lab(self, target_name: str) -> None:
-        hand_off = render(target_name, "pipelex-design").split("5. **Hand off**:", 1)[1].split("\n", 1)[0]
+        hand_off = render(target_name, "pipelex-design").split("**Hand off**:", 1)[1].split("\n", 1)[0]
         assert f"`{skill_prefix(target_name)}pipelex-lab` writes answer keys and scores the runs" in hand_off
 
     @pytest.mark.parametrize("target_name", TARGETS)

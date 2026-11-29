@@ -16,6 +16,7 @@ ROUTING_REFERENCES = {
     "pipelex-run": ("failed-run.md", "| `/pipelex-edit` |"),
     "pipelex-design": ("stepwise.md", "offer `/pipelex-organize`"),
     "pipelex-lab": ("frame.md", "which `/pipelex-scaffold` makes"),
+    "pipelex-meaning": ("shapes.md", "offer `/pipelex-design`"),
 }
 
 # The lines of scaffold's and integrate's references that reach the user. The size ceiling leaves those
