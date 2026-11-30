@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The `.mthds` hook accepts a `PipeDocGen` naming a `template_role`**: the `check.mjs` bundle every target runs on a `.mthds` edit now embeds `@pipelex/tools-wasm` 0.7.1, whose MTHDS schema follows pipelex 0.123.0, so the hook no longer blocks a step such as `template_role = "letterhead"` with "Additional properties are not allowed ('template_role' was unexpected)", and blocks no form it passed before. The bundle is re-vendored from `pipelex-sdk` at `155ebc5`, the release commit its header names, now embedding `@pipelex/sdk` 0.78.1; the SDK releases it crosses change only calls the hook never makes, such as uploads, artifact fetches and stored layouts, so its validate request is unchanged but for its `User-Agent`, which now names `pipelex-sdk-js/0.78.1`.
+
 ## [0.25.0] - 2026-11-29
 
 ### Added
