@@ -40,7 +40,7 @@ What it proves today:
 - **The hook checks an edit with no shell** (`tests/unit/test_claude_hook.py`): it blocks a broken method and passes a clean one under a plugin root and a project whose paths hold a space and Windows's backslashes, and holds the pre-filter, the key promotion, the fail-open pass on a missing bundle, and the pass that stops a bundle still running near the hook's timeout.
 - **The build writes LF on every OS** (`tests/unit/test_gen_skill_docs.py`), so a build on Windows produces the checked-in trees byte for byte.
 
-What it cannot prove: a launch from Claude Desktop, whose environment comes from the desktop rather than a shell, and the behaviour of a real Claude Code session on Windows, such as how its Bash tool runs without Git Bash. Those are checked by hand on the PowerShell machine. Nothing runs on macOS in CI; macOS is covered by `make agent-test` and `make test-cross-os` on the developers' machines.
+What it cannot prove: a launch from Claude Desktop, whose environment comes from the desktop rather than a shell, and the behaviour of a real Claude Code session on Windows, such as how its Bash tool runs without Git Bash. Those are checked by hand on the PowerShell machine. Nothing runs on macOS in CI; macOS is covered by the focused runs developers make on their machines, `make test-cross-os` among them when a change touches what the `cross_os` tests cover, since in this public repository the full suite runs in CI rather than on a laptop ([development.md](development.md#the-build)).
 
 The `workflow_dispatch` trigger is read from the default branch, so it stays inert until this file has reached `main`; the pull-request trigger runs it from the day it lands.
 
