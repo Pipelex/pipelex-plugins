@@ -192,3 +192,10 @@ class TestShellNeutralCommands:
         """A machine with none of the shells would pass the parametrized tests by running none of them."""
         names = {name for name, _ in SHELLS}
         assert ("powershell" in names) if os.name == "nt" else ("bash" in names or "sh" in names), names
+
+    @pytest.mark.skipif(os.name == "nt" or not os.environ.get("CI"), reason="the CI job on Linux is the one that installs zsh")
+    def test_the_job_has_zsh(self) -> None:
+        """zsh, the default shell on macOS, is a case of every shell-parametrized test here and in
+        `test_pipelex_scaffold_skill.py` only when it is on the PATH. The Ubuntu runner has none, so `tests.yml`
+        installs it, and a job that lost it would pass those tests without their zsh cases."""
+        assert "zsh" in {name for name, _ in SHELLS}, "no zsh on the PATH under CI: tests.yml installs it for the shell-parametrized tests"
