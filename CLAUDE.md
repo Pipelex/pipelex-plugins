@@ -131,7 +131,7 @@ make check           # Run all of the above
 make agent-check     # Full quality gate for agents (fix imports + format + lint + check)
 make test            # Run unit tests
 make test-recipes    # Execute the shipped synthetic-inputs recipes (opt-in; runs uv, downloads packages)
-make agent-test      # Run unit tests quietly (output only on failure) — what CI runs; agents leave the whole suite to CI
+make agent-test      # Run unit tests quietly (a summary line on success, the output on failure) — what CI runs; agents leave the whole suite to CI
 make gen-skill-docs  # Build default target (prod); use TARGET=codex for others
 make vendor-hook     # Rebuild check.mjs in ../pipelex-sdk/js and copy it into templates/hooks/assets/
 make check-hook-fresh  # Release gate: fail when check.mjs is behind npm's tools-wasm or a rebuild in ../pipelex-sdk/js

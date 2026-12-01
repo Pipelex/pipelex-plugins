@@ -8,7 +8,10 @@
 # `pyproject.toml`'s `addopts = "-m 'not recipes'"` deselects the recipe suite,
 # which downloads packages on a cold uv cache; `recipes.yml` runs that one.
 #
-# The second step builds the package and runs the outside render's console
+# zsh is installed first, so the tests that run a command in every POSIX shell
+# cover macOS's default shell too; docs/ci.md says why.
+#
+# The last step builds the package and runs the outside render's console
 # command the way a consumer does; docs/ci.md says what it proves.
 name: Tests
 
@@ -60,6 +63,17 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "uv.lock"
+
+      # The shell-parametrized tests (`tests/unit/test_shell_neutral_commands.py`,
+      # `tests/unit/test_pipelex_scaffold_skill.py`) run each command in every
+      # POSIX shell on the PATH, and the Ubuntu image has no zsh, the default
+      # shell on macOS, so without this step their zsh cases are never collected.
+      # `test_the_job_has_zsh` fails under `CI` when zsh is missing.
+      - name: Install zsh
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends zsh
+          zsh --version
 
       - name: Run tests
         run: make agent-test
