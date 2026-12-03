@@ -15,12 +15,13 @@ Collect every file the user has provided as a sample input: explicit paths, fold
 | `.xlsx`, `.xls`, `.ods` | spreadsheet | `native.Document`, as it is (below) |
 | `.pptx`, `.ppt`, `.odp` | presentation | `native.Document`, as it is (below) |
 | `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.svg`, `.tiff`, `.tif`, `.bmp`, `.heic`, `.heif` | image | `native.Image`; a HEIC, HEIF, WebP, GIF or SVG picture under a `Document` input goes in as a PNG (below) |
+| `.mp3`, `.wav`, `.m4a`, `.aac`, `.flac`, `.ogg`, `.oga`, `.opus`, `.webm`, `.aiff`, `.aif`, `.caf`, `.wma` | recording | `native.Audio`, as it is (below) |
 | `.txt` | plain text | `native.Text`, the file's content read in |
 | `.md` | Markdown text | `native.Markdown` or `native.Text`, whichever the input declares, the file's content read in |
 | `.json` | JSON data | `native.JSON` or a custom structured concept |
 | `.csv` | CSV data | `native.Text` read as text, `native.JSON` parsed into objects, or, for a `Document` input such as a spreadsheet a `PipeStructure` reads, `native.Document` as it is |
 | `.html`, `.htm` | HTML | `native.Html` |
-| `http://…`, `https://…` | web page URL | `native.Document` |
+| `http://…`, `https://…` | web page URL, or a file's own URL | `native.Document` for a web page, and for a file's own URL what its extension maps to |
 
 **An Office file goes in as it is.** Pipelex's hosted platform reads a Word, Excel or PowerPoint file under a `Document` input: its extraction reads a `.docx`, `.xlsx` or `.pptx` as it is, and a step that needs a PDF, such as one asking for page views, a `PipeLLM` whose model reads PDFs, or an extraction of a legacy or OpenDocument file, reads a PDF the platform converts from it. So match it, and let step 5 of the skill send it, like any other file. When the method reads it as its PDF, say in one line that the conversion leaves out the file's comments, hidden sheets and speaker notes, shows a tracked change's deleted and inserted text side by side, cuts a sheet or a chart wider than a page across several pages, and clips a cell's text where the next cell is filled, keeping only the part that shows; the MTHDS reference's `PipeExtract` section says which step reads which.
 
@@ -30,7 +31,13 @@ Collect every file the user has provided as a sample input: explicit paths, fold
 
 **A HEIC, HEIF, WebP, GIF or SVG picture under a `Document` input goes in as a PNG.** Under a `Document` input, the hosted platform's extraction is known to take JPEG, PNG, BMP and TIFF pictures: a WebP, a GIF or a phone's HEIC picture passes run setup and then fails the run once it has started, and none of the others has been shown to work. Convert each into a fresh temporary directory `<dir>`, made as an Office file's is above, never beside the method or the original, with a converter on hand (`sips -s format png <file> --out "<dir>"` on a Mac, or ImageMagick's `magick <file> "<dir>/<stem>.png"`). For an SVG, use a converter that rasterises it, ImageMagick or `rsvg-convert -o "<dir>/<stem>.png" <file>`, and `sips` only where `sips --formats` lists `svg`, which older macOS releases do not. Say so, and treat the PNG as the file selected for the input, as an Office file's PDF export is treated above. Without a converter, ask the user for a PNG or a JPEG of it, and leave that input unfilled until they give one.
 
-**A folder, or files given together**: list a folder's files — non-recursively by default, recursively if the user asks — and take files given together, attached to one message or named in one breath, as the user gave them; keep the supported types, group them by detected type, and match them to list inputs (`Image[]`, `Document[]`, …). A folder `./invoices/` holding five PDFs, or five PDFs attached to one message, for a method expecting `documents: Document[]`, maps all five to that one input.
+**A recording goes in as it is, under an `Audio` input only.** It never fills a `Document` or an `Image` input, nor they an `Audio` one. Never convert, cut or compress it. Which formats a run reads depends on the model of the `PipeTranscribe` the recording reaches: an M4A, WebM, AAC or WMA recording, which phones and browsers make, needs that step to name `model = "$transcribe-any-format"` unless the runner converts recordings, as the MTHDS reference's `PipeTranscribe` section says. When the step names no model and the user's recording is one of those, say so before the run is offered, and offer the change, which is `/pipelex-edit`'s. A method that takes a `Text` or a `Transcript` where the user has a recording needs a `PipeTranscribe` first, which is `/pipelex-design`'s: say so, and never write a transcript of a recording you did not hear.
+
+**A video is not a recording here**: no input takes one. Ask the user for its sound track as an audio file, and leave that input unfilled until they give it.
+
+**A workshop older than audio inputs refuses the method itself**: `mthds_prepare_inputs` answers `client.response_unreadable` for a method that has an `Audio` input, before anything is uploaded. Say in one line that `npx -y @pipelex/mcp@latest` refreshes the workshop, which takes effect once the host restarts the server and reloads its tools, report the inputs as not run-ready, and never retry with the recording under another input.
+
+**A folder, or files given together**: list a folder's files — non-recursively by default, recursively if the user asks — and take files given together, attached to one message or named in one breath, as the user gave them; keep the supported types, group them by detected type, and match them to list inputs (`Image[]`, `Document[]`, `Audio[]`, …). A folder `./invoices/` holding five PDFs, or five PDFs attached to one message, for a method expecting `documents: Document[]`, maps all five to that one input.
 
 ## Match
 
@@ -60,6 +67,7 @@ Set each matched input's light value:
 - a Document: the file's absolute path, `"invoice": "/Users/jane/documents/invoice_march.pdf"`, or a case's copy, `"invoice": "inputs/invoice.pdf"`;
 - a web page Document: the URL string, `"page": "https://example.com/article"`;
 - an Image: the file's absolute path, `"photo": "/Users/jane/photos/storefront.jpg"`, or a case's copy, `"photo": "inputs/photo.jpg"`;
+- an Audio: the file's absolute path, `"recording": "/Users/jane/calls/kickoff.m4a"`, a case's copy, `"recording": "inputs/recording.m4a"`, or the URL of the audio file itself, never of a page that plays it;
 - a Text from a `.txt` or `.md` file: the file's actual content as the string value;
 - a list, from a folder or from files given together: a list of those values in the order given, `"images": ["/Users/jane/product-photos/shoe.jpg", "/Users/jane/product-photos/hat.png"]`, or a case's copies, `["inputs/images/1.jpg", "inputs/images/2.png"]`;
 - a file from the team's files: its address as listed, `"invoice": "pipelex-storage://…"`, which step 5 passes through.

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The skills write methods that transcribe and speak**: the MTHDS reference teaches `PipeTranscribe`, which turns a recording into text and can tell its speakers apart, and `PipeSpeechGen`, which speaks a text, with the `Audio`, `Transcript` and `TranscriptSegment` natives, the hosted platform's presets and voices, and what each step refuses.
+- **The `.mthds` hook accepts a `PipeTranscribe` and a `PipeSpeechGen`**: the `check.mjs` bundle every target runs on a `.mthds` edit holds both steps to the MTHDS schema, and still blocks a misspelled pipe type or a field the standard lacks.
+- **Recordings as inputs**: `/pipelex-inputs` fills an `Audio` input with the user's recording as it is, or with one the team already holds, and says when its format needs the step to name `$transcribe-any-format`. `/pipelex-synthetic-inputs` makes no recording, so an `Audio` input waits for the user's own.
+
+### Changed
+
+- **A request with a recording fits a method**: the fit check names transcription and speech among what the platform does, and keeps video and a live conversation beyond it, each with its workaround.
+
 ## [0.25.1] - 2026-11-30
 
 ### Fixed

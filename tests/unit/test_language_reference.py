@@ -93,7 +93,7 @@ class TestLanguageReference:
             f"and the content types summary ({sorted(set(in_summary) - set(in_reference))} only there)"
         )
 
-    @pytest.mark.parametrize("native", ["Markdown", "Choice", "Rating"])
+    @pytest.mark.parametrize("native", ["Markdown", "Choice", "Rating", "Audio", "Transcript"])
     def test_the_newer_natives_are_taught(self, native: str) -> None:
         """A native missing from the tables is a concept an author may declare, and the runtime refuses that."""
         reference = rendered_shared("prod", "writing-mthds.md")
@@ -102,6 +102,28 @@ class TestLanguageReference:
         content_types = rendered_shared("prod", "native-content-types.md")
         assert f"\n### {native} — `{native}Content`\n" in content_types, f"native-content-types.md gives {native} no section"
         assert f'"concept": "native.{native}"' in content_types, f"native-content-types.md shows no {native} input"
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_audio_operators_are_taught_with_their_limits(self, target_name: str) -> None:
+        """A recording reaches a method through `PipeTranscribe` alone, and a produced voice through `PipeSpeechGen`. The
+        formats phones record are the ones the hosted default does not read, so the reference names the preset that does."""
+        reference = rendered_shared(target_name, "writing-mthds.md")
+        transcribe = section(reference, "### PipeTranscribe — ")
+        assert 'type        = "PipeTranscribe"' in transcribe
+        assert "exactly one, an `Audio` or a concept refining it, neither a list nor optional" in transcribe
+        assert "refused with a `Text` output" in transcribe
+        assert 'sets `model = "$transcribe-any-format"`' in transcribe
+        assert "**On a runner the user hosts, the step names its `model`**" in transcribe
+        speak = section(reference, "### PipeSpeechGen — ")
+        assert 'type        = "PipeSpeechGen"' in speak
+        assert "**Required:** `text`" in speak
+        assert "**Everything the template renders is spoken, and nothing else.**" in speak
+        assert "{% raw %}" not in speak and "{{ meeting_title }}" in speak, "the Jinja example must render literally"
+        for price_mark in ("$0.", "USD", " per million", " per minute"):
+            assert price_mark not in transcribe + speak, f"{target_name}: the audio sections state a model price"
+        llm = section(reference, "### PipeLLM — ")
+        assert "**No hearing:** a prompt or a system prompt reading an `Audio`" in llm
+        assert "An operator whose output is an `Image`, a `Document` or an `Audio`" in section(reference, "### 12g. ")
 
     def test_a_rating_carries_its_label(self) -> None:
         """`RatingContent` has an optional `label`, the selected level's name, which is what `$var` renders."""

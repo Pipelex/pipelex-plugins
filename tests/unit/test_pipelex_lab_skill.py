@@ -354,6 +354,21 @@ class TestCapabilityMap:
         assert "title, a URL and a snippet" in cells["Search the web"]
         assert "`sources` list with title, URL, and snippet" in reference
 
+    def test_audio_is_a_capability_and_video_is_the_gap(self) -> None:
+        """A recording is transcribed and a text spoken by steps of their own, whose limits the reference says too. What stays
+        beyond the runtime is video and a live conversation, so the gap row never sends a builder with a recording away."""
+        reference = self.MTHDS_REFERENCE.read_text(encoding="utf-8")
+        pipes = {row[1].strip("`"): row[2] for row in self.rows()}
+        assert "A prompt never listens to a recording" in pipes["PipeTranscribe"]
+        assert "No model listens to an `Audio` through a prompt" in reference
+        assert "The file says that its voice is generated" in pipes["PipeSpeechGen"]
+        assert "`source_text`, which says that its voice is generated" in reference
+        fit = (self.SHARED / "fit.md.j2").read_text(encoding="utf-8")
+        gap = next(line for line in fit.splitlines() if line.startswith("| **Beyond the runtime today** |"))
+        assert "Video" in gap
+        assert "Audio" not in gap
+        assert "Video is not supported" in reference
+
     def test_the_only_list_of_what_a_method_can_do_stays_where_a_target_pins_it(self) -> None:
         """An outside target replaces `fit-carriers.md.j2` and pins `fit.md.j2`, so a gap named in the partial would be a
         gap the target could drop, and a carrier named in `fit.md.j2` one it could not replace."""

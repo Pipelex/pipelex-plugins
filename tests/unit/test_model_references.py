@@ -75,6 +75,8 @@ class TestModelReferences:
             ("img_gen", "PipeImgGen"),
             ("search", "PipeSearch"),
             ("judgment", "PipeJudge"),
+            ("transcription", "PipeTranscribe"),
+            ("speech_gen", "PipeSpeechGen"),
         ):
             assert f"`{category}` for a `{pipe}`" in lookup, f"{target_name}: the lookup does not name `{category}` for a `{pipe}`"
             assert f"`{pipe}`" in model_field, f"{target_name}: `{pipe}` is missing from the pipes that take a `model`"
