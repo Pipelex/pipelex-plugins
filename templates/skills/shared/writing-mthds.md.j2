@@ -265,9 +265,11 @@ Every pipe with a `model` field (`PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeIm
 
 On a `PipeLLM`, `model` may instead be an inline table of settings, whose `temperature` is required: `model = { model = "@default-general", temperature = 0.2 }`. The table's own `model` is an alias, a waterfall or a handle, never a preset. A `PipeSpeechGen` takes a table too, with `voice` and `speed` beside its `model`, all optional but `model`, and the pipe's own `voice` and `speed` override them; a `PipeTranscribe`'s table holds no setting but its `model`, so write a string there.
 
-**Omit `model` unless the user asks for a model, a setting such as a temperature, or a kind of behaviour such as factual writing**: the default is one the user's account can run, while a reference nobody asked for pins a model the account's gateway may refuse, which validation cannot see, so every run fails.
+**Omit `model` unless the user asks for a model, a setting such as a temperature, or a kind of behaviour such as factual writing, or the step is a `PipeTranscribe` or a `PipeSpeechGen`**: the default is one the user's account can run, while a reference nobody asked for pins a model the account's gateway may refuse, which validation cannot see, so every run fails.
 
 **A pipe whose input the default model cannot read names the model that can**, whether or not the user asked: a `PipeExtract` over a web page sets `model = "@default-extract-web-page"`, and a `PipeTranscribe` over recordings made on phones or in browsers sets `model = "$transcribe-any-format"`, as their sections say. Validation cannot see this one either, since it never knows what a `Document` or an `Audio` will hold.
+
+**A `PipeTranscribe` and a `PipeSpeechGen` name their model preset, whether or not the user asked**, because no default is promised for either kind: the open runtime's own deck has none, so on a runner the user hosts a step that names no `model` fails validation ("The step names no speech_gen model, and the deployment names no default for that kind."), while the presets run unchanged on Pipelex's hosted platform. Write `$transcribe-speakers` for recordings in WAV, MP3, FLAC, Ogg, AIFF or CAF, `$transcribe-any-format` for recordings made on phones or in browsers, `$speech-narration` for an English text and `$speech-narration-fr` for a French one, as their sections say. Leave the `model` out only when the user said the method runs only on a deployment they named that has a default for that kind, such as Pipelex's hosted platform; a method the user will validate or run on their own machine, or whose runner nobody named, gets the preset.
 
 **Look a reference up before writing it**, with the `mthds_models` tool. It reads the deck, the presets, aliases and waterfalls the runner serves, by category: `llm` for a `PipeLLM`, `extract` for a `PipeExtract`, `img_gen` for a `PipeImgGen`, `search` for a `PipeSearch`, `transcription` for a `PipeTranscribe`, `speech_gen` for a `PipeSpeechGen` and `judgment` for a `PipeJudge`. A `PipeDocGen`'s document engine is only ever checked, with `doc_gen`, since the listing holds no document engines. It spends no credit.
 
@@ -278,7 +280,7 @@ On a `PipeLLM`, `model` may instead be an inline table of settings, whose `tempe
 
 **Validation never looks inside an inline table**: a reference there that does not resolve, or reaches no model, fails only when a run reaches the pipe, after credit is spent, so write one only once `mthds_models` answers `resolved` for a reference that is not a preset and reaches a model.
 
-**The deck is what the runner can serve, not what the account may use**: a gateway can still refuse a listed model when a run starts, after the method validated. A listed model is no promise, and leaving `model` out stays the safest choice.
+**The deck is what the runner can serve, not what the account may use**: a gateway can still refuse a listed model when a run starts, after the method validated. A listed model is no promise, and leaving `model` out stays the safest choice, but on a `PipeTranscribe` or a `PipeSpeechGen`, which name their preset as above.
 
 **Without `mthds_models`**, on a workshop older than the release that brought it, nothing can be looked up. The same holds for one pipe when the tool refuses its category, on a workshop older than that category. Write a model or a reference the user typed only as a pipe's `model` string, where `mthds_validate` checks it, and never in an inline table, which nothing would check: a setting asked with it is left out, and you say so. When the user named no model, offer a preset this reference names, or ask which model, and never invent a reference.
 
@@ -754,9 +756,9 @@ description = "Transcribe a recorded interview, telling the speakers apart"
 inputs      = { interview = "Audio" }
 output      = "Transcript"
 speakers    = true
+model       = "$transcribe-speakers"         # named on every step; "$transcribe-any-format" for the formats phones record (below)
 # language   = "fr"                          # optional: the language spoken, a BCP 47 tag; omitted, it is detected
 # vocabulary = ["Lefèvre", "Saint-Malo"]     # optional: names and terms the recording is expected to hold
-# model      = "$transcribe-any-format"      # optional: for M4A, WebM and the other formats phones record (below)
 ```
 
 **It is the only way a method hears a recording.** No model listens to an `Audio` through a prompt, so transcribe first, and let the next steps read the transcript, as "From a recording to a decision" shows in [Native Content Types](native-content-types.md).
@@ -767,11 +769,11 @@ speakers    = true
 - **`language` and `vocabulary` are written in the method**, not read from an input, and neither is a template. Leave `language` out when the recordings may be in several languages.
 - **Emotion, tone and who is really speaking are not in a transcript**: a method judges what was said, not how it was said. Nothing is translated either; translating is a later `PipeLLM`'s work.
 
-**Which recordings the step takes depends on its model.** On Pipelex's hosted platform, a step that names no `model` uses one that tells speakers apart, times each segment and reads WAV, MP3, FLAC, Ogg, AIFF and CAF. **A method whose recordings come from phones or browsers, in M4A, WebM, AAC or WMA, sets `model = "$transcribe-any-format"`**, which tells speakers apart too, reads every format above but CAF, and takes recordings of up to five hours. `gpt-transcribe` and `gradium-transcribe`, written only when the user asks for them, do not tell speakers apart and take at most 25 minutes. A vocabulary holds at most 1,000 entries, and on `gradium-transcribe` at most 500 single words.
+**Which recordings the step takes depends on its model.** `$transcribe-speakers`, the model Pipelex's hosted platform also uses for a step that names none, tells speakers apart, times each segment and reads WAV, MP3, FLAC, Ogg, AIFF and CAF. **A method whose recordings come from phones or browsers, in M4A, WebM, AAC or WMA, sets `model = "$transcribe-any-format"`**, which tells speakers apart too, reads every format above but CAF, and takes recordings of up to five hours. `gpt-transcribe` and `gradium-transcribe`, written only when the user asks for them, do not tell speakers apart and take at most 25 minutes. A vocabulary holds at most 1,000 entries, and on `gradium-transcribe` at most 500 single words.
 
 - **What the model lacks is refused at validation**, as `model.capability_unsupported`: `speakers` on a model that cannot tell them apart, or a vocabulary longer than it takes.
 - **The recording itself is checked when the step runs, before its model is called**, so no transcription is paid for, although the steps before it may have been: one in a format the model does not read is converted for the model where the runner has an audio converter, and refused as `input.file_type_unsupported` where it has none; one whose length is known and over what the model takes is refused as `input.too_large`, in seconds.
-- **On a runner the user hosts, the step names its `model`**: the open runtime's own deck has no default transcription model, and refuses a step without one as `model.unspecified`.
+- **The step names its `model` unless the user said the method runs only on a deployment with a default**, as "Model references" says: the open runtime's own deck has no default transcription model, so on a runner the user hosts a step without one fails validation.
 
 ### PipeSpeechGen — speak a text
 
@@ -782,7 +784,7 @@ description = "Read a meeting summary aloud"
 inputs      = { meeting_title = "Text", summary = "Text" }
 output      = "Audio"
 text        = "Summary of $meeting_title. $summary"
-# model           = "$speech-narration"         # optional: a preset, which names a model and its voice
+model       = "$speech-narration"            # named on every step: a preset, which names a model and its voice (below)
 # voice           = "en-GB-SoniaNeural"         # optional: a voice of the model
 # speed           = 0.9                         # optional: from 0.5 to 2, 1 being the voice's own pace
 # output_format   = "mp3"                       # optional: "mp3", "wav" or "ogg_opus"
@@ -796,12 +798,12 @@ text        = "Summary of $meeting_title. $summary"
 - **Emotion, style and pronunciation are not settings**, and the step does not translate: it speaks the language of its text. Translate with a `PipeLLM` before it.
 - **`voice` and `speed` are fixed per pipe**, not read from an input: a method that offers two voices has one `PipeSpeechGen` per voice, and a `PipeCondition` picks one.
 
-**The voice comes with the model.** On Pipelex's hosted platform, a step that names no `model` and no `voice` speaks the language of its text in a multilingual voice. `$speech-narration` reads English aloud and `$speech-narration-fr` reads French. With the default model, `voice` can be `en-US-AvaMultilingualNeural`, `en-US-AndrewMultilingualNeural` or `fr-FR-VivienneMultilingualNeural`, which speak several languages, or `en-US-AvaNeural`, `en-GB-SoniaNeural`, `fr-FR-DeniseNeural`, `fr-FR-HenriNeural`, `de-DE-KatjaNeural`, `es-ES-ElviraNeural` or `it-IT-ElsaNeural`. `mai-voice-2.1` and `gradium-voices`, written only when the user asks for them, have voices of their own: a refused `voice` is answered with the ones the model has, so take it from there and never invent one. No voice is cloned from a recording.
+**The voice comes with the model.** `$speech-narration` reads English aloud and `$speech-narration-fr` reads French. For a text in another language, or in a language not known in advance, write `$speech-narration` with `voice = "en-US-AvaMultilingualNeural"`, which speaks the language of its text, as Pipelex's hosted platform does for a step that names no `model` and no `voice`. The model of both presets, which is also the hosted platform's default, takes as its `voice` `en-US-AvaMultilingualNeural`, `en-US-AndrewMultilingualNeural` or `fr-FR-VivienneMultilingualNeural`, which speak several languages, or `en-US-AvaNeural`, `en-GB-SoniaNeural`, `fr-FR-DeniseNeural`, `fr-FR-HenriNeural`, `de-DE-KatjaNeural`, `es-ES-ElviraNeural` or `it-IT-ElsaNeural`. `mai-voice-2.1` and `gradium-voices`, written only when the user asks for them, have voices of their own: a refused `voice` is answered with the ones the model has, so take it from there and never invent one. No voice is cloned from a recording.
 
-- **A voice the model lacks is refused at validation**, as `model.capability_unsupported`, and so is an `output_format` it does not write where the runner has no audio converter. The default model writes all three.
-- **A text longer than the model takes is refused when the step runs, before the call**, as `pipe.prompt_too_long`: the default model takes 8,000 characters, fewer at a `speed` under 1. Speak a longer text as several files, one per chapter or section, with a `PipeBatch` over a `Text[]`: no step joins audio files. A text that renders empty fails as `pipe.prompt_empty`.
+- **A voice the model lacks is refused at validation**, as `model.capability_unsupported`, and so is an `output_format` it does not write where the runner has no audio converter. The model of the presets writes all three.
+- **A text longer than the model takes is refused when the step runs, before the call**, as `pipe.prompt_too_long`: the model of the presets takes 8,000 characters, fewer at a `speed` under 1. Speak a longer text as several files, one per chapter or section, with a `PipeBatch` over a `Text[]`: no step joins audio files. A text that renders empty fails as `pipe.prompt_empty`.
 - **A call that fails after it was sent is not repeated**, since it may have been billed: the step fails as `provider.outcome_unknown`.
-- **On a runner the user hosts, the step names its `model`**, as a `PipeTranscribe` does.
+- **The step names its `model` unless the user said the method runs only on a deployment with a default**, as a `PipeTranscribe` does: the open runtime's own deck has no default speech model either.
 
 ### PipeDocGen — print a document file
 
@@ -1111,6 +1113,7 @@ When the bundle stays in one domain (the common case), use bare names everywhere
 - ❌ `speakers = true` with a `Text` output — a plain text has nowhere to put a speaker; declare the output `Transcript`.
 - ❌ A list or an optional input on a `PipeTranscribe`, or `[]` on the output of a `PipeTranscribe` or a `PipeSpeechGen` — one recording gives one transcript, one text one file; map the pipe with a `PipeBatch`.
 - ❌ Markdown or SSML in the `text` of a `PipeSpeechGen` — its marks are spoken or ignored; write plain sentences.
+- ❌ A `PipeTranscribe` or a `PipeSpeechGen` with no `model`, unless the user said the method runs only on a deployment with a default — the open runtime has no default for either, so the step fails validation there; name the preset.
 - ❌ `default_value` on `concept`- or `list`-typed fields — not allowed.
 - ❌ Referencing a variable in a prompt without declaring it in `inputs` — validation will fail.
 - ❌ Declaring an `input` that no prompt references — also rejected.

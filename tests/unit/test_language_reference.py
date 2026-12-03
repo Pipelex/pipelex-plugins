@@ -113,17 +113,46 @@ class TestLanguageReference:
         assert "exactly one, an `Audio` or a concept refining it, neither a list nor optional" in transcribe
         assert "refused with a `Text` output" in transcribe
         assert 'sets `model = "$transcribe-any-format"`' in transcribe
-        assert "**On a runner the user hosts, the step names its `model`**" in transcribe
+        assert "**The step names its `model` unless the user said the method runs only on a deployment with a default**" in transcribe
         speak = section(reference, "### PipeSpeechGen — ")
         assert 'type        = "PipeSpeechGen"' in speak
         assert "**Required:** `text`" in speak
         assert "**Everything the template renders is spoken, and nothing else.**" in speak
+        assert "**The step names its `model` unless the user said the method runs only on a deployment with a default**" in speak
         assert "{% raw %}" not in speak and "{{ meeting_title }}" in speak, "the Jinja example must render literally"
         for price_mark in ("$0.", "USD", " per million", " per minute"):
             assert price_mark not in transcribe + speak, f"{target_name}: the audio sections state a model price"
         llm = section(reference, "### PipeLLM — ")
         assert "**No hearing:** a prompt or a system prompt reading an `Audio`" in llm
         assert "An operator whose output is an `Image`, a `Document` or an `Audio`" in section(reference, "### 12g. ")
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_every_taught_audio_step_names_its_model_preset(self, target_name: str) -> None:
+        """The open runtime's deck has no default transcription or speech model, so a `PipeTranscribe` or a
+        `PipeSpeechGen` that names none fails validation on a runner the user hosts. A clean session in the plugin
+        acceptance of 2026-12-03 wrote a speech step with no `model` for a user who would validate on their own
+        machine, following the hosted default the reference described. The rule names the presets pipelex's kit decks
+        define, and every audio example the reference and the natives' reference give names one, since an author copies
+        the example."""
+        reference = rendered_shared(target_name, "writing-mthds.md")
+        models = section(reference, "### Model references")
+        assert "**A `PipeTranscribe` and a `PipeSpeechGen` name their model preset, whether or not the user asked**" in models
+        for preset in ("`$transcribe-speakers`", "`$transcribe-any-format`", "`$speech-narration`", "`$speech-narration-fr`"):
+            assert preset in models, f"{target_name}: the audio rule does not name {preset}"
+        assert "or the step is a `PipeTranscribe` or a `PipeSpeechGen`**" in models, "the rule that omits `model` must make the audio exception"
+        content_types = rendered_shared(target_name, "native-content-types.md")
+        examples = re.findall(r"```toml\n(.*?)```", reference, re.DOTALL) + re.findall(r"```toml\n(.*?)```", content_types, re.DOTALL)
+        audio_steps = [
+            step
+            for block in examples
+            for step in re.split(r"\n(?=\[pipe\.)", block)
+            if re.search(r'^type += "Pipe(Transcribe|SpeechGen)"', step, re.MULTILINE)
+        ]
+        assert len(audio_steps) >= 3, f"{target_name}: expected the audio examples of both references"
+        for step in audio_steps:
+            assert re.search(r'^model += "\$(transcribe-speakers|transcribe-any-format|speech-narration|speech-narration-fr)"', step, re.MULTILINE), (
+                f"{target_name}: an audio example names no model preset:\n{step}"
+            )
 
     def test_a_rating_carries_its_label(self) -> None:
         """`RatingContent` has an optional `label`, the selected level's name, which is what `$var` renders."""

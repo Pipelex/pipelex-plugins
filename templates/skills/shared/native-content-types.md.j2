@@ -409,6 +409,7 @@ description = "Transcribe the meeting, telling the speakers apart"
 inputs      = { recording = "Audio" }
 output      = "Transcript"
 speakers    = true
+model       = "$transcribe-speakers"
 
 [pipe.write_minutes]
 type        = "PipeLLM"
