@@ -117,9 +117,9 @@ class TestHookAudioPipes:
     @pytest.mark.parametrize(
         ("written", "refused", "named"),
         [
-            ('"PipeTranscribe"', '"PipeTranscrib"', "PipeTranscrib"),
-            ('"PipeSpeechGen"', '"PipeSpeechGeneration"', "PipeSpeechGeneration"),
-            ("= 0.9 ", "= 3.0 ", "3"),
+            ('"PipeTranscribe"', '"PipeTranscrib"', r"\bPipeTranscrib\b"),
+            ('"PipeSpeechGen"', '"PipeSpeechGeneration"', r"\bPipeSpeechGeneration\b"),
+            ("= 0.9 ", "= 3.0 ", r"3\.0 is greater than the maximum of 2\.0 \(pipe\.\w+\.speed,"),
         ],
     )
     def test_the_hook_blocks_what_the_standard_refuses(
@@ -131,4 +131,4 @@ class TestHookAudioPipes:
         verdict = run_hook(node=node, method_text=method_text, directory=tmp_path, environment=offline_environment)
         assert verdict.blocked, f"the hook did not block {refused}: {verdict.stdout or 'pass'}"
         assert SCHEMA_DIAGNOSTIC in verdict.reason, f"the hook blocked {refused} without a schema diagnostic: {verdict.reason}"
-        assert named in verdict.reason, f"the hook's diagnostic does not name {refused}: {verdict.reason}"
+        assert re.search(named, verdict.reason), f"the hook's diagnostic does not match {named!r} for {refused}: {verdict.reason}"
