@@ -177,7 +177,7 @@ check-outside-smoke: install ## Build the wheel, install it in a fresh environme
 	"$$render" "$$scratch/every-skill/every-skill.toml" --check; \
 	echo "• The installed pipelex-plugins-render checks the smoke fixture, and renders every skill as the checkout does"
 
-agent-test: install ## Run unit tests quietly (output only on failure)
+agent-test: install ## Run unit tests quietly (a summary line on success, the output on failure)
 	@echo "• Running unit tests..."
 	@tmpfile=$$(mktemp); \
 	if $(VENV_PYTEST) -o log_level=WARNING --tb=short -q > "$$tmpfile" 2>&1; then \
@@ -185,9 +185,8 @@ agent-test: install ## Run unit tests quietly (output only on failure)
 	else \
 		exit_code=$$?; \
 	fi; \
-	if [ $$exit_code -ne 0 ]; then cat "$$tmpfile"; fi; \
+	if [ $$exit_code -ne 0 ]; then cat "$$tmpfile"; else echo "• All tests passed: $$(tail -n 1 "$$tmpfile")"; fi; \
 	rm -f "$$tmpfile"; \
-	if [ $$exit_code -eq 0 ]; then echo "• All tests passed."; fi; \
 	exit $$exit_code
 
 ##########################################################################################

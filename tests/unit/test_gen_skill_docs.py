@@ -2701,6 +2701,8 @@ class TestPipelexExplainSkill:
         "PipeExtract",
         "PipeSearch",
         "PipeImgGen",
+        "PipeTranscribe",
+        "PipeSpeechGen",
         "PipeFunc",
         "PipeSignature",
     )

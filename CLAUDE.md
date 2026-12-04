@@ -131,7 +131,7 @@ make check           # Run all of the above
 make agent-check     # Full quality gate for agents (fix imports + format + lint + check)
 make test            # Run unit tests
 make test-recipes    # Execute the shipped synthetic-inputs recipes (opt-in; runs uv, downloads packages)
-make agent-test      # Run unit tests quietly (output only on failure) — prefer this
+make agent-test      # Run unit tests quietly (a summary line on success, the output on failure) — what CI runs; agents leave the whole suite to CI
 make gen-skill-docs  # Build default target (prod); use TARGET=codex for others
 make vendor-hook     # Rebuild check.mjs in ../pipelex-sdk/js and copy it into templates/hooks/assets/
 make check-hook-fresh  # Release gate: fail when check.mjs is behind npm's tools-wasm or a rebuild in ../pipelex-sdk/js
@@ -145,7 +145,8 @@ make codex-local-mcp   # The same for Codex, overriding only its pipelex server 
 
 1. Edit `.j2` files in `templates/` (never edit generated `pipelex*/` outputs directly — they're regenerated).
 2. Run `make build` to regenerate all targets.
-3. Run `make check` (or `make agent-check`) to validate.
+3. Run `make check` (or `make agent-check`) to validate. `make agent-check` runs before every push.
+4. **In this public repository the full test suite runs in CI, not locally.** Run only the tests you are iterating on (one file, one test, a few), never `make agent-test` or `make test` as a whole; push, open the pull request as a draft, and let its CI run the suite. The draft's green CI validates the landing, and the release pull request's green CI validates a release. Recipe tests stay a focused local `make test-recipes` for whoever changes a recipe, or the path-filtered `Recipes` job. `docs/development.md`, "The build", has the rest.
 
 **A block several skills say word for word lives in one include.** The MCP requirements' two stops, the submission convention (the file set and the `files` path form), the verdict's warnings, the project-root markers, the stale-types notice, the saved-copy notice, the catalog-id pointer and bridge, the PipeFunc warning and the ignore procedure that keeps the user's data out of git are include-only partials under `templates/skills/shared/`; a skill sets what it words differently with `{% set %}` and includes the rest. Never paste one of those blocks into a new skill — `tests/unit/test_gen_skill_docs.py::TestSharedSkillIncludes` fails when a block has more than one source. A sentence an outside target replaces gets a per-skill partial instead, `templates/skills/<skill>/parts/<name>.md.j2`, included where the sentence was; `docs/build-targets.md`, "Per-skill partials", lists them. What carries a method in `fit.md` is the one shared partial made for that, `fit-carriers.md.j2` ("The fit reference's carriers" there). The partials, their parameters and the two whitespace mechanics are in `docs/build-targets.md`.
 

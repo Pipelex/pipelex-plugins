@@ -18,6 +18,9 @@ The light value to produce, by declared concept:
 | `native.Date` | bare ISO 8601 date string | a date or time value; never an epoch number |
 | `native.Image` | bare URL-or-path string | the file factory, below |
 | `native.Document` | bare URL-or-path string | the file factory, below |
+| `native.Audio` | bare URL-or-path string | never made here: the user's own recording (below) |
+| `native.Transcript` | the content dict the template gives | a made-up conversation: `segments` in the order spoken, each with its `text`, and a `speaker` such as `Speaker 1` and times when the method reads them, and `text`, the segments' texts put end to end exactly |
+| `native.TranscriptSegment` | the content dict the template gives | one stretch of such a conversation |
 | `native.Page`, `native.TextAndImages`, `native.JSON` | the content dict the template gives | fill the template's fields in place |
 | a custom structured concept | its fields directly | fill each field according to its type and description |
 
@@ -33,6 +36,8 @@ When an input needs an actual file — `native.Image`, `native.Document`, a Word
 | `brief` | one or two sentences in the method's own vocabulary — "an invoice from a hardware store with ten line items and a VAT total", not "a document" |
 | `target` | `<tmp>/<input_variable>.<ext>`, `<tmp>` being a temporary directory made once for the preparation with `node -p "require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'pipelex-'))"`, which prints its absolute path; a list input's items go in a directory named after it, one index each (`<tmp>/<input_variable>/1.<ext>`), so an item never takes another input's name. For a case's copies, `<output_dir>/inputs/` stands in for `<tmp>` |
 | `constraints` | whatever the input's description pins: page count, pixel size, language; and for an `xlsx`, its layout (below) |
+
+**The factory makes no recording, so an `Audio` input is never synthetic.** Leave it unfilled, ask the user for a recording they may share, and say that the run waits on it; never hand over a file under an audio name, nor a recording found on the web. The user may prefer a test recording spoken from a made-up script: that is a method of its own, one `PipeSpeechGen` over the script, whose run spends credit and waits for their go, as the design skill and the run skill do it. Its output then fills the input by its address, and the report says that its voice is generated: clean, read speech in one voice proves the method's logic, not its hearing of a noisy call or of several speakers. A workshop older than audio inputs refuses a method with an `Audio` input at `mthds_prepare_inputs` as `client.response_unreadable`, before anything is uploaded, even with that input unfilled: say in one line that `npx -y @pipelex/mcp@latest` refreshes the workshop, which takes effect once the host restarts the server and reloads its tools, and report the inputs as not run-ready.
 
 **An input a step reads as a spreadsheet or fills as a template takes that step's format, never a `pdf`.** A `PipeStructure` reads an `.xlsx` or a CSV file, and a `PipeDocGen`'s `template_input` a file of the step's `format`, `xlsx`, `docx` or `pptx`; both refuse a PDF and a legacy or OpenDocument file with `input.file_type_unsupported`. So ask for `xlsx`, or the `template_input` step's `format`, whatever the originals are, and take neither route below.
 
