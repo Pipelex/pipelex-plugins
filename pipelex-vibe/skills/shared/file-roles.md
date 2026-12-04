@@ -23,7 +23,7 @@ Read this when the user gives a file, attached to a message, named by its path o
 
 ## How to tell
 
-Read every file before deciding: its name and its type do not say what it is for. Then weigh the clues, strongest first.
+Read every file before deciding: its name and its type do not say what it is for. A recording you cannot listen to is settled by the user's words and the conversation, and by a question when they do not say: never guess what is in it from its name. Then weigh the clues, strongest first.
 
 1. **The user's words.** Ask what the words do with the file. Words that hand it over as the way the work is done, a process to follow or guidelines to respect, make it a brief or reference material; words that show what the result should be make it an example output; words that offer it as one case among many make it a sample input; words that ask for it to be filled make it a template. Read the meaning, never a phrase alone: "use this" after a method is built offers a case to run, and the same words beside a procedure, before any method exists, hand over the brief.
 2. **The file itself.** Step-by-step instructions or rules point to a brief or reference material, a single case full of real values to a sample input, a finished deliverable to an example output, and blanks or placeholders to a template.

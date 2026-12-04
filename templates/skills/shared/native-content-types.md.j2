@@ -24,6 +24,9 @@ A path never goes into an input name: an input is a plain name holding one whole
 | `Time` | TimeContent | `time` |
 | `Image` | ImageContent | `url`, `filename`, `caption`, `mime_type`, `width`, `height` |
 | `Document` | DocumentContent | `url`, `public_url`, `filename`, `mime_type`, `title`, `snippet` |
+| `Audio` | AudioContent | `url`, `public_url`, `filename`, `mime_type`, `title`, `duration_seconds`, `source_text` (only on generated speech) |
+| `Transcript` | TranscriptContent | `text`, `segments` (list of TranscriptSegmentContent), `language`, `duration_seconds` |
+| `TranscriptSegment` | TranscriptSegmentContent | `text`, `speaker`, `start_seconds`, `end_seconds` |
 | `Html` | HtmlContent | `inner_html`, `css_class` |
 | `TextAndImages` | TextAndImagesContent | `text` (TextContent), `images` (list of ImageContent), `raw_html` (str) |
 | `Page` | PageContent | `text_and_images` (TextAndImagesContent), `page_view` (ImageContent, only with `page_views = true` on a PDF, or on an Office file the hosted platform converts to PDF) |
@@ -167,6 +170,52 @@ A position on an ordered scale of described levels.
 **Access**: `$document.filename`, `$document.url` in prompts. A PipeLLM whose prompt names the document (`@document` or `$document`) sends it to its model, which must read the document's format; for a model that does not, extract it first with PipeExtract, which gives `Page[]`. On Pipelex's hosted platform, a Word, Excel or PowerPoint file reaches a model that reads PDFs as a PDF the platform converts from it, which leaves out its comments, hidden sheets and speaker notes and clips a cell's text where the next cell is filled, as the MTHDS reference's `PipeExtract` section says. A document the run is given is checked before the run starts, when it is certain to reach that step. A document made during the run, such as the file a PipeDocGen prints, or one that reaches the step only through a condition or a step that may be skipped, is refused only when that step runs, after the steps before it may have spent credit, so make sure, when writing the method, that the step's model reads that format. For web page URLs, use PipeExtract with the `@default-extract-web-page` model.
 
 **Produced by PipeDocGen**, whose output is the file it printed: a PDF, an Excel workbook, a Word document or a PowerPoint deck, its `filename` carrying the suffix.
+
+---
+
+### Audio — `AudioContent`
+
+A recording, or the speech a `PipeSpeechGen` produced.
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `url` | `str` | yes | Recording location: storage URL, HTTP/HTTPS URL of the audio file itself, or base64 data URL |
+| `public_url` | `str \| None` | no | Public HTTPS URL for playing it |
+| `mime_type` | `str \| None` | no | MIME type (e.g., `audio/mpeg`, `audio/mp4`) |
+| `filename` | `str \| None` | no | Original filename (auto-populated from URL if not set) |
+| `title` | `str \| None` | no | Title of the recording |
+| `duration_seconds` | `float \| None` | no | Length of the recording, in seconds, when it is known |
+| `source_text` | `str \| None` | no | The text spoken, set on generated speech only |
+
+**Access**: `$recording.title` and `$recording.filename` in prompts. The recording itself is never read by a prompt or a template: no model listens through one, so `$recording` or `@recording` there is refused at validation. Transcribe it with a `PipeTranscribe` and read the transcript.
+
+**A present `source_text` says that the voice is generated.** Its absence says nothing of how a recording was made. An `Audio` is never accepted where a `Document` or an `Image` is expected, nor they where an `Audio` is.
+
+---
+
+### Transcript — `TranscriptContent`
+
+The text of a recording, in segments. Produced by a `PipeTranscribe` whose output is `Transcript`.
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `text` | `str` | yes | The whole transcript |
+| `segments` | `list[TranscriptSegmentContent]` | yes | The segments in the order spoken, whose `text`s put end to end give `text` exactly: a single one when the model does not split its text, none when nothing is said |
+| `language` | `str \| None` | no | The language spoken, a BCP 47 tag such as `fr` or `en-US` |
+| `duration_seconds` | `float \| None` | no | Length of the recording, in seconds |
+
+Each segment is a `TranscriptSegment`:
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `text` | `str` | yes | The words of the segment, with the spaces and punctuation around them |
+| `speaker` | `str \| None` | no | Who speaks: a label such as `Speaker 1`, or a name a later step worked out |
+| `start_seconds` | `float \| None` | no | When the segment starts, in seconds from the start of the recording |
+| `end_seconds` | `float \| None` | no | When it ends, in seconds from the start of the recording |
+
+{% raw %}**Access**: `@transcript` in a prompt gives the whole text, or one line per segment opened by its speaker when the segments name theirs; `$transcript.text` is the text alone. The times show only where a template writes them, as in `{% for segment in transcript.segments %}`.{% endraw %} A step that takes the words alone declares `Text`: a sequence binds them with `{ from = "transcript.text", result = "words" }`. A step run once per segment uses `batch_over = "transcript.segments"`, each item a `TranscriptSegment`.
+
+**Nothing is invented**: a speaker, a time or a language the model did not give is absent, so a template guards it, and a speaker's label means nothing in another transcript.
 
 ---
 
@@ -339,6 +388,42 @@ Analyze this document:
 """
 ```
 
+### From a recording to a decision
+
+No model hears a recording through a prompt, so the transcription is a step of its own, and the step after it reads the transcript:
+
+```toml
+[pipe.minute_meeting]
+type        = "PipeSequence"
+description = "Transcribe a recorded meeting, then write its minutes"
+inputs      = { recording = "Audio" }
+output      = "Markdown"
+steps = [
+    { pipe = "transcribe_meeting", result = "transcript" },
+    { pipe = "write_minutes", result = "minutes" },
+]
+
+[pipe.transcribe_meeting]
+type        = "PipeTranscribe"
+description = "Transcribe the meeting, telling the speakers apart"
+inputs      = { recording = "Audio" }
+output      = "Transcript"
+speakers    = true
+model       = "$transcribe-speakers"
+
+[pipe.write_minutes]
+type        = "PipeLLM"
+description = "Write the minutes of the meeting"
+inputs      = { transcript = "Transcript" }
+output      = "Markdown"
+prompt      = """
+Write the minutes of this meeting: the decisions taken, then the actions with who owns each.
+Name a speaker only when the conversation itself says who they are, and keep their label otherwise.
+
+@transcript
+"""
+```
+
 ### Handing a pipe one attribute: a binding step
 
 A pipe that needs only the image of each page declares `page_view = "Image"`, never `"page.page_view"`, and the sequence binds the attribute for it:
@@ -395,9 +480,11 @@ page_text = { from = "page.text_and_images.text.text" }
   "my_time": {"concept": "native.Time", "content": {"time": "15:40:00"}},
   "my_image": {"concept": "native.Image", "content": {"url": "/path/to/img.jpg", "mime_type": "image/jpeg"}},
   "my_document": {"concept": "native.Document", "content": {"url": "/path/to/doc.pdf"}},
+  "my_audio": {"concept": "native.Audio", "content": {"url": "/path/to/meeting.m4a"}},
+  "my_transcript": {"concept": "native.Transcript", "content": {"text": "Hello. Good morning.", "segments": [{"text": "Hello. ", "speaker": "Speaker 1"}, {"text": "Good morning.", "speaker": "Speaker 2"}]}},
   "my_json": {"concept": "native.JSON", "content": {"json_obj": {"key": "value"}}},
   "my_search_result": {"concept": "native.SearchResult", "content": {"answer": "The answer text", "sources": [{"url": "https://example.com", "title": "Source 1", "snippet": "Relevant excerpt"}]}}
 }
 ```
 
-A `Choice` or `Rating` input is always an object, never a bare value: a bare `"billing"` would read as a text.
+A `Choice`, `Rating` or `Transcript` input is always an object, never a bare value: a bare `"billing"` would read as a text. A `Transcript` holds its `text` and its `segments` both, the segments' texts giving `text` when put end to end.
