@@ -1,83 +1,117 @@
-# Install the plugin, agent by agent
+# Install the Pipelex plugin
 
-The README's quick start installs the Pipelex plugin in Claude Code and Codex in two commands. This page holds the rest: which Pipelex product each app takes, the key and where each agent takes it from, what the plugin starts there, Claude Code on Windows, the whole procedure for Mistral Vibe, and the Pipelex MCP that chatbots take instead.
+The Pipelex plugin gives your coding agent the skills to build AI methods, run them and put them in your code, a hook that checks every method file your agent edits, and the Pipelex tools the skills call. This page installs it in **Claude Code**, **Codex** and **Mistral Vibe**, from the terminal or from the agent's desktop app, and says how to keep it up to date.
+
+## Before you start
+
+- **A Pipelex account.** Sign up at [app.pipelex.com](https://app.pipelex.com).
+- **Node.js 24.14.1 or later**, on your `PATH`. The hook and the Pipelex tools run on it, and your agent starts the tools with `npx`; the tools' package, `@pipelex/mcp`, declares that minimum. Run `node --version` to check. On Windows, [Claude Code on Windows](#claude-code-on-windows) says where to get it.
+- **Your Pipelex key**, saved once for every agent. Run this in a terminal:
+
+  ```bash
+  npx -y @pipelex/mcp@latest login
+  ```
+
+  It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your organization and saves it in `~/.pipelex/.env`, or in the `.env` of the folder `PIPELEX_HOME` names when you set it, where the Pipelex tools find it in every agent. On a machine with no browser, `npx -y @pipelex/mcp@latest login --paste` asks for a key you created in your console instead. If you already ran `pipelex login` with the Pipelex CLI, that key works too. In Windows PowerShell, type `npx.cmd` where these lines say `npx`, [for the reason given below](#claude-code-on-windows).
+
+  The same key serves a method app you create and run on your machine: its initializer, `npm create @pipelex/method-app`, and its local server, `npm run dev` or `npm run serve`, read it from that file too, and never write it into the project. A production build and a deployment never read it, so give production a `PIPELEX_API_KEY` of its own.
+
+Each agent's section below adds one optional step: handing the key to the agent itself, so that the hook also validates each method against Pipelex instead of only linting and formatting it. You can skip it and come back to it later.
 
 ## Which app takes what
 
-An agent takes the Pipelex plugin, which builds and runs methods. A chatbot takes the Pipelex MCP, which runs the methods saved in your Pipelex account. An app needs only one of the two, and an agent that has both works too.
+The plugin is for coding agents. Chat apps take the Pipelex MCP instead, which runs the methods saved in your Pipelex account.
 
-| App | Takes | How to connect |
+| App | Takes | Where |
 |---|---|---|
-| Claude Code, in the terminal, your editor or the Claude desktop app | The Pipelex plugin | [Claude Code](#claude-code) |
-| Codex, in the terminal or the ChatGPT desktop app | The Pipelex plugin | [Codex](#codex) |
-| Mistral Vibe | The Pipelex plugin | [Mistral Vibe](#mistral-vibe) |
-| ChatGPT | The Pipelex MCP | Apps directory, or [by its address](#the-pipelex-mcp-for-chatbots) |
-| Claude chat, on the web, on mobile and in the desktop app | The Pipelex MCP | **Add custom connector**, [by its address](#the-pipelex-mcp-for-chatbots) |
+| Claude Code, in the terminal, the Claude desktop app's **Code** tab, VS Code or JetBrains | The Pipelex plugin | [Claude Code](#claude-code) |
+| Codex, in the terminal or in the ChatGPT desktop app | The Pipelex plugin | [Codex](#codex) |
+| Mistral Vibe, in the terminal | The Pipelex plugin | [Mistral Vibe](#mistral-vibe) |
+| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex MCP | [For chat apps](#the-pipelex-mcp-for-chatbots) |
 
-In every agent, the plugin needs Node.js 24.14.1 or later on your `PATH`: the hook runs on it, and the agent starts the Pipelex tools through `npx`. The tools, published as `@pipelex/mcp`, declare that version; the hook's own floor, 22.12, is below it. Run `node --version` to see yours. The Pipelex MCP needs nothing on your machine.
+On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
 
-### The key
-
-One command sets up the key for the Pipelex tools in every agent, and for a method app in local development:
-
-```bash
-npx -y @pipelex/mcp@latest login
-```
-
-It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your account's current organization and saves it in `~/.pipelex/.env`, or in the `.env` of `PIPELEX_HOME` when that is set. On a machine with no browser, `npx -y @pipelex/mcp@latest login --paste` reads a key you created in your console instead. The Pipelex tools read that file afresh on every call, so a key saved while a session runs is used from its next call. The pipelex CLI's `pipelex login` saves to the same file, so a key it saved works too.
-
-The tools take a key from the agent first, and the saved one only when the agent hands them none: a key you give the agent, as its section below describes, wins over the login's. **The hook reads no file.** It validates a method against the API only with a key the agent hands it, and without one it still lints and formats every edit on your machine.
-
-**The same login serves a method app in local development.** From `@pipelex/create-method-app` 0.74.1, the method-app initializer, `npm create @pipelex/method-app`, which `pipelex-scaffold` runs, the `npm run create` of a copy of its template, and the app's local dev server, `npm run dev` or `npm run serve`, read the login's file as the last place they look for the key, after your shell and the project's env files, the dev server each time it starts. The key goes only into the environment of the process that runs and is never written into the project, so a method app is created and run with the login alone, in the Claude desktop app too, where a variable set in a terminal never reaches the agent. A production build, `npm run build` then `npm run start`, and a deployment never read the login's file: give production a `PIPELEX_API_KEY` of its own.
-
-Cursor takes no plugin. Registering the Pipelex tools there by hand is described in [`pipelex-mcp`'s host registration page](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/hosts.md#cursor).
-
-### An agent with both
-
-The plugin's tools and the Pipelex MCP's have different names: the plugin's start with `mthds_`, and the Pipelex MCP's with `pipelex_`. An app connected to both therefore sees two separate sets of tools, never two tools under one name.
-
-You can have both without choosing it. **Claude Code loads what you have added to your Claude account**, so the Pipelex MCP you added on claude.ai reaches your Claude Code sessions beside the plugin. You can leave it there. When both are present, the agent uses the plugin's `mthds_*` tools: the skills call them, they read your files on disk, and both servers' instructions tell the agent to use them for all method work and never to mix the two servers, because each can be signed in to a different organization — the plugin with your API key, the Pipelex MCP with your Pipelex sign-in.
-
-Having both is harmless, but the Pipelex MCP adds nothing a coding session needs and lengthens the agent's tool list, so you can turn it off for coding sessions in one of these places:
-
-- In Claude Code, run `/mcp` and turn off the Pipelex entry. An entry you have not signed in to is collapsed behind the **Show unused connectors** row.
-- For one project, list it under `deniedMcpServers` in `.claude/settings.json`.
-
-Avoid `disableClaudeAiConnectors: true` for this. It removes the Pipelex MCP, but also every other connector on your Claude account, such as Gmail, Google Drive and Calendar, and those are what the agent uses to fetch a method's inputs from your mail or files and to deliver its results.
+**Claude Cowork** takes the Pipelex MCP but not the plugin yet, since the plugin's Pipelex tools do not start there: run your saved methods there through the Pipelex MCP, and build them in Claude Code. Two places take neither yet: **the Codex IDE extension**, which has no plugin support, and **Cursor**, which takes no plugin, though you can [register the Pipelex tools by hand](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/hosts.md#cursor).
 
 ## Claude Code
+
+Claude Code installs plugins from marketplaces, and the Pipelex plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The terminal, the Claude desktop app's Code tab and the editor extensions share one configuration, so a plugin you install in one of them is there in the others too. You need Claude Code 2.1.139 or later; run `claude --version` to check, and `claude update` to upgrade. On Windows, read [Claude Code on Windows](#claude-code-on-windows) first.
+
+### From the terminal
 
 ```bash
 claude plugin marketplace add Pipelex/pipelex-plugins
 claude plugin install pipelex@pipelex-plugins
 ```
 
-Requires Claude Code 2.1.139 or later, the first release that runs a hook in the exec form the plugin's hook uses, and Node.js on your `PATH`, on macOS, Linux and Windows alike: Claude Code starts both the hook and the Pipelex tools as `node` running a script of the plugin, with no shell, so neither needs bash. Run `claude --version` to see yours. Windows has [its own section below](#claude-code-on-windows).
+The plugin loads in your next Claude Code session; in a session already open, run `/reload-plugins`. Type `/pipelex` to see its skills.
 
-**The key.** Run the login, [above](#the-key), in a terminal. When you enable the plugin, Claude Code also opens the plugin configuration dialog, which asks for an API key and stores it in your OS keychain: leave the field empty to use the login's key, or fill it to give the plugin a key of its own, which then wins over the login's and reaches the hook too, so the hook validates as well as lints. The dialog asks for nothing else: the plugin uses the hosted API, `https://api.pipelex.com`.
+### From inside a Claude Code session
 
-Your session environment is the last place the plugin looks before the login's file:
-
-```bash
-export PIPELEX_API_KEY=plx_sk_...
+```
+/plugin marketplace add Pipelex/pipelex-plugins
+/plugin install pipelex@pipelex-plugins
 ```
 
-A key set in the dialog wins over the environment, and an empty field leaves the environment in charge.
+Claude Code asks where to install it: choose **Install for you** to have it in every project. You can also browse instead of typing: `/plugin` opens the plugin manager, whose **Discover** tab lists the plugins of every marketplace you added. When the install finishes, Claude Code asks for a **Pipelex API key**: leave the field empty to use the key the login saved, or paste one, as described in [the key, in Claude Code](#the-key-in-claude-code).
 
-**Another deployment.** The plugin never asks for the API's address. To reach a deployment other than the hosted API, export `PIPELEX_BASE_URL` the same way; the tools and the hook both read it. Where no shell environment reaches the plugin, run the login with it set, `PIPELEX_BASE_URL=<api origin> PIPELEX_APP_URL=<app origin> npx -y @pipelex/mcp@latest login`, which signs in to that deployment's app, since the login takes its app from `PIPELEX_APP_URL` alone, and saves the API's address beside the key in `~/.pipelex/.env`; with a key created in that deployment's app, `PIPELEX_BASE_URL=<api origin> npx -y @pipelex/mcp@latest login --paste` does the same. Then leave the dialog's key field empty and `PIPELEX_API_KEY` unset: the tools take the file's base URL only together with the file's key. The hook reads neither the file's key nor its address, so it lints and formats there without validating.
+### In the Claude desktop app
 
-**Claude Code in the Claude desktop app.** An app launched from the desktop carries no shell environment, so when the plugin runs in Claude Code inside the Claude desktop app, an `export` in your shell profile never reaches it: the tools find the login's key, and the hook validates only with a key in the plugin configuration dialog, against the hosted API alone. Where Node.js is not on the desktop app's `PATH`, the plugin's tools cannot start; add the Pipelex MCP instead, [by its address](#the-pipelex-mcp-for-chatbots), and sign in.
+The **Code** tab of the Claude desktop app runs Claude Code, so it takes the plugin too. The easiest route is to run the terminal commands above once: the desktop app reads the same configuration, and the plugin is there in your next Code session. To install or manage it from the app, start a Code session, click **+** next to the prompt box, then **Plugins**: **Browse plugins** lists the plugins of the marketplaces you added, and **Manage plugins** turns them on and off.
 
-**What loads.** The hook loads with the plugin and needs Node.js on your `PATH`: it lints and formats every `.mthds` edit on your machine, offline, and validates the whole method on the Pipelex API when a key is set. Claude Code starts the Pipelex tools at the beginning of each session, through Node, which fetches them with `npx`, and with the same key. Without Node.js the hook cannot start, and Claude Code reports a hook error while the edit stands. Without a key the tools still connect, and every call that needs the API answers with how to set one. The skills that need the tools (`pipelex-design`, `pipelex-meaning`, `pipelex-organize`, `pipelex-edit`, `pipelex-inputs`, `pipelex-run`, `pipelex-catalog` and `pipelex-integrate`) stop with a setup instruction when the tools are absent.
+The desktop app has no button for adding a marketplace to Claude Code yet, so add `Pipelex/pipelex-plugins` from the terminal first. The **Customize › Plugins** page of the Claude app is a different thing: it installs plugins for Cowork and for your claude.ai account, and the Pipelex plugin does not work in Cowork yet.
+
+The desktop app finds Node.js on the `PATH` it started with. If you install Node.js while the app is open, quit it fully and open it again. It does not read your shell profile, so a key you `export` there never reaches it; give the plugin's settings the key instead, as below.
+
+### The key, in Claude Code
+
+The login's key, saved in [Before you start](#before-you-start), is all the Pipelex tools need. To have the hook validate your methods too, give the key to Claude Code in one of these ways:
+
+- **The plugin's settings**, which store the key in your system keychain: run `/plugin configure pipelex@pipelex-plugins` in a session, or open `/plugin`, the **Installed** tab, the plugin, then **Configure options**. This is the way that works in the desktop app.
+- **Your shell**: `export PIPELEX_API_KEY=plx_sk_...` in your shell profile, which reaches a Claude Code you start from a terminal. A key in the plugin's settings wins over this one.
+
+Create a key in your console at [app.pipelex.com](https://app.pipelex.com).
+
+### Updating, in Claude Code
+
+Claude Code does not update plugins from other publishers' marketplaces unless you ask it to. To have the Pipelex plugin update on its own, open `/plugin`, go to the **Marketplaces** tab, select **pipelex-plugins** and turn on auto-update. Claude Code then checks for new versions in the background and tells you when one is ready; run `/reload-plugins` to use it at once, or it loads in your next session.
+
+To update by hand:
+
+```bash
+claude plugin marketplace update pipelex-plugins
+claude plugin update pipelex@pipelex-plugins
+```
+
+The new version loads in your next session, or after `/reload-plugins`. In the plugin manager, the **Marketplaces** tab's **Update marketplace** does both steps at once.
+
+### Sharing the plugin with your team
+
+To have the plugin on in a repository for everyone who works in it, install it at project scope and commit the settings file it writes, `.claude/settings.json`:
+
+```bash
+claude plugin marketplace add Pipelex/pipelex-plugins --scope project
+claude plugin install pipelex@pipelex-plugins --scope project
+```
+
+Each teammate still installs it once on their own machine, with the same `claude plugin install pipelex@pipelex-plugins --scope project`. Until they do, the **Errors** tab of `/plugin` lists the plugin as expected by the project but not installed, with that command.
+
+### Removing it, in Claude Code
+
+```bash
+claude plugin uninstall pipelex@pipelex-plugins
+```
+
+To turn it off without removing it, run `claude plugin disable pipelex@pipelex-plugins`, or press **Space** on it in the **Installed** tab of `/plugin`. Removing the marketplace, `claude plugin marketplace remove pipelex-plugins`, also uninstalls the plugin.
 
 ### Claude Code on Windows
 
-The plugin runs in Claude Code on Windows with PowerShell alone, in the terminal and in the Claude desktop app. Claude Code starts the hook and the Pipelex tools as `node` running a script of the plugin, with no shell, so neither needs bash, Git Bash or WSL. Codex and Mistral Vibe on Windows are not covered yet: their hooks are still bash scripts, and their manifests start the Pipelex tools as `npx`, which Windows cannot start without a shell.
+The plugin runs in Claude Code on Windows, in the terminal and in the Claude desktop app, with PowerShell alone. Claude Code starts the hook and the Pipelex tools with Node.js directly, with no shell, so you need neither Git Bash nor WSL.
 
 **What you need.**
 
-- **Node.js 24.14.1 or later**, from the official installer at [nodejs.org](https://nodejs.org/). The installer puts `node`, `npm` and `npx` on your `PATH`. Open a new PowerShell window afterwards and run `node --version`: a window, an editor or an app started before the install keeps the `PATH` it started with. A Node.js installed with winget, Chocolatey, nvm-windows, Volta or Scoop works the same way: each ships npm beside `node.exe`, which is where the plugin finds `npx`, and puts `node` on the Windows `PATH` that every app starts with. fnm ships npm the same way but puts `node` on the `PATH` only in a terminal whose profile runs `fnm env`, so it serves Claude Code in that terminal and not in the Claude desktop app, which loads no shell profile and needs `node` on the persistent Windows `PATH`.
-- **Claude Code 2.1.139 or later.** Its PowerShell installer, `irm https://claude.ai/install.ps1 | iex`, puts `claude.exe` in `%USERPROFILE%\.local\bin` but does not add that folder to your `Path`, so PowerShell answers that `claude` is not recognized. These lines add it to your user `Path`, with no administrator rights, keep the entries already there as they are, `%VARIABLE%` references included, change nothing when the folder is already listed, and tell Windows the environment changed; then open a new PowerShell window and run `claude --version`:
+- **Node.js 24.14.1 or later**, from the installer at [nodejs.org](https://nodejs.org/). Open a new PowerShell window afterwards and run `node --version`: a window or an app already open keeps the `PATH` it started with. A Node.js installed with winget, Chocolatey, nvm-windows, Volta or Scoop works too. fnm puts `node` on the `PATH` only in a terminal whose profile runs `fnm env`, so it serves Claude Code in that terminal but not in the desktop app.
+- **Claude Code 2.1.139 or later.** Its PowerShell installer, `irm https://claude.ai/install.ps1 | iex`, puts `claude.exe` in `%USERPROFILE%\.local\bin` but leaves that folder off your `Path`, so PowerShell then answers that `claude` is not recognized. These lines add the folder to your user `Path`, with no administrator rights, keep the entries already there and change nothing if it is already listed; then open a new PowerShell window and run `claude --version`:
 
     ```powershell
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment'); $bin = '%USERPROFILE%\.local\bin'
@@ -85,11 +119,9 @@ The plugin runs in Claude Code on Windows with PowerShell alone, in the terminal
     if ($parts -notcontains $bin -and $parts -notcontains [Environment]::ExpandEnvironmentVariables($bin)) { $key.SetValue('Path', (($parts + $bin) -join ';'), 'ExpandString') }
     [Environment]::SetEnvironmentVariable('PIPELEX_PATH_REFRESH', '1', 'User'); [Environment]::SetEnvironmentVariable('PIPELEX_PATH_REFRESH', '', 'User')
     ```
-- **git on your `PATH`**, which [Git for Windows](https://git-scm.com/download/win) provides, because Claude Code installs a plugin by cloning its marketplace's repository with git.
+- **git**, which [Git for Windows](https://git-scm.com/download/win) provides, because Claude Code installs a plugin by cloning its marketplace.
 
-**Git Bash is not required.** Whether Claude Code runs the agent's own commands in Git Bash or, when it finds none, in PowerShell, the plugin works the same way: the hook and the tools start with no shell at all, and every command the skills give the agent runs as written in Windows PowerShell 5.1 and PowerShell 7 as it does in bash, `pipelex-scaffold`'s included: it makes and serves a new method app through the template's npm scripts, with no `make`, and hands every value you give it, a title or an author's name with an apostrophe included, to its scripts in a file rather than on a command line. One exception remains: on a project made from `pipelex-starter-python`, `pipelex-integrate` still names the project's `make` targets, such as `make add-method`, and on one made from `pipelex-starter-js`, which has no `check` script, `make check`; a Windows machine without `make` cannot run them, and the work to change that is in progress.
-
-**Install from the marketplace.** In PowerShell:
+**Install.** In PowerShell:
 
 ```powershell
 claude plugin marketplace add Pipelex/pipelex-plugins
@@ -97,35 +129,16 @@ claude plugin install pipelex@pipelex-plugins
 npx.cmd -y @pipelex/mcp@latest login
 ```
 
-The last line is the login, [above](#the-key), which saves the key in `%USERPROFILE%\.pipelex\.env`, the Windows spelling of `~/.pipelex/.env`.
+The last line is the login from [Before you start](#before-you-start), which saves your key in `%USERPROFILE%\.pipelex\.env`.
 
-**Type `npm.cmd` and `npx.cmd` in PowerShell.** Windows PowerShell 5.1, the one Windows ships, resolves a bare `npm` or `npx` to npm's `npm.ps1` or `npx.ps1` and, under Windows' default execution policy, refuses to load either, answering that running scripts is disabled on this system. `npm.cmd` and `npx.cmd` run in Windows PowerShell 5.1, PowerShell 7 and `cmd` alike, so type them for every `npm` or `npx` command you run in PowerShell, whether this page, a method app, the agent or the Pipelex tools give it, such as `npx.cmd -y @pipelex/mcp@latest login --paste` or `npm.cmd run serve`. The bare names run in PowerShell 7, and in Windows PowerShell 5.1 after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` where your IT department allows it. The plugin's own start of the tools does not go through `npx.ps1`: it runs npm's `npx-cli.js` with the `node` that runs the launcher.
+**Type `npm.cmd` and `npx.cmd` in PowerShell.** Windows PowerShell 5.1, the one Windows ships, refuses a bare `npm` or `npx` under Windows' default execution policy, answering that running scripts is disabled on this system. `npm.cmd` and `npx.cmd` run in every Windows shell, so type them for every `npm` or `npx` command, whether this page, a method app or the agent gives it, such as `npm.cmd run serve`. The bare names work in PowerShell 7, and in Windows PowerShell 5.1 after `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` where your IT department allows it. The plugin itself never needs this: it starts the tools through Node.js.
 
-When you enable the plugin, the configuration dialog asks for an API key, as on every system: leave it empty to use the login's key, or fill it so the hook validates as well as lints. In PowerShell, `$env:PIPELEX_API_KEY = "plx_sk_..."` sets the key for the Claude Code you start from that window, as `export` does in bash, and `$env:PIPELEX_BASE_URL` likewise names another deployment.
+**The key.** As on macOS and Linux, a key in [the plugin's settings](#the-key-in-claude-code) lets the hook validate. In PowerShell, `$env:PIPELEX_API_KEY = "plx_sk_..."` does what `export` does in bash, for the Claude Code you start from that window.
 
-If you added the marketplace on Windows before this release, run `/plugin marketplace remove pipelex-plugins` in Claude Code and add the marketplace and the plugin again: git does not rewrite a file an update leaves unchanged, so an earlier clone can keep scripts with Windows line endings.
+**Check that it works.**
 
-**Install from a clone, for development.** The repository holds the built plugin, `pipelex/`, checked in, so a clone runs as it is, with no build; that matters on Windows, which has no `make` to run `make build`. In a Claude Code session, point the marketplace at the clone, the first line only when the published marketplace is already added:
-
-```
-/plugin marketplace remove pipelex-plugins
-/plugin marketplace add C:\path\to\pipelex-plugins
-/plugin install pipelex@pipelex-plugins
-/reload-plugins
-```
-
-For one session, without touching your configuration, start Claude Code with the plugin directory instead, in quotes so that a path holding a space stays one argument:
-
-```powershell
-claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex"
-```
-
-A plugin path holding a space or backslashes reaches the hook and the tools intact, since Claude Code hands it to `node` as one argument. [The development page](development.md#claude-code) has the rest of the loop.
-
-**What a working install looks like.**
-
-1. **The tools connect.** In PowerShell, in your project, `claude mcp list` lists the plugin's server as `plugin:pipelex:pipelex` and reports it connected. The first start takes longer, while `npx` fetches the tools into its cache.
-2. **The hook blocks a lint error.** In a session, ask the agent to write this method as `hello.mthds`, whose pipe holds a field no pipe takes:
+1. In your project, `claude mcp list` shows the plugin's server, `plugin:pipelex:pipelex`, as connected. The first start takes longer, while `npx` fetches the tools.
+2. In a session, ask the agent to write this method as `hello.mthds`. Its last line is a field no pipe takes:
 
     ```toml
     domain = "demo"
@@ -140,110 +153,176 @@ A plugin path holding a space or backslashes reaches the hook and the tools inta
     not_a_field = 3
     ```
 
-    The hook refuses the write with `MTHDS lint errors in` the file's path, naming `not_a_field`, and the agent fixes the file. Once the field is gone, the hook passes the edit and formats the file in place, and with a key in the configuration dialog it also validates the whole method on the Pipelex API.
-3. **The key reaches the tools.** Ask the agent to validate `hello.mthds`: it calls `mthds_validate` and reports the verdict, where a missing key would get an answer saying how to set one.
+    The hook refuses the write with `MTHDS lint errors in` the file's path, naming `not_a_field`, and the agent fixes the file.
+3. Ask the agent to validate `hello.mthds`. It calls the Pipelex tools and reports the verdict.
 
-**In the Claude desktop app.** Claude Code in the desktop app starts the hook and the tools the same way, as `node` with no shell, and finds `node` on the `PATH` the desktop app started with: after installing Node.js, quit the desktop app fully and start it again. The desktop app carries no PowerShell window's variables, so a `$env:PIPELEX_API_KEY` never reaches it: the tools, and [a method app in local development](#the-key), read the login's key from `%USERPROFILE%\.pipelex\.env`, and the hook validates only with the key in the plugin configuration dialog.
+**In the Claude desktop app.** The plugin works the same way there. After installing Node.js, quit the desktop app fully and start it again, since it finds `node` on the `PATH` it started with. A `$env:` variable set in PowerShell never reaches the desktop app, so the tools use the login's key, and the hook validates only with a key in the plugin's settings.
 
-**WSL.** Inside WSL the plugin behaves as on Linux, with the steps above this section, provided Claude Code runs inside WSL and Node.js 24.14.1 or later is installed inside WSL too: a Node.js installed on Windows does not serve it. Run the login inside WSL as well, since it saves the key in the WSL home, `~/.pipelex/.env`, which is not the Windows one.
+**Git Bash is optional.** Claude Code runs the agent's own commands in Git Bash when it finds it, and in PowerShell otherwise, and every command the skills give runs as written in both. The one exception is a project made from `pipelex-starter-python`, where `pipelex-integrate` names the project's `make` targets, or from `pipelex-starter-js`, where it runs `make check`: a Windows machine without `make` cannot run those.
+
+**Installed it on Windows before it supported Windows?** An earlier copy can keep scripts with Windows line endings, which an update does not rewrite. Remove the marketplace, which also removes the plugin, then run the install lines above again:
+
+```powershell
+claude plugin marketplace remove pipelex-plugins
+```
+
+**From a clone, for development.** The repository holds the built plugin, so a clone runs as it is, with no build step, which matters on Windows, where there is no `make`. In a session, run `/plugin marketplace add C:\path\to\pipelex-plugins`, then `/plugin install pipelex@pipelex-plugins` and `/reload-plugins`, after removing the published marketplace if you added it. For one session only, start `claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex"`, with the quotes, so a path holding a space stays whole. [The development page](development.md#claude-code) has the rest.
+
+**WSL.** Inside WSL the plugin behaves as on Linux, provided Claude Code and Node.js 24.14.1 or later are both installed inside WSL: a Node.js installed on Windows does not serve it. Run the login inside WSL as well, since WSL has a home folder of its own.
 
 ## Codex
 
+Codex installs plugins from marketplaces, and the Pipelex plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The Codex CLI and Codex in the ChatGPT desktop app share one configuration, in `~/.codex`. You need Codex 0.141 or later; run `codex --version` to check. Codex on Windows is not covered yet: the plugin's hook is a bash script, and Codex starts the Pipelex tools as `npx`, which Windows cannot start without a shell. Use it on macOS or Linux, or inside WSL.
+
+### From the terminal
+
 ```bash
 codex plugin marketplace add Pipelex/pipelex-plugins
-npx -y @pipelex/mcp@latest login     # the key, saved for the Pipelex tools
+codex plugin add pipelex@pipelex-plugins
 ```
 
-Restart Codex, run `/plugins` to install `pipelex`, then start Codex once more and trust the plugin hook when it asks. Requires Codex 0.141 or later. The hook and the Pipelex tools need Node.js on your `PATH`. For the hook's validation, also export the key in the shell you start Codex from (`export PIPELEX_API_KEY=plx_sk_...`).
+Then start Codex. Its first session with the plugin opens a **Hooks need review** screen, because Codex runs no hook until you trust it: choose **Review hooks** to read the Pipelex hook and trust it, or **Trust all and continue**. You can review hooks at any time with `/hooks`. Codex asks again after an update that changes the hook.
 
-**The hook.** The `hooks` feature is stable and on by default from Codex 0.141, so there is nothing to enable. The hook does not run in the session where `/plugins` installs the plugin, although the skills and the Pipelex tools work there at once: Codex asks you to trust it when the next session starts, keeps the trusted hashes under `[hooks.state]`, and runs it on every edit from then on. So start Codex once more after the install and trust the hook before your first method. The hook lints and formats locally and validates on the Pipelex API when `PIPELEX_API_KEY` is exported; a network-sandboxed session skips the validation. See [the validation hook](hooks.md).
+You can also install from inside a session: `/plugins` opens the plugin browser, with a tab for each marketplace. Open the **Pipelex Plugins** tab, select **pipelex** and install it, then start a new session, where Codex asks you to trust the hook.
 
-**The Pipelex tools.** Codex starts them on its own. They reach the model as `mcp__pipelex__mthds_validate`, `mcp__pipelex__mthds_inputs_template` and so on, and `codex mcp list` shows the `pipelex` entry. Codex starts an MCP server with a minimal environment and does not pass your shell's through, so the plugin forwards `PIPELEX_API_KEY`, `PIPELEX_BASE_URL` and `PIPELEX_HOME` by name. A key exported in the shell you start Codex from wins over the login's; with none, the tools read the login's file, the one in `PIPELEX_HOME` when you set that.
+### In the ChatGPT desktop app
 
-**Overriding the plugin's entry.** An entry of the same name in `~/.codex/config.toml` outranks the one the plugin declares. Use it to write the key into Codex's configuration rather than your shell, or to run the tools from a local build of [`pipelex-mcp`](https://github.com/Pipelex/pipelex-mcp):
+Codex runs inside the ChatGPT desktop app, and on macOS it takes the plugin there too. The app also runs on Windows, where the plugin is not covered yet.
 
-```toml
-# ~/.codex/config.toml
-[mcp_servers.pipelex]
-command = "node"
-args = ["/path/to/pipelex-mcp/dist/main.js"]   # e.g. a local checkout, built by `make build-local`
+1. **Add the marketplace from the terminal**, since the app has no button for it: `codex plugin marketplace add Pipelex/pipelex-plugins`. This needs the [Codex CLI](https://learn.chatgpt.com/docs/cli). If you already installed the plugin from the terminal, skip to step 4: it is there in the app.
+2. **Quit the ChatGPT app and open it again**, so it sees the new marketplace.
+3. **Install the plugin**: open **Plugins**, choose the **Pipelex Plugins** source, open **pipelex** and click the plus button.
+4. **Trust the hook**: start a new chat, then select **Review hooks** in the composer, or open **Settings › Hooks**, and trust the Pipelex hook.
 
-[mcp_servers.pipelex.env]
-PIPELEX_API_KEY = "plx_sk_..."
+The Codex extension for VS Code and other editors does not support plugins; use the CLI or the desktop app.
+
+### The key, in Codex
+
+The login's key, saved in [Before you start](#before-you-start), is all the Pipelex tools need. To have the hook validate your methods too, export the key in your shell profile:
+
+```bash
+export PIPELEX_API_KEY=plx_sk_...
 ```
 
-An entry of your own replaces the plugin's whole, including the names it forwards, so it passes the key on only when it says so: with an `env` table as above, or with `env_vars = ["PIPELEX_API_KEY", "PIPELEX_BASE_URL", "PIPELEX_HOME"]` to keep taking them from your shell. The same override works for one invocation, and needs the names just as much: `codex -c 'mcp_servers.pipelex.command="node"' -c 'mcp_servers.pipelex.args=["/path/to/pipelex-mcp/dist/main.js"]' -c 'mcp_servers.pipelex.env_vars=["PIPELEX_API_KEY", "PIPELEX_BASE_URL", "PIPELEX_HOME"]'`. In a clone of this repository, `make codex-local-mcp` builds a local checkout's workshop and starts Codex that way; see [the development page](development.md#a-local-build-of-pipelex-mcp).
+Codex hands it to the hook and to the Pipelex tools, and it wins over the login's key. Create a key in your console at [app.pipelex.com](https://app.pipelex.com). On macOS, the desktop app reads your shell profile when it starts, so restart it after changing the key.
+
+### Updating, in Codex
+
+Codex runs the plugin from its own copy, taken when you install it. To update, refresh the marketplace, then install the plugin again, which replaces that copy with the new version; it is safe to run when nothing changed. Then start a new session:
+
+```bash
+codex plugin marketplace upgrade pipelex-plugins
+codex plugin add pipelex@pipelex-plugins
+```
+
+In the `/plugins` browser, **Ctrl+U** on the **Pipelex Plugins** tab refreshes the marketplace, the first of those two lines. When a new version changes the hook, Codex asks you to trust it again.
+
+### Removing it, in Codex
+
+```bash
+codex plugin remove pipelex@pipelex-plugins
+codex plugin marketplace remove pipelex-plugins
+```
+
+In the `/plugins` browser, **Space** on the installed plugin turns it off without removing it. In the desktop app, open the plugin and select **Uninstall plugin**.
 
 ## Mistral Vibe
 
-Mistral Vibe loads the plugin from a clone of this repository, linked into its plugins directory, since it has no marketplace to install from. Requires Mistral Vibe 3.0.4 or later, the first release that runs the hook a plugin ships; the plugin is checked against 3.1.2. Run `vibe --version` to see yours. The hook and the Pipelex tools need Node.js on your `PATH`, and the hook needs `bash`, which macOS and Linux provide.
+Mistral Vibe has no plugin marketplace, so you install the plugin from a copy of this repository: Vibe loads every plugin in its plugins folder. You need Mistral Vibe 3.0.4 or later; run `vibe --version` to check, and `vibe update` to upgrade. Vibe calls its plugin support experimental, so a Vibe update can change how plugins load.
+
+### From the terminal
 
 ```bash
+# Get the plugin and link it into Vibe's plugins folder
 git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins
 mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
 ln -s ~/.local/share/pipelex-plugins/pipelex-vibe "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
-npx -y @pipelex/mcp@latest login
+
+# Add the Pipelex tools to Vibe
+vibe mcp add pipelex --transport stdio --command npx --arg=-y --arg @pipelex/mcp@latest --startup-timeout-sec 60
 ```
 
-That brings the skills, which Vibe names after the plugin (`/pipelex:pipelex-design`, `/pipelex:pipelex-run` and so on), and [the hook](#the-hook). `/plugins` lists what a session loads. The last line is the login, [above](#the-key). Keep the link named `pipelex`, the plugin's own name.
+Then start a new Vibe session. `/plugins` lists the plugin, and its skills are named after it: `/pipelex:pipelex-design`, `/pipelex:pipelex-run` and so on. The commands on this page use Vibe's folder, `~/.vibe`, or the one `VIBE_HOME` names when you set it; read `~/.vibe` below as that folder.
 
-**A pull reaches the next session, never the one running.** Each session runs from a read-only copy of the plugin that Vibe makes when the session starts, which lets a session outlive an upgrade. To take a new release, pull the clone, then start a new session or run `/reload-plugins` in an open one.
+Why two steps: in Vibe, the tools a plugin declares start in the plugin's own folder, where they could not reach your project's files, so the Pipelex tools go in your Vibe configuration instead, which starts them in your project. `vibe mcp add` writes that entry for you. Keep both names `pipelex`. The plugin's hook needs `bash`, which macOS and Linux provide; Vibe on Windows is not covered yet.
 
-One piece the plugin cannot carry is an entry in your own Vibe configuration, shipped ready to append: the Pipelex tools.
+### The key, in Vibe
 
-### The Pipelex tools
-
-Vibe starts an MCP server that a plugin declares in the plugin's own directory, and the Pipelex tools read and write only inside the directory they start in, so a plugin-declared server would refuse every file of your project. The tools are therefore one entry in your Vibe configuration, which Vibe starts in your project, and the plugin ships that entry as `pipelex-vibe/mcp/vibe-mcp.toml`. Before appending it, open `~/.vibe/config.toml`, or `$VIBE_HOME/config.toml` when `VIBE_HOME` is set, and clear two things: delete the `mcp_servers = []` line that a new configuration holds, or rewrite a list of servers written on one `mcp_servers = [...]` line as `[[mcp_servers]]` tables; and delete any `pipelex` server already there, such as the entry an earlier version of this page had you write. Then append the entry to the end of the file and start a new Vibe session:
+Vibe hands the Pipelex tools none of your shell's variables, so they use the key the login saved, in [Before you start](#before-you-start). For the same reason, a `PIPELEX_HOME` you set, or the `HTTPS_PROXY` you need behind a proxy, goes on the `vibe mcp add` command as `--env PIPELEX_HOME=<folder>` or `--env HTTPS_PROXY=<proxy>`. To have the hook validate your methods too, export the key in the shell you start Vibe from:
 
 ```bash
-cat ~/.local/share/pipelex-plugins/pipelex-vibe/mcp/vibe-mcp.toml >> "${VIBE_HOME:-$HOME/.vibe}/config.toml"
+export PIPELEX_API_KEY=plx_sk_...
 ```
 
-The entry it adds:
+Create a key in your console at [app.pipelex.com](https://app.pipelex.com).
 
-```toml
-[[mcp_servers]]
-name = "pipelex"
-transport = "stdio"
-command = ["npx"]
-args = ["-y", "@pipelex/mcp@latest"]
-startup_timeout_sec = 60.0
+### Updating, in Vibe
+
+Update your copy of the plugin, then start a new session:
+
+```bash
+git -C ~/.local/share/pipelex-plugins pull
 ```
 
-Why each step matters:
+Each Vibe session runs from its own copy of the plugin, taken when the session starts, so an update never changes a session already open. `/reload-plugins` brings the new skills into an open session, and a change to the hook takes effect in the next session.
 
-- **Both deletions matter**, because either leftover stops Vibe from starting: TOML cannot add a `[[mcp_servers]]` table to an array already written inline, and Vibe refuses two servers of the same name.
-- **The entry goes at the end** because a TOML table header claims every plain setting below it. Appended to the end, it stays after every top-level setting.
-- **One file is enough.** Vibe merges a trusted project's `.vibe/config.toml` with yours server by server, so the entry reaches every project.
-- **There is no key in it.** Vibe hands a stdio server only a few basic variables of your shell, such as `HOME` and `PATH`, none of your `PIPELEX_` ones, and expands no variable in its configuration, so the tools find the login's key through `HOME`. When you set `PIPELEX_HOME`, or need `HTTPS_PROXY` behind a proxy, add an `[mcp_servers.env]` table right below the entry holding it. A `PIPELEX_API_KEY` written there works too, and wins over the login's, but Vibe copies its configuration into its session logs under `~/.vibe/logs/session/`, so the login keeps the key out of them.
-- **`command` is a list**, which Vibe never splits, so a launcher path holding a space stays one word.
-- **The raised `startup_timeout_sec`** covers the first `npx` start, which fills the npm cache and outlasts Vibe's 10-second default.
-- **Keep the name `pipelex`**: it is the name the tools are grouped under.
+### Vibe's desktop app and VS Code extension
 
-The skills that need the tools stop with this setup instruction when the tools are absent.
+Mistral Vibe also comes as a desktop app and a VS Code extension, which share the CLI's configuration. Mistral does not yet document whether they load plugins, and we have tested the Pipelex plugin in the Vibe CLI only.
 
-### The hook
+### Removing it, in Vibe
 
-The hook that lints, formats and validates each `.mthds` file Vibe edits or writes ships in the plugin, as `pipelex-vibe/ai.mistral.vibe/hooks.toml`, so there is nothing to append. Vibe lists it as `pipelex:check-mthds` and runs it after every `edit` and `write_file` call, from the session's copy of the plugin. Its command is `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`: Vibe sets `PLUGIN_ROOT` to that copy, and the command names `bash` because Vibe rebuilds the copy without the files' executable bits.
+```bash
+rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
+vibe mcp remove pipelex
+```
 
-When the hook refuses an edit, the model reads the lint or validation errors in place of the tool's result and fixes the file. The hook runs with Vibe's own environment, so it validates a method against the API only with `PIPELEX_API_KEY` exported in the shell you start Vibe from. Without it, it still lints and formats every edit.
+You can then delete the copy in `~/.local/share/pipelex-plugins`. To turn the plugin off without removing it, add `disabled_plugins = ["pipelex"]` to `~/.vibe/config.toml`.
 
-When the hook itself fails, because `bash` is missing or the hook runs past its 15-second timeout, the edit stands and Vibe shows a warning line naming `pipelex:check-mthds` with the hook's error, which the model never sees. Without Node.js on your `PATH` the hook passes every edit silently, as it does in every agent. On native Windows, Vibe runs a hook in Git Bash, or in PowerShell when Git Bash is absent; under PowerShell the command cannot find its script yet, so every edit passes unchecked.
+### Coming from an earlier setup
 
-### Leaving the setup of earlier releases
+If an earlier version of this page had you set Vibe up by hand, clean up as follows:
 
-Earlier releases had you append the hook to your own hooks file. Delete that `check-mthds` hook from `~/.vibe/hooks.toml`, or from `$VIBE_HOME/hooks.toml` when `VIBE_HOME` is set, and from any trusted project's `.vibe/hooks.toml` you put it in. Vibe runs the hooks in those files beside the plugin's, under another name, so the entry would check every edit a second time; since this release the script it calls exits at once when anything but the plugin's hook calls it, so the leftover entry is harmless, and deleting it is tidiness.
+- **The Pipelex tools.** If you already appended the `pipelex` entry to `~/.vibe/config.toml`, keep it: `vibe mcp add` refuses a second one, saying the name is already configured. An entry holding your key in an `env` table works too, but Vibe copies its configuration into its session logs, and the login keeps the key out of them; to switch, run `vibe mcp remove pipelex`, then the `vibe mcp add` command above.
+- **An old hook entry.** Delete any `check-mthds` hook from `~/.vibe/hooks.toml` and from a project's `.vibe/hooks.toml`. The plugin ships its own hook now, and the old entry checks nothing any more, so it is only clutter.
+- **An old skills path.** Remove any `skill_paths` entry naming `pipelex-vibe/skills` from your Vibe configuration: the plugin brings the skills, and that entry loads them a second time.
 
-Releases before that had you make three hand edits. Remove the `skill_paths` entry naming `pipelex-vibe/skills`, which loads every skill a second time under its bare name; delete the `check-mthds` hook that names the script by an absolute path, as above; and replace the old `pipelex` server, with its `env` table, by the tools' entry above.
+The plugin also ships the tools' entry as a file, `pipelex-vibe/mcp/vibe-mcp.toml`, for anyone who prefers to edit `~/.vibe/config.toml` by hand. Append it to the end of that file, after deleting the `mcp_servers = []` line a new configuration holds, or rewriting a list of servers written on one `mcp_servers = [...]` line as `[[mcp_servers]]` tables, because TOML cannot add the entry to a list already written on one line; delete any `pipelex` server already there too.
 
 ## The Pipelex MCP, for chatbots
 
-A chatbot takes the Pipelex MCP rather than the plugin. Add it in the chatbot's settings by its address, which in Claude is **Add custom connector**, then sign in with your Pipelex account when asked. There is no key to paste.
+A chat app takes the Pipelex MCP rather than the plugin. It lists the methods saved in your Pipelex account and runs them in the conversation. Add it in the app's settings by its address, which in Claude is **Add custom connector**, and sign in with your Pipelex account when asked. There is nothing to install and no key to paste.
 
 ```
 https://mcp.pipelex.com/mcp
 ```
 
-The sign-in is OAuth, and the chatbot drives it, including the choice of the organization you work in. The Pipelex MCP holds no key of its own and has no keyless mode: every call runs on your signed-in session, so the methods you see and the runs you spend are your own. When a session expires or is revoked, calls come back with an error telling you to reconnect and sign in again.
+The sign-in is OAuth, and the app drives it, including the choice of the organization you work in. Every call runs on your signed-in session, so the methods you see and the runs you spend are your own. When a session expires, calls come back with an error telling you to reconnect and sign in again.
 
-> **Upgrading from an `?api_key=` address.** The Pipelex MCP stopped taking an API key in its 0.12.0 release. An entry still registered with `?api_key=plx_sk_...` in its address, or with an `Authorization: Bearer plx_sk_...` header, no longer connects at all: remove it, add it again by the plain address above, and revoke in your console at [app.pipelex.com](https://app.pipelex.com) the key it carried, since a key that sat in an address may have reached browser history, copied links and proxy logs. ChatGPT keeps the configuration it read when the entry was added, so adding it again is the only way through there.
+> **Upgrading from an `?api_key=` address.** The Pipelex MCP no longer takes an API key in its address. An entry registered with `?api_key=plx_sk_...` or an `Authorization: Bearer plx_sk_...` header no longer connects: remove it, add it again by the plain address above, and revoke the old key in your console at [app.pipelex.com](https://app.pipelex.com), since a key that sat in an address may have reached browser history and logs. ChatGPT keeps the configuration it read when the entry was added, so adding it again is the only way through there.
+
+## Good to know
+
+### An agent with both the plugin and the Pipelex MCP
+
+Claude Code loads the connectors of your Claude account, so if you added the Pipelex MCP on claude.ai, your Claude Code sessions have it beside the plugin. That is harmless: the plugin's tools start with `mthds_` and the Pipelex MCP's with `pipelex_`, and when both are there the agent uses the plugin's for all method work, because they read your files on disk and the skills call them.
+
+The Pipelex MCP adds nothing a coding session needs, though, so you can turn it off for coding: run `/mcp` in Claude Code and turn off the Pipelex entry, or list it under `deniedMcpServers` in a project's `.claude/settings.json`. Avoid `disableClaudeAiConnectors: true`, which also removes your other connectors, such as Gmail and Google Drive, that an agent uses to fetch a method's inputs or deliver its results.
+
+### When a key is missing
+
+Without a key the plugin still loads: the hook lints and formats every method edit on your machine and skips only the validation, and a skill that needs the Pipelex tools stops and tells you to run the login. The hook never blocks an edit because Pipelex is unreachable. Without Node.js it cannot check anything: in Claude Code it fails to start and reports a hook error, and the edit stands; in Codex and Mistral Vibe it passes silently. The Pipelex tools read the login's file afresh on every call, so a key you save while a session runs is used from its next call.
+
+### Another Pipelex deployment
+
+The plugin uses the hosted Pipelex API, `https://api.pipelex.com`, and never asks for an address. To reach another deployment, export `PIPELEX_BASE_URL` in the shell you start your agent from, which the tools and the hook both read; in Mistral Vibe, add `--env PIPELEX_BASE_URL=<api origin>` to the `vibe mcp add` command as well, since Vibe hands the tools no shell variable. Where no shell environment reaches the agent, sign in to that deployment instead, which saves its address beside the key:
+
+```bash
+PIPELEX_BASE_URL=<api origin> PIPELEX_APP_URL=<app origin> npx -y @pipelex/mcp@latest login
+```
+
+The saved address is used only with the saved key, so leave the plugin's key setting empty and `PIPELEX_API_KEY` unset. The hook reads neither the saved key nor the saved address, so it lints and formats there without validating.
+
+### Running the tools from a local build
+
+Developers working on the Pipelex tools themselves can point Claude Code or Codex at a local build of [`pipelex-mcp`](https://github.com/Pipelex/pipelex-mcp) without changing their installed plugin: see [the development page](development.md#a-local-build-of-pipelex-mcp).
