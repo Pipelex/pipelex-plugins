@@ -12,7 +12,7 @@ The Pipelex plugin gives your coding agent the skills to build AI methods, run t
   npx -y @pipelex/mcp@latest login
   ```
 
-  It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your organization and saves it in `~/.pipelex/.env`, where the Pipelex tools find it in every agent. On a machine with no browser, `npx -y @pipelex/mcp@latest login --paste` asks for a key you created in your console instead. If you already ran `pipelex login` with the Pipelex CLI, that key works too. In Windows PowerShell, type `npx.cmd` where these lines say `npx`, [for the reason given below](#claude-code-on-windows).
+  It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your organization and saves it in `~/.pipelex/.env`, or in the `.env` of the folder `PIPELEX_HOME` names when you set it, where the Pipelex tools find it in every agent. On a machine with no browser, `npx -y @pipelex/mcp@latest login --paste` asks for a key you created in your console instead. If you already ran `pipelex login` with the Pipelex CLI, that key works too. In Windows PowerShell, type `npx.cmd` where these lines say `npx`, [for the reason given below](#claude-code-on-windows).
 
   The same key serves a method app you create and run on your machine: its initializer, `npm create @pipelex/method-app`, and its local server, `npm run dev` or `npm run serve`, read it from that file too, and never write it into the project. A production build and a deployment never read it, so give production a `PIPELEX_API_KEY` of its own.
 
@@ -31,7 +31,7 @@ The plugin is for coding agents. Chat apps take the Pipelex MCP instead, which r
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
 
-Three places take neither yet: **Claude Cowork**, where the plugin's Pipelex tools do not start, so use the Pipelex MCP there to run your saved methods and Claude Code to build them; **the Codex IDE extension**, which has no plugin support; and **Cursor**, which takes no plugin, though you can [register the Pipelex tools by hand](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/hosts.md#cursor).
+**Claude Cowork** takes the Pipelex MCP but not the plugin yet, since the plugin's Pipelex tools do not start there: run your saved methods there through the Pipelex MCP, and build them in Claude Code. Two places take neither yet: **the Codex IDE extension**, which has no plugin support, and **Cursor**, which takes no plugin, though you can [register the Pipelex tools by hand](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/hosts.md#cursor).
 
 ## Claude Code
 
@@ -208,13 +208,14 @@ Codex hands it to the hook and to the Pipelex tools, and it wins over the login'
 
 ### Updating, in Codex
 
-Codex checks the marketplaces you added each time it starts, and installs a new version of the plugin when there is one; start a new session to use it. To check right away:
+Codex runs the plugin from its own copy, taken when you install it. To update, refresh the marketplace, then install the plugin again, which replaces that copy with the new version; it is safe to run when nothing changed. Then start a new session:
 
 ```bash
 codex plugin marketplace upgrade pipelex-plugins
+codex plugin add pipelex@pipelex-plugins
 ```
 
-In the `/plugins` browser, **Ctrl+U** on the **Pipelex Plugins** tab does the same. When a new version changes the hook, Codex asks you to trust it again.
+In the `/plugins` browser, **Ctrl+U** on the **Pipelex Plugins** tab refreshes the marketplace, the first of those two lines. When a new version changes the hook, Codex asks you to trust it again.
 
 ### Removing it, in Codex
 
@@ -234,20 +235,20 @@ Mistral Vibe has no plugin marketplace, so you install the plugin from a copy of
 ```bash
 # Get the plugin and link it into Vibe's plugins folder
 git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins
-mkdir -p ~/.vibe/plugins
-ln -s ~/.local/share/pipelex-plugins/pipelex-vibe ~/.vibe/plugins/pipelex
+mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
+ln -s ~/.local/share/pipelex-plugins/pipelex-vibe "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
 
 # Add the Pipelex tools to Vibe
 vibe mcp add pipelex --transport stdio --command npx --arg=-y --arg @pipelex/mcp@latest --startup-timeout-sec 60
 ```
 
-Then start a new Vibe session. `/plugins` lists the plugin, and its skills are named after it: `/pipelex:pipelex-design`, `/pipelex:pipelex-run` and so on. If you set `VIBE_HOME`, link the plugin into `$VIBE_HOME/plugins` instead.
+Then start a new Vibe session. `/plugins` lists the plugin, and its skills are named after it: `/pipelex:pipelex-design`, `/pipelex:pipelex-run` and so on. The commands on this page use Vibe's folder, `~/.vibe`, or the one `VIBE_HOME` names when you set it; read `~/.vibe` below as that folder.
 
 Why two steps: in Vibe, the tools a plugin declares start in the plugin's own folder, where they could not reach your project's files, so the Pipelex tools go in your Vibe configuration instead, which starts them in your project. `vibe mcp add` writes that entry for you. Keep both names `pipelex`. The plugin's hook needs `bash`, which macOS and Linux provide; Vibe on Windows is not covered yet.
 
 ### The key, in Vibe
 
-Vibe hands the Pipelex tools none of your shell's variables, so they use the key the login saved, in [Before you start](#before-you-start). To have the hook validate your methods too, export the key in the shell you start Vibe from:
+Vibe hands the Pipelex tools none of your shell's variables, so they use the key the login saved, in [Before you start](#before-you-start). For the same reason, a `PIPELEX_HOME` you set, or the `HTTPS_PROXY` you need behind a proxy, goes on the `vibe mcp add` command as `--env PIPELEX_HOME=<folder>` or `--env HTTPS_PROXY=<proxy>`. To have the hook validate your methods too, export the key in the shell you start Vibe from:
 
 ```bash
 export PIPELEX_API_KEY=plx_sk_...
@@ -272,7 +273,7 @@ Mistral Vibe also comes as a desktop app and a VS Code extension, which share th
 ### Removing it, in Vibe
 
 ```bash
-rm ~/.vibe/plugins/pipelex
+rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
 vibe mcp remove pipelex
 ```
 
@@ -286,7 +287,7 @@ If an earlier version of this page had you set Vibe up by hand, clean up as foll
 - **An old hook entry.** Delete any `check-mthds` hook from `~/.vibe/hooks.toml` and from a project's `.vibe/hooks.toml`. The plugin ships its own hook now, and the old entry checks nothing any more, so it is only clutter.
 - **An old skills path.** Remove any `skill_paths` entry naming `pipelex-vibe/skills` from your Vibe configuration: the plugin brings the skills, and that entry loads them a second time.
 
-The plugin also ships the tools' entry as a file, `pipelex-vibe/mcp/vibe-mcp.toml`, for anyone who prefers to edit `~/.vibe/config.toml` by hand. Append it to the end of that file, after deleting the `mcp_servers = []` line a new configuration holds, because TOML cannot add the entry to a list already written on one line.
+The plugin also ships the tools' entry as a file, `pipelex-vibe/mcp/vibe-mcp.toml`, for anyone who prefers to edit `~/.vibe/config.toml` by hand. Append it to the end of that file, after deleting the `mcp_servers = []` line a new configuration holds, or rewriting a list of servers written on one `mcp_servers = [...]` line as `[[mcp_servers]]` tables, because TOML cannot add the entry to a list already written on one line; delete any `pipelex` server already there too.
 
 ## The Pipelex MCP, for chatbots
 
