@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **The skills call the product the Pipelex Studio**: where `pipelex-catalog`, `pipelex-run`, `pipelex-lab` and `pipelex-explain` point the user at the place where methods are edited, run histories kept and deletions made, they now say the Pipelex Studio, the product's new name, where they said the Pipelex webapp. A method app, which the Studio builds and `pipelex-scaffold` creates, keeps its name.
+
 ## [0.25.2] - 2026-12-04
 
 ### Added

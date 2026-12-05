@@ -1921,8 +1921,9 @@ class TestPipelexCatalogSkill:
         assert "**This skill writes no file itself.**" in body
         assert "Never hand-write or hand-edit a link file." in body
 
-    def test_delete_is_named_as_the_webapp_s_gesture(self) -> None:
+    def test_delete_is_named_as_the_studio_s_gesture(self) -> None:
         body = self.catalog_skill
+        assert "name the Pipelex Studio: deletion" in body
         assert "deletion is admin-only on the platform and erases every run the method produced" in body
 
     def test_the_file_based_skills_may_save_a_draft_and_never_publish(self) -> None:
@@ -2014,7 +2015,7 @@ class TestPipelexCatalogSkill:
         """The workshop reads the link's token itself and treats an explicit one as the
         caller's informed decision, so passing `synced_updated_at` by hand turns a save from
         a directory holding a pulled version into an unconfirmed restore; and the link's
-        `name` may predate a rename made in the webapp. The forced save of the conflict
+        `name` may predate a rename made in the Studio. The forced save of the conflict
         reference passes the draft's current token, which the refusal names, so the
         platform's compare-and-swap still holds; it never omits the token."""
         body = self.catalog_skill
@@ -3546,7 +3547,7 @@ class TestCatalogIdInEverySkill:
         assert "filed under that method" in body
 
     def test_a_linked_run_does_not_read_as_the_saved_method_having_run(self) -> None:
-        """The run appears under the method in the webapp's history while the
+        """The run appears under the method in the Studio's history while the
         content that ran is the directory's. Reporting the filing without that
         distinction tells the user the catalog's method ran, which is the one
         thing the pair does not mean."""
