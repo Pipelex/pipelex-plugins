@@ -65,7 +65,7 @@ The target is a bundle directory.
 | the pull's directory is linked to this method, files identical | only the link's `synced_updated_at` was refreshed: say the directory was already up to date |
 | linked, files differ, the saved method has **not** moved | the difference is local work this directory never saved: offer to [save](#save) it, or to pull into a new sibling directory to compare |
 | linked, files differ, the saved method **has** moved | **Ask the user**, showing both timestamps, and only on an explicit yes call again with `overwrite: true`. In a git repository, `git status` in that directory answers it |
-| the user asks to delete a saved method | name the Pipelex webapp: deletion is admin-only on the platform and erases every run the method produced. |
+| the user asks to delete a saved method | name the Pipelex Studio: deletion is admin-only on the platform and erases every run the method produced. |
 
 ## References
 
