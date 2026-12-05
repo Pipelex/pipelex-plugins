@@ -118,6 +118,17 @@ def _launcher(plugin_root: Path) -> Path:
     return Path(command[1])
 
 
+def _project_keys(project: Path) -> list[str]:
+    """Every spelling under which Claude Code may key a project folder in `.claude.json`: as given and resolved, with the
+    platform's separators and with forward slashes, as it writes them on Windows."""
+    keys: list[str] = []
+    for spelling in (project, project.resolve()):
+        for key in (str(spelling), spelling.as_posix()):
+            if key not in keys:
+                keys.append(key)
+    return keys
+
+
 def _plant_project_npx(project: Path, node: Path) -> None:
     """A project's own `npx`, in the directory the launcher starts in, which says it was reached from there."""
     fake_workshop = project / "project-workshop.mjs"
@@ -391,7 +402,9 @@ class TestMcpLauncher:
     @pytest.mark.cross_os
     def test_claude_code_connects_the_plugins_server(self, plugin_root: Path, tmp_path: Path, node: str) -> None:
         """`claude --plugin-dir <plugin> mcp list` starts the plugin's server the way a session does and reports whether it
-        connected. It needs no sign-in: the configuration directory is a new, empty one."""
+        connected. It needs no sign-in: the configuration directory is a new one, holding only the `.claude.json` that marks the
+        project folder as trusted, without which the CLI lists the server as "Not checked (folder not trusted)" and never starts it.
+        The folder is written under each spelling the CLI may key it by, backslashes and forward slashes, as given and resolved."""
         assert node
         claude = shutil.which("claude")
         if claude is None:
@@ -400,6 +413,12 @@ class TestMcpLauncher:
             pytest.skip("no Claude Code CLI on the PATH")
         project = tmp_path / "a project"
         project.mkdir()
+        config_dir = tmp_path / "claude config"
+        config_dir.mkdir()
+        (config_dir / ".claude.json").write_text(
+            json.dumps({"projects": dict.fromkeys(_project_keys(project), {"hasTrustDialogAccepted": True})}),
+            encoding="utf-8",
+        )
         completed = subprocess.run(
             [claude, "--plugin-dir", str(plugin_root), "mcp", "list"],
             capture_output=True,
@@ -407,7 +426,7 @@ class TestMcpLauncher:
             encoding="utf-8",
             errors="replace",
             cwd=project,
-            env=clean_environment(CLAUDE_CONFIG_DIR=str(tmp_path / "claude config"), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1"),
+            env=clean_environment(CLAUDE_CONFIG_DIR=str(config_dir), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1"),
             timeout=WORKSHOP_TIMEOUT_SECONDS,
             check=False,
         )
