@@ -7,6 +7,10 @@
 - **The skills call the product the Pipelex Studio**: where `pipelex-catalog`, `pipelex-run`, `pipelex-lab` and `pipelex-explain` point the user at the place where methods are edited, run histories kept and deletions made, they now say the Pipelex Studio, the product's new name, where they said the Pipelex webapp. A method app, which the Studio builds and `pipelex-scaffold` creates, keeps its name.
 - **The install page is a user guide for each agent, terminal and desktop app**: `docs/install.md` now installs, updates and removes the plugin in Claude Code, Codex and Mistral Vibe, from the terminal, from inside a session and from the Claude and ChatGPT desktop apps, and says where the plugin does not run yet: Claude Cowork, the Codex IDE extension and Cursor. The Claude Code section states Claude Code 2.1.139 or later on every system, keeps the Windows steps as its own subsection, and the Codex and Mistral Vibe sections say that Windows is not covered for them yet. Codex installs with `codex plugin add pipelex@pipelex-plugins`, Claude Code's auto-update for the marketplace is shown being turned on, and Mistral Vibe adds the Pipelex tools with one `vibe mcp add` command in place of hand-editing `config.toml`, whose shipped `mcp/vibe-mcp.toml` stays for a hand edit.
 
+### Fixed
+
+- **`/pipelex-inputs` writes the inputs at the top level of `inputs.json`**: the skill and its synthetic-data reference now say that `inputs.json` is the `inputs` object of `mthds_inputs_template`'s answer itself, each input at the top level by its name, never the whole answer and never an `inputs` key around the inputs. An agent that copied the answer's `inputs` key into the file wrote a set whose only input was `inputs`, which a run refused as `input.unexpected`.
+
 ## [0.25.2] - 2026-12-04
 
 ### Added

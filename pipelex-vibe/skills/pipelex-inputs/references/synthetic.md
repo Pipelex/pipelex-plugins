@@ -58,7 +58,7 @@ It returns no path when it cannot make the file — no `uv`, no usable Python, a
 
 ## Then
 
-Fill the step 2 template in place and save it as `<output_dir>/inputs.json` (step 4), each generated file staying in its temporary directory. Then go on to step 5: a generated file is a local path, which a run cannot reach until it is uploaded.
+Fill the step 2 template in place and save it as `<output_dir>/inputs.json` (step 4), each generated file staying in its temporary directory. `inputs.json` is the template's `inputs` object itself, each input at the top level by its name, as in the worked example below: never the tool's whole answer, and never an `inputs` key around the inputs. Then go on to step 5: a generated file is a local path, which a run cannot reach until it is uploaded.
 
 ## Test files
 
