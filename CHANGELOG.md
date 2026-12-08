@@ -9,7 +9,7 @@
 
 ### Fixed
 
-- **`/pipelex-inputs` writes the inputs at the top level of `inputs.json`**: the skill and its synthetic-data reference now say that `inputs.json` is the `inputs` object of `mthds_inputs_template`'s answer itself, each input at the top level by its name, never the whole answer and never an `inputs` key around the inputs. An agent that copied the answer's `inputs` key into the file wrote a set whose only input was `inputs`, which a run refused as `input.unexpected`.
+- **`/pipelex-inputs` writes the inputs at the top level of `inputs.json`**: the skill now says, where it saves the file, that `inputs.json` is the `inputs` object of `mthds_inputs_template`'s answer itself, each input at the top level by its name, never the whole answer and never an `inputs` key around the inputs. An agent that copied the answer's `inputs` key into the file wrote a set whose only input was `inputs`, which a run refused as `input.unexpected`.
 
 ## [0.25.2] - 2026-12-04
 

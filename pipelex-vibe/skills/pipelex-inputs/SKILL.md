@@ -76,7 +76,7 @@ An address names the bytes uploaded: outside a case, a replaced file goes up aga
 
 ### 6. Offer the run
 
-Say what is ready, or which placeholders are left. When no codebase here calls the method yet, add that `/pipelex:pipelex-integrate` wires it in.
+Say what is ready, or which placeholders are left. When code here does not call the method yet, add that `/pipelex:pipelex-integrate` wires it in.
 
 **Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and everything past that yes is `/pipelex:pipelex-run`'s, whose `SKILL.md` sits beside this one on Mistral Vibe, which has no cross-skill invocation; never call a run tool here. Offer only when:
 
