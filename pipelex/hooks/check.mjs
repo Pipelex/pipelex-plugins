@@ -1,6 +1,6 @@
 // check.mjs — .mthds PostToolUse hook (lint/format local via WASM, validate via Pipelex API)
 // GENERATED FILE — do not edit. Rebuild with `npm run build:hook` in the js/ directory of Pipelex/pipelex-sdk.
-// Provenance: @pipelex/sdk 0.81.0 (844df71) + @pipelex/tools-wasm 0.7.4 (npm)
+// Provenance: @pipelex/sdk 0.82.0 (fa73842) + @pipelex/tools-wasm 0.7.4 (npm)
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -60,7 +60,7 @@ var init_exceptions = __esm({
 var MTHDS_ERROR_REGISTRY_VERSION, CORE_ERROR_BASE_URL, EXTENSION_PREFIXES, ERROR_FAMILIES, ERROR_CODES, CORE_REGISTRY;
 var init_registry_generated = __esm({
   "node_modules/mthds/dist/problems/registry.generated.js"() {
-    MTHDS_ERROR_REGISTRY_VERSION = "10.0.0";
+    MTHDS_ERROR_REGISTRY_VERSION = "11.1.0";
     CORE_ERROR_BASE_URL = "https://mthds.ai/errors";
     EXTENSION_PREFIXES = [
       { prefix: "pipelex", owner: "Pipelex", base_url: "https://docs.pipelex.com/errors" }
@@ -3292,7 +3292,7 @@ var init_registry_generated = __esm({
 var MTHDS_ERROR_REGISTRY_TARGET_VERSION;
 var init_registry_target = __esm({
   "node_modules/mthds/dist/problems/registry-target.js"() {
-    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "10.0.0";
+    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "11.1.0";
   }
 });
 
@@ -4082,13 +4082,16 @@ function isHintKey(key) {
 function isIntentWord(word) {
   return isOneOf2(INTENT_WORDS, word);
 }
+function intentWordAppliesTo(word, site) {
+  return isIntentWord(word) && INTENT_WORD_SITES[word].includes(site);
+}
 function isRoleWord(word) {
   return isOneOf2(ROLE_WORDS, word);
 }
 function isPartWord(word) {
   return isOneOf2(PART_WORDS, word);
 }
-var HINT_KEYS, INTENT_WORDS, ROLE_WORDS, PART_WORDS;
+var HINT_KEYS, INTENT_WORDS, INTENT_SITE_CLASSES, INTENT_WORD_SITES, ROLE_WORDS, PART_WORDS;
 var init_intent_hints = __esm({
   "node_modules/mthds/dist/protocol/intent_hints.js"() {
     HINT_KEYS = ["intent", "role", "part"];
@@ -4102,8 +4105,23 @@ var init_intent_hints = __esm({
       "question",
       "photo",
       "screenshot",
-      "scan"
+      "scan",
+      "webpage"
     ];
+    INTENT_SITE_CLASSES = ["text", "number", "image", "document"];
+    INTENT_WORD_SITES = {
+      prose: ["text"],
+      label: ["text"],
+      rating: ["number"],
+      quantity: ["number"],
+      code: ["text"],
+      identifier: ["text"],
+      question: ["text"],
+      photo: ["image"],
+      screenshot: ["image"],
+      scan: ["image", "document"],
+      webpage: ["document"]
+    };
     ROLE_WORDS = ["subject", "context", "guidance", "reference", "setting"];
     PART_WORDS = [
       "title",
@@ -5663,7 +5681,7 @@ var init_secrets = __esm({
 var MTHDS_JS_VERSION;
 var init_version = __esm({
   "node_modules/mthds/dist/version.js"() {
-    MTHDS_JS_VERSION = "0.39.0";
+    MTHDS_JS_VERSION = "0.40.0";
   }
 });
 
@@ -10259,7 +10277,9 @@ __export(dist_exports, {
   HINT_KEYS: () => HINT_KEYS,
   INLINE_TREE_MAX_BYTES: () => INLINE_TREE_MAX_BYTES,
   INPUTS_TEMPLATE_FORMATS: () => INPUTS_TEMPLATE_FORMATS,
+  INTENT_SITE_CLASSES: () => INTENT_SITE_CLASSES,
   INTENT_WORDS: () => INTENT_WORDS,
+  INTENT_WORD_SITES: () => INTENT_WORD_SITES,
   InputsTemplateError: () => InputsTemplateError,
   JsonDocumentError: () => JsonDocumentError,
   MANIFEST_NAME: () => MANIFEST_NAME,
@@ -10317,6 +10337,7 @@ __export(dist_exports, {
   fullCaseFold: () => fullCaseFold,
   hasMethodSource: () => hasMethodSource,
   inlineFileEntry: () => inlineFileEntry,
+  intentWordAppliesTo: () => intentWordAppliesTo,
   isApplicableFix: () => isApplicableFix,
   isCoreErrorCode: () => isCoreErrorCode,
   isExcludedName: () => isExcludedName,
@@ -14691,7 +14712,7 @@ function readMethodFixedInputs(answer) {
 }
 
 // src/version.ts
-var SDK_VERSION = "0.81.0";
+var SDK_VERSION = "0.82.0";
 
 // src/user-agent.ts
 var SDK_TOKEN_NAME = "pipelex-sdk-js";

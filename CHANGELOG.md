@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The skills mark a web page input with `intent = "webpage"`**: the MTHDS reference's intent table gains `webpage`, the MTHDS 11.1.0 word for a `Document` input that is a page on the web, given by its address, so a form asks for the address first; the reference and `/pipelex-meaning`'s extraction shape say that a `PipeExtract` over a web page carries it and that an office file or a PDF to upload does not.
+
+### Changed
+
+- **The `.mthds` hook knows the `webpage` intent word**: the `check.mjs` bundle every target runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `fa73842`, the release commit its header names, now embedding `@pipelex/sdk` 0.82.0, whose MTHDS vocabulary follows MTHDS 11.1.0 and lists `webpage` among the intent words; `@pipelex/tools-wasm` stays at 0.7.4, so no method passes or blocks differently, and its validate request is unchanged but for its `User-Agent`, which now names `pipelex-sdk-js/0.82.0`.
+
 ## [0.25.3] - 2026-12-08
 
 ### Changed
