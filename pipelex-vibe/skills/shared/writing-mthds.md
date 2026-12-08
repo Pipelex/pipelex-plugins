@@ -599,7 +599,7 @@ output      = "Page[]"
 
 **With an `Image` input**, `page_views` and `page_image_captions` cannot be turned on, and `page_views_dpi` and `max_page_images` cannot be set at all: they describe a document's pages, and validation rejects them on an image.
 
-**A web page is read only with `model = "@default-extract-web-page"`.** Its input is still a `Document`, the page's URL in the `url` field, but the default extraction model reads files, not web pages: given a web page, it fails the run at this step with `Could not identify file type of given bytes`, after validation has passed. A URL to a PDF is a PDF, which the default reads.
+**A web page is read only with `model = "@default-extract-web-page"`.** Its input is still a `Document`, the page's URL in the `url` field, and its input slot carries `intent = "webpage"` (section 12a), but the default extraction model reads files, not web pages: given a web page, it fails the run at this step with `Could not identify file type of given bytes`, after validation has passed. A URL to a PDF is a PDF, which the default reads. A PDF's slot takes no `webpage`, whether the PDF is uploaded or given by its URL.
 
 ### PipeStructure — read a spreadsheet into records
 
@@ -1185,8 +1185,11 @@ These keys, from MTHDS 9.2.0, say what a value is, what part it plays and how a 
 | `photo` | image | a picture taken with a camera |
 | `screenshot` | image | a capture of a screen |
 | `scan` | image or document | a paper document scanned or photographed |
+| `webpage` | document | a page on the web, given by its address |
 
 A text site is a `text` field, or a field or slot whose concept is `Text`, a description-only concept or a refinement of one; a number site is an `integer` or `number` field, or a concept that is `Number` or refines it. On a list, the word applies to each item.
+
+A `Document` input the method reads as a web page, such as the input of a `PipeExtract` over a web page, carries `intent = "webpage"`, from MTHDS 11.1.0, so a form asks for the page's address first; an office file or a PDF to upload does not, and a scanned or photographed one is a `scan`.
 
 | `role`, on an input slot | The input is | It changes |
 |---|---|---|

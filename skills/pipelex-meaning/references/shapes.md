@@ -88,7 +88,7 @@ The method reads documents and returns rows: the lines of invoices, the clauses 
 - The output is **a list of records**, or one record holding one list. Each row's naming text is its `title`; an invoice, order or account number is `intent = "identifier"`; the page or the quote a value was read from is `evidence`.
 - **An amount takes a `unit` only when the method fixes the currency.** When each document prints its own, the currency is a field beside the amount, and the amount has no unit. Amounts that add up take `aggregate = "sum"`, which needs that fixed currency, since amounts in different currencies never add up; quantities of different things, unit prices and identifiers take no aggregate.
 - **Put no constraint on an extracted field**: the model writes what the document prints, and a bound the document breaks would fail the run.
-- The documents are the `subject`, with `intent = "scan"` when they may be scans or photographs. A `result_line`, when a manifest is there, counts and totals: `37 lines · 3 documents`.
+- The documents are the `subject`, with `intent = "scan"` when they may be scans or photographs, and `intent = "webpage"` when they are pages on the web the method reads by their address, as a `PipeExtract` over a web page does; an office file or a PDF to upload is never a `webpage`. A `result_line`, when a manifest is there, counts and totals: `37 lines · 3 documents`.
 
 ```toml
 domain      = "accounts_payable"
