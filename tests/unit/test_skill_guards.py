@@ -232,6 +232,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**A copy converted at matching, as user-data.md says, is the one exception**",
         "**every input the template asked for is filled**",
         "Never fabricate a value or abandon `inputs.json`",
+        "each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key.",
     ),
     "pipelex-catalog": (
         "Never report a method id, a name, a version, or a method as saved or published when the answer did not come from these tools.",
