@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **`/pipelex-meaning` writes each step's `action`, a file's `file_formats` and a step's own hints**: from MTHDS 11.2.0, the meaning pass titles every step it words for a run with an `action` in the imperative ("Read the invoices") beside its `activity`, lists on each file input the formats its description names and its steps read, and writes a pipe's `task`, `focus`, `stakes` or `stage` only where the method's shape would make a reader take the step wrongly, such as `task = "classification"` on a classifier's step, `focus = "key"` on a generator's writer and `stakes = "high"` on the decision whose mistake costs most. The MTHDS reference's meaning section teaches the three keys, the pipe vocabularies with the task `consolidation`, and the file format tokens, and the shapes reference gives the rule of thumb for each with its examples; a deployment older than MTHDS 11.2.0 has the keys removed and the report says so.
+
 ## [0.25.4] - 2026-12-08
 
 ### Added
