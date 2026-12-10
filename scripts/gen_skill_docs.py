@@ -153,6 +153,18 @@ CODEX_DISCOVERY_MARKETPLACE_DST = Path(".agents/plugins/marketplace.json")
 # branch reads on demand, `scripts/` the programs a skill runs by path.
 STATIC_ASSET_DIRS = ("references", "scripts")
 
+# A reference that differs by target is a template instead, `templates/skills/<skill>/references/<name>.j2`,
+# rendered to `skills/<skill>/references/<name>` beside the copied ones, so that it can name its tools
+# through `[vars.tools]` and take a form by `files` (docs/build-targets.md, "Rendered references"). The
+# same path may not also hold a static file under `skills/`: one source per shipped file.
+RENDERED_REFERENCES_DIR = "references"
+
+# Where a method's files live, the `files` variable: a bundle directory on disk, or the files of one
+# method held by the platform and reached only through the host's tools (docs/build-targets.md,
+# "Where a method's files live"). A template branches on `files == "workspace"`, so a value outside
+# this tuple would silently render the disk form; the renderer refuses it instead.
+FILES_FORMS = ("disk", "workspace")
+
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle
 # points at) and the native content types that ground the skills, and the files a
@@ -541,6 +553,11 @@ def render_templates(
     # Shared templates, then the platform's hook and MCP templates (indexed, never
     # defaulted: a platform with no entry is a bug, not Claude).
     platform = Platform(str(template_vars.get("platform", Platform.CLAUDE)))
+    files_form = template_vars.get("files")
+    if files_form is not None and files_form not in FILES_FORMS:
+        allowed = ", ".join(repr(form) for form in FILES_FORMS)
+        msg = f"files = {files_form!r}: where a method's files live is one of {allowed} (docs/build-targets.md, \"Where a method's files live\")"
+        raise SystemExit(msg)
     shared_names = declared(SHARED_TEMPLATES, "shared template")
     hook_names = declared(HOOK_TEMPLATES_BY_PLATFORM[platform], "hook template")
     mcp_names = declared(MCP_TEMPLATES_BY_PLATFORM[platform], "MCP template")
@@ -550,8 +567,17 @@ def render_templates(
     if include_skills is not None:
         skill_names = [name for name in skill_names if name in include_skills]
     skill_template_set = {f"skills/{name}/SKILL.md.j2" for name in skill_names}
+    reference_names = sorted(
+        {
+            path.relative_to(template_dir).as_posix()
+            for template_dir in template_dirs
+            for name in skill_names
+            for path in (template_dir / "skills" / name / RENDERED_REFERENCES_DIR).glob("*.j2")
+            if path.is_file()
+        }
+    )
 
-    all_names = sorted(skill_template_set) + shared_names + hook_names + mcp_names
+    all_names = sorted(skill_template_set) + reference_names + shared_names + hook_names + mcp_names
 
     # No templates at all (no skills found and no shared/hook templates)
     if not all_names:
@@ -581,6 +607,7 @@ def render_templates(
 
         # Map template path to output path:
         # templates/skills/X/SKILL.md.j2 -> skills/X/SKILL.md
+        # templates/skills/X/references/Y.md.j2 -> skills/X/references/Y.md
         # templates/hooks/X.sh.j2 -> hooks/X.sh
         # templates/ai.mistral.vibe/hooks.toml.j2 -> ai.mistral.vibe/hooks.toml
         output_path = base_dir / template_name.removesuffix(".j2")
@@ -1023,6 +1050,14 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
             if not dry_run:
                 dst_path.parent.mkdir(parents=True, exist_ok=True)
             result.files[dst_path] = content
+
+        # A reference rendered from a template and a static file copied to the same path would
+        # ship whichever was written last: refuse the second source rather than pick one.
+        doubled = sorted(result.copied & result.files.keys())
+        if doubled:
+            names = ", ".join(str(path.relative_to(output_dir)) for path in doubled)
+            msg = f"{names}: produced both by a template under templates/skills/ and by a static file under skills/; delete one of the two"
+            raise SystemExit(msg)
 
         # Generate plugin.json for platforms that have a plugin manifest: in its
         # own directory on Claude Code and Codex, at the plugin's root on Vibe.

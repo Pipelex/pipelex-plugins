@@ -3,10 +3,10 @@ name: pipelex-inputs
 description: Prepare inputs for MTHDS methods. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "synthesize inputs", "mock inputs", "I have a PDF/image/recording to use", "make sample data", or wants to create inputs.json for running a .mthds pipeline. Works from a local .mthds bundle, from a registered method's catalog id (mt_…), or from a published method's address (github.com/owner/repo, optional /selector and @tag) — also when the user names one, e.g. "prepare inputs for mt_abc123".
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_prepare_inputs
-  - mcp__plugin_pipelex_pipelex__mthds_list_methods
-  - mcp__plugin_pipelex_pipelex__mthds_list_files
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.prepare_inputs }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.list_methods }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.list_files }}
 {%- endif %}
 ---
 
@@ -16,11 +16,11 @@ The one entry point for a method's inputs, through to run-ready inputs.
 
 ## Requirements
 
-- **`mthds_inputs_template`** is required: never hand-derive the template from the `.mthds` source.
+- **`{{ tools.inputs_template }}`** is required: never hand-derive the template from the `.mthds` source.
 {% set mcp_config_suffix %} Never silently improvise a template.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
-- **`mthds_prepare_inputs`** is required at step 5, under the same two stops, except `auth.forbidden` on a call with `kind`; never hand-fake a storage reference.
-- **`mthds_list_methods`** and **`mthds_list_files`** are optional: without the first, ask for a saved method's `mt_…` id.
+- **`{{ tools.prepare_inputs }}`** is required at step 5, under the same two stops, except `auth.forbidden` on a call with `kind`; never hand-fake a storage reference.
+- **`{{ tools.list_methods }}`** and **`{{ tools.list_files }}`** are optional: without the first, ask for a saved method's `mt_…` id.
 
 ## Mode
 
@@ -38,15 +38,22 @@ The one entry point for a method's inputs, through to run-ready inputs.
 
 ## Process
 
-### 1. The target: three forms
+### 1. The target{% if files == "workspace" %}
+
+The template reads only the method's workspace, the method open here: `{{ tools.inputs_template }}` takes no `method_id` and no `method_ref`, and refuses both. So the target is always the method in the workspace, and a method named another way is handled as below.{% else %}: three forms{% endif %}
 
 - **A local bundle**: `<output_dir>` is its directory, usually the one holding `main.mthds`, unless the caller names another. {% include "skills/shared/validate-call.md.j2" %}
+{% if files == "workspace" -%}
+- **A registered method** that is not the one open here, an `mt_…` id: the template cannot read it, so tell the user so, and never template the workspace in its place, since its template would be the open method's. Read the method with `{{ tools.get_method }}`, and ask the user before bringing it into the workspace: only once they agree and its bundles are written there is it the target, as a local bundle.
+- **A published method**, an address `github.com/<owner>/<repo>[/<selector>][@<tag>]`: nothing here reads it, neither its source nor its contract. Tell the user in one line that a published address cannot be read here, and never template the workspace in its place.
+{%- else -%}
 - **A registered method**, an `mt_…` id with no local bundle in play, as `method_id`: bare, the latest published version; `@draft`, the draft; `@<n>`, version n. **Say which one the template came from** (`method_version`) and offer the run on that same form; a bare id never published is refused as `pipelex.catalog.not_published`, and `mt_…@draft` is then the target. `<output_dir>` is a directory the user names, by default a new `./<method_id>/` without the suffix.
 - **A published method**, as `method_ref: "github.com/<owner>/<repo>[/<selector>][@<tag>]"`: read [published-address.md](references/published-address.md) before the first call. **An address with no tag is accepted, and it floats**: say so in one line, recommend the tag, and carry on.
+{%- endif %}
 
 ### 2. The template
 
-Call **`mthds_inputs_template`** with one selector and **`explicit: false`**. It resolves the declared `main_pipe`; for another, pass `pipe_ref` as a qualified `domain.pipe_code`. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**. It resolves the declared `main_pipe`; for another, pass `pipe_ref` as a qualified `domain.pipe_code`. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
 
 ### 3. The strategy
 
@@ -60,7 +67,7 @@ Call **`mthds_inputs_template`** with one selector and **`explicit: false`**. It
 | No clear signal (e.g. right after `{{ skill_prefix }}pipelex-design`) | **Template**, then offer to populate |
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url-or-path-relative-to-this-inputs-file>"`, never `"<path-to-VARNAME>"`; save, show it with its path, and offer synthetic data or the user's files.
-- **Synthetic**: read [synthetic.md](references/synthetic.md) before generating anything. **`pipelex-synthetic-inputs` is the file factory**; synthetic.md lists what it makes.{% if platform == "claude" %} Invoke it with `{{ skill_prefix }}pipelex-synthetic-inputs`.{% else %} {{ harness_name }} has no cross-skill invocation, so open `../pipelex-synthetic-inputs/SKILL.md` and follow it.{% endif %}
+- **Synthetic**: read [synthetic.md](references/synthetic.md) before generating anything. **`pipelex-synthetic-inputs` is the file factory**; synthetic.md lists what it makes.{% if platform == "claude" %} Invoke it with `{{ skill_prefix }}pipelex-synthetic-inputs`.{% else %} {{ harness_name }} has no cross-skill invocation, so open `../pipelex-synthetic-inputs/SKILL.md` and follow it.{% endif %}{% if files == "workspace" %} An `Audio` input is never made up here, by any route: not the test recording spoken by a method of its own that `synthetic.md` offers, since this session has one method. Leave it unfilled, and ask the user to give a recording of theirs in the Preview form's field for it.{% endif %}
 - **User data**: read [user-data.md](references/user-data.md) before matching any file to an input.
 - **Mixed**: the user's files first, then synthetic values for what they leave unfilled; read both references.
 - **The team's files**: read [team-files.md]({{ shared_dir }}/team-files.md) before asking for a file, or for one named but not on disk.
@@ -71,7 +78,7 @@ Fill the step 2 template in place, a composite native's fields included ([native
 
 ### 5. Prepare the inputs for a run
 
-`mthds_prepare_inputs` uploads each local path, `data:` URL or inline bytes at a file input to Pipelex storage. Skip the call for the Template strategy. Otherwise, for a case's copies, **first delete any `inputs.prepared.json` an earlier prepare left in `<output_dir>`**. Skip the call too **when every file-ish value is already an `http(s)` URL or a `pipelex-storage://` reference**: a run then reads `inputs.json`.
+`{{ tools.prepare_inputs }}` uploads each local path, `data:` URL or inline bytes at a file input to Pipelex storage. Skip the call for the Template strategy. Otherwise, for a case's copies, **first delete any `inputs.prepared.json` an earlier prepare left in `<output_dir>`**. Skip the call too **when every file-ish value is already an `http(s)` URL or a `pipelex-storage://` reference**: a run then reads `inputs.json`.
 
 **Say what is about to leave the machine, before it does**: each file and where it goes (Pipelex storage, the user's organization, through their API key), or for a folder batch too long to list, the count and the folder; in interactive mode wait for a yes, in automatic mode state it and proceed. If the user declines, stop before the call and report that the inputs stay local and are not runnable.
 
@@ -87,7 +94,7 @@ An address names the bytes uploaded: outside a case, a replaced file goes up aga
 
 Say what is ready, or which placeholders are left. When code here does not call the method yet, add that `{{ skill_prefix }}pipelex-integrate` wires it in.
 
-**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and everything past that yes is `{{ skill_prefix }}pipelex-run`'s{% if platform != "claude" %}, whose `SKILL.md` sits beside this one on {{ harness_name }}, which has no cross-skill invocation{% endif %}; never call a run tool here. Offer only when:
+**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and everything past that yes is `{{ skill_prefix }}pipelex-run`'s{% if platform != "claude" and files != "workspace" %}, whose `SKILL.md` sits beside this one on {{ harness_name }}, which has no cross-skill invocation{% endif %}; never call a run tool here. Offer only when:
 
 - no calling skill asked to stop at run-ready (a user who said not to run still gets the offer: an offer is not a run);
 - no placeholder remains;

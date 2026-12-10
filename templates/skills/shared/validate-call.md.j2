@@ -10,10 +10,10 @@
    hand-made list forgets is left out and no file slips in unseen. Which files
    belong to the folder is the workshop's rule, and it reads the `.gitignore`
    files inside the folder, which is how a saved run stays out of the method:
-   `mthds_download_artifacts` writes a `.gitignore` of `*` into the topmost
+   `{{ tools.download_artifacts }}` writes a `.gitignore` of `*` into the topmost
    directory it creates, and `/pipelex-run` writes one into a `runs/` made
    before the workshop did. The folder is the one source on the tooling tools
-   and pairs with a bare `method_id` on `mthds_run`, as `files` did, so a skill
+   and pairs with a bare `method_id` on `{{ tools.run }}`, as `files` did, so a skill
    says `method_dir` where it said `files` and nothing else changes.
 
    `pipelex-integrate` takes the folder form too: its call site sends the bundle
@@ -28,7 +28,7 @@
 
    The listing form (`validate_call_folder = false`) is the convention the
    folder replaced, kept where a skill states the file set itself:
-   `pipelex-catalog`, since `mthds_save_method` takes no folder, its `files` and
+   `pipelex-catalog`, since `{{ tools.save_method }}` takes no folder, its `files` and
    `python` being what the catalog stores; and the language reference, whose
    fallback for a workshop older than the folder form lists the files. The file set is every
    `.mthds` file beneath the bundle directory except `runs/`, where
@@ -36,7 +36,7 @@
    `PipeDocGen` step names in its `template_file`; the workshop keys each
    template by the step naming it and refuses one no step names, which is why
    the set is the named files and not a glob of template suffixes, which would
-   sweep in the `method-graph.html` page `mthds_validate` writes beside the
+   sweep in the `method-graph.html` page `{{ tools.validate }}` writes beside the
    bundle. Its parameters apply to it alone. `validate_call_templates`
    is false in `pipelex-catalog`, since the catalog stores `.mthds` and `.py`
    files only. `validate_call_root_first` is false in `pipelex-catalog`, whose
@@ -44,7 +44,7 @@
    `{ path }` item from at or under the directory of the first one (SPEC.md,
    "Path trust boundary"), so the root `.mthds` file goes first.
    `validate_call_inline` is what the last sentence says of the inline form;
-   the catalog sets it, because `mthds_save_method` writes `pipelex-method.json`
+   the catalog sets it, because `{{ tools.save_method }}` writes `pipelex-method.json`
    only beside a `{ path }` root file, so for a save the inline form is the one
    that leaves a new method unlinked.
 

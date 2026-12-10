@@ -36,6 +36,41 @@ skill_prefix = "/"
 # `[render] shared` option (docs/build-targets.md, "Outside targets").
 shared_dir = "../shared"
 
+# Where a method's files live, which decides how a skill speaks of them:
+# "disk", a bundle directory on the machine, read and written with the
+# harness's own file tools, which every in-repo target so far has; or
+# "workspace", the files of one method held by the platform and reached only
+# through the host's tools, the form a host without a disk renders (the Studio's
+# build assistant). A template branches on it with
+# `{% if files == "workspace" %}` where the two forms differ; the renderer
+# refuses any other value (docs/build-targets.md, "Where a method's files live").
+files = "disk"
+
+# The tool vocabulary: the name each tool a skill calls goes by, keyed by its
+# role. A template never spells a tool's name, it writes `{{ tools.validate }}`,
+# so that a host whose server names its tools otherwise renders every skill with
+# its own names by overriding this table in its target, key by key, as any
+# table merges. These are the local workshop's names, which every in-repo
+# target and the build assistant's outside target call. `scripts/check.py`
+# refuses a template that spells one of these names, and a role enters the
+# table when a template first names its tool (docs/build-targets.md, "The tool
+# vocabulary").
+[vars.tools]
+validate = "mthds_validate"
+inputs_template = "mthds_inputs_template"
+prepare_inputs = "mthds_prepare_inputs"
+models = "mthds_models"
+codegen = "mthds_codegen"
+run = "mthds_run"
+run_status = "mthds_run_status"
+run_results = "mthds_run_results"
+download_artifacts = "mthds_download_artifacts"
+list_methods = "mthds_list_methods"
+get_method = "mthds_get_method"
+save_method = "mthds_save_method"
+publish_method = "mthds_publish_method"
+list_files = "mthds_list_files"
+
 # Version floors the skills state to the user. One table, so a bump is one edit
 # rather than a hunt through prose. These are VALUE substitutions — the kind the
 # trimmed-variable rule allows — not switches a skill branches on: nothing reads

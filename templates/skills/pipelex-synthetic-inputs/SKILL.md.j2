@@ -12,11 +12,11 @@ It makes `pdf`; `png` as a `chart` (bar, line, pie, scatter), a `diagram` (flowc
 
 ## Requirements
 
-A Python this skill can reach: `uv` on `PATH`, or a Python 3 with `venv` and `pip`. Only a `photograph` needs more: the workshop (the `pipelex` MCP server's `mthds_run`, `mthds_run_status`, `mthds_run_results` and `mthds_download_artifacts`, with its API key), and it spends inference credit.
+A Python this skill can reach: `uv` on `PATH`, or a Python 3 with `venv` and `pip`. Only a `photograph` needs more: the workshop (the `pipelex` MCP server's `{{ tools.run }}`, `{{ tools.run_status }}`, `{{ tools.run_results }}` and `{{ tools.download_artifacts }}`, with its API key), and it spends inference credit.
 
 ## Guards
 
-- **No AI for what code can render.** Charts, diagrams, scans, screenshots, PDFs and Office files come from code — never from an image model. The `photograph` is the one file a model makes, through the workshop's `mthds_run`, and only on the user's go: the descriptions and what they will spend end a turn of their own, even in automatic mode, because a credit notice written between two tool calls can land where the user never sees it.
+- **No AI for what code can render.** Charts, diagrams, scans, screenshots, PDFs and Office files come from code — never from an image model. The `photograph` is the one file a model makes, through the workshop's `{{ tools.run }}`, and only on the user's go: the descriptions and what they will spend end a turn of their own, even in automatic mode, because a credit notice written between two tool calls can land where the user never sees it.
 - **Permissive packages only.** `reportlab` (BSD), `Pillow` (MIT-CMU), `matplotlib` (PSF-style), `numpy` (BSD), `python-docx` (MIT), `openpyxl` (MIT), `python-pptx` (MIT). Nothing else: no PyMuPDF (AGPL), nothing that needs a system binary (poppler, cairo, wkhtmltopdf, Ghostscript), nothing that reaches the network at runtime.
 - **Nothing installed into the project, nothing installed onto the machine without asking.** Packages are fetched into `uv`'s cache or into a venv this skill owns under the user's cache directory. Installing a *tool* — `uv` itself, a system package — always asks first, in every mode.
 
@@ -67,7 +67,7 @@ Reopen the file with its reference's verify command, through step 2's runner and
 
 Per file: path, format, dimensions or page count, a sentence on its content, and the facts planted in it, from step 3's draft. Name any fallback as one. Then:
 
-- **Called from `{{ skill_prefix }}pipelex-inputs`**: hand the path back, **with the caveat of a simulated or generated file** (handwriting reads more easily than a real hand; a photograph is AI-generated), which that skill's report repeats, and stop — that skill writes `inputs.json`, uploads the file with `mthds_prepare_inputs` as the method's test file, and offers the run. After a refusal or a graceful stop, return **no path** with the reason, so that input is left unfilled and the rest of its flow continues.
+- **Called from `{{ skill_prefix }}pipelex-inputs`**: hand the path back, **with the caveat of a simulated or generated file** (handwriting reads more easily than a real hand; a photograph is AI-generated), which that skill's report repeats, and stop — that skill writes `inputs.json`, uploads the file with `{{ tools.prepare_inputs }}` as the method's test file, and offers the run. After a refusal or a graceful stop, return **no path** with the reason, so that input is left unfilled and the rest of its flow continues.
 - **Direct invocation**: mention that `{{ skill_prefix }}pipelex-inputs` is where the file becomes a runnable input.
 
 ## Stops

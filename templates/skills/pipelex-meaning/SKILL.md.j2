@@ -3,8 +3,8 @@ name: pipelex-meaning
 description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well before anyone designs a layout. Use right after a method first validates, which {{ skill_prefix }}pipelex-design and {{ skill_prefix }}pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a bundle directory or a catalog id (mt_…). Never changes what the method computes.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_save_method
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
 {%- endif %}
 ---
 
@@ -14,7 +14,7 @@ The second pass of authoring. The first, `{{ skill_prefix }}pipelex-design` or `
 
 ## Requirements
 
-- **`mthds_validate`** is required: this pass ends only on a verdict.
+- **`{{ tools.validate }}`** is required: this pass ends only on a verdict.
 {% set mcp_absent_suffix %} Do not touch the bundle files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never write meaning unvalidated.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
@@ -34,7 +34,7 @@ The second pass of authoring. The first, `{{ skill_prefix }}pipelex-design` or `
 
 {% include "skills/shared/catalog-id-pointer.md.j2" %}
 
-Called by `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `mthds_validate` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `{{ skill_prefix }}pipelex-design` first.
+Called by `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `{{ tools.validate }}` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `{{ skill_prefix }}pipelex-design` first.
 
 Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **from disk even when the method is already in your context**: a hook's format or a compaction may have moved it since. **Retain the original contents until the final verdict is restored.**
 
@@ -60,7 +60,7 @@ Pick a default everywhere and say what you picked. Ask the user, in one message 
 
 ### 5. Validate
 
-Call `mthds_validate` on the whole bundle, as in step 1. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
+Call `{{ tools.validate }}` on the whole bundle, as in step 1. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
 
 ### 6. Report
 
