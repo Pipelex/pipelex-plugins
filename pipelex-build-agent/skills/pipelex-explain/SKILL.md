@@ -19,7 +19,7 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 
 ## Guards
 
-- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; and it leaves no file. The explanation stays in the conversation; a user who wants it written down is told that `/pipelex-design` and `/pipelex-edit` own the bundle, and the rest is theirs to paste.
+- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; it leaves no file. The explanation stays in the conversation; a user who wants it written down is told that `/pipelex-design` and `/pipelex-edit` own the bundle, and the rest is theirs to paste.
 
 ## Steps
 

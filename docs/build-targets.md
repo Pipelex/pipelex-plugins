@@ -40,7 +40,7 @@ scripts/gen_skill_docs.py       renders .j2 templates with merged variables
 
 ## Template vs output directories
 
-**`templates/`** holds all `.j2` source files. Never edit files in `pipelex/`, `pipelex-codex/`, or `pipelex-vibe/` directly — they are generated output.
+**`templates/`** holds all `.j2` source files. Never edit files in `pipelex/`, `pipelex-codex/`, `pipelex-vibe/`, `pipelex-build/` or `pipelex-build-agent/` directly — they are generated output.
 
 **`skills/`** at the repo root (if present) holds only static per-skill assets — `references/`, read on a branch, and `scripts/`, run by path — that are copied into every target, a script's executable bit included. Most skills use it — and a reference need not be Markdown: `pipelex-integrate` ships `codegen-check.mjs` and `codegen_check.py`, the scripts the skill copies verbatim into TypeScript and Python projects, so a reference edit is followed by `make build` and, for a script, by running it — `tests/unit/test_pipelex_integrate_skill.py` executes both, and pyright type-checks the Python one against the real `pipelex-sdk`. **`pipelex/`**, **`pipelex-codex/`**, and **`pipelex-vibe/`** are generated output directories (build artifacts checked into git).
 
@@ -63,6 +63,10 @@ skill_dir = "${CLAUDE_SKILL_DIR}"   # "<skill-dir>" on Codex and Mistral Vibe
 shared_dir = "../shared"            # "shared" in an outside target's in-each-skill layout
 skill_prefix = "/"                  # "/pipelex:" on Mistral Vibe
 files = "disk"                      # "workspace" for a host without a disk
+
+[vars.workspace]                    # read only where files = "workspace"
+selector = "method_dir"             # "method_id" where every tool names the method by its catalog id
+run_form = "the Preview form"       # what the host calls the form a user runs the method from
 
 [vars.tools]                        # the tool vocabulary: each role's tool name
 validate = "mthds_validate"
@@ -107,9 +111,10 @@ The target platform is selected with `[vars].platform`:
 - `claude` (default): renders Claude plugin metadata, the `PostToolUse` hook (`hooks.json` + `check-mthds.mjs`) and the workshop launcher (`launch-pipelex-mcp.mjs`), both Node scripts Claude Code starts as `node <script>` with no shell, so they run alike on macOS, Linux and Windows.
 - `codex`: renders Codex plugin metadata and the bundled hook config (`codex-hooks.json`).
 - `mistral-vibe`: renders skills, the Agent Plugins 1.0 manifest `plugin.json` at the output's root with the `ai.mistral.vibe` extension, the plugin's own hooks file `ai.mistral.vibe/hooks.toml` holding the `post_tool` hook, with the `hooks/check-mthds-vibe.sh` wrapper it runs, and the workshop launcher as the `mcp/vibe-mcp.toml` entry the user appends to their configuration, with no Claude or Codex manifest and no `mcp.json`.
+- `chat`: the chat target, `targets/pipelex-build.toml`, which renders two packages from one target for chat hosts that reach the Pipelex console and run no command ("The chat target" below). The build refuses no in-repo target on it, and `make check` holds it to checks of its own.
 - `agent-skills`: skills and shared files alone, for an outside target ("Outside targets" below). The build refuses an in-repo target on it, and so does `make check`. Its wording is the Codex and Vibe branches', except where a template describes what a plugin carries and this platform lacks: the workshop's connection and its key (`shared/credentials.md.j2`) and the validation hook (`shared/writing-mthds.md.j2`, `pipelex-edit`'s validation guard and `pipelex-organize`'s confirmation on disk) each have an `agent-skills` branch of their own. A template that comes to describe a manifest, a hook or an MCP declaration needs one too.
 
-What a platform emits is asked of the `Platform` enum in `scripts/gen_skill_docs.py` (`manifest_base_dirname`, `manifest_path`, `has_plugin_manifest`, `is_outside_only`), each an exhaustive `match`, and every per-platform table has an entry for every platform, so a new platform is a type error or a failed lookup where it matters rather than a silent fallback to Claude's files.
+What a platform emits is asked of the `Platform` enum in `scripts/gen_skill_docs.py` (`manifest_base_dirname`, `manifest_path`, `has_plugin_manifest`, `is_outside_only`, `renders_agent_package`, `ships_linked_only`), each an exhaustive `match`, and every per-platform table has an entry for every platform, so a new platform is a type error or a failed lookup where it matters rather than a silent fallback to Claude's files.
 
 ### Variable resolution
 
@@ -153,6 +158,27 @@ Every rendered `SKILL.md` opens with YAML frontmatter that `make check` parses *
 ### The Vibe plugin
 
 The Mistral Vibe target is a native Vibe plugin: `pipelex-vibe/plugin.json` is an Agent Plugins 1.0 manifest at the plugin's root, identity from `targets/mistral-vibe.toml` and the rest from `.vibe-plugin/plugin-base.json`. A user links the clone's `pipelex-vibe/` into `$VIBE_HOME/plugins/pipelex` and adds one entry the plugin cannot carry to their Vibe configuration, which the install page has `vibe mcp add` write and which ships as `mcp/vibe-mcp.toml` for a hand edit: Vibe starts a plugin-declared server in the plugin's directory, where the workshop would refuse every file of the project, so the plugin declares none, and the entry carries no key, since the workshop reads the one its login saved. The hook ships in the plugin. `.vibe-plugin/plugin-base.json` declares the `ai.mistral.vibe` extension at `schemaVersion` 1, without which Vibe never reads a plugin's hooks file, and the template `templates/ai.mistral.vibe/hooks.toml.j2` renders `ai.mistral.vibe/hooks.toml`, which Vibe 3.0.4 and later run from the session's copy of the plugin. Its command is `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`: the shell expands the root Vibe sets, `bash` is named because that copy is rebuilt without mode bits, and the argument lets the wrapper ignore an entry an earlier release had users append to their hooks file. `make check` refuses a build that still ships that entry, `hooks/vibe-hooks.toml` ([install.md](install.md#mistral-vibe), [hooks.md](hooks.md) "The Vibe hook — loading and payload", and [decisions.md](decisions.md) "The Vibe hook ships in the plugin, and the Vibe build requires Vibe 3.0.4"). Vibe names the plugin's skills `pipelex:<skill>`, so the target sets `skill_prefix = "/pipelex:"`, the prefix a skill names another by, which `make check` holds to the manifest name.
+
+## The chat target
+
+`targets/pipelex-build.toml` renders the **`pipelex-build` plugin** for chat hosts: claude.ai, Claude Cowork and the Claude desktop app's chat, ChatGPT, and Claude Code or Mistral Vibe used the same way. Such a host runs no command and has no disk the method lives on; it reaches Pipelex through the console's `build` profile, `https://mcp.pipelex.com/mcp?profile=build`, whose tools hold a method's draft. So the target sets `platform = "chat"`, `files = "workspace"` and `[vars.workspace] selector = "method_id"`, and maps the roles of `[vars.tools]` onto the console's names: the file roles onto `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, `validate` onto `pipelex_draft_validate`, and the rest onto `pipelex_*` names.
+
+**One target, two packages.** `[plugin].source` is the Claude plugin and `[plugin].agent_source` the Agent Plugins 1.0 package, each a directory the build owns; the skills are rendered once and written into both:
+
+- `pipelex-build/`: `.claude-plugin/plugin.json`, `.mcp.json` declaring the console over `http`, `README.md` and `skills/`. claude.ai takes it as a zip upload, and Claude Code from the test marketplace below.
+- `pipelex-build-agent/`: a root `plugin.json` built from `.agent-plugin/plugin-base.json`, `mcp.json` declaring the console over `streamable-http` with the OAuth ChatGPT signs in through under the `com.openai` extension's `auth`, `README.md` and `skills/`. A ChatGPT workspace admin publishes it as a ZIP.
+
+The console's address is `[vars.console]`: `url`, and the `authorization_server` the OAuth endpoints are read from. The committed packages name production; `[variants.dev.vars.console]` names the dev console, and a variant is rendered only into `dist/` by `make chat-zips VARIANT=dev`, never committed. A variant's table holds `vars` alone, laid over the target's by the same merge.
+
+**The skills** are `[skills] include`: the entry skill `pipelex-build`, which opens or creates a method, routes to the others, tries the method in the run form and publishes on request, and the workspace forms of `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize`, `pipelex-explain` and `pipelex-inputs`. Skills that run a command or need a disk, `pipelex-run`, `pipelex-catalog`, `pipelex-integrate`, `pipelex-scaffold`, `pipelex-lab` and `pipelex-synthetic-inputs`, are left out. `pipelex-build` is in `INCLUDE_ONLY_SKILLS`: a target with no `include` list, which renders every skill, never renders it, and neither does an outside target that does not name it.
+
+**Only linked files ship.** The platform's `ships_linked_only` reads each skill's static Markdown references into the render instead of copying them, then keeps every `SKILL.md`, every file outside `skills/`, and the files their links reach, transitively. A reference no shipped skill links, such as `credentials.md` or `pipelex-inputs`' static references, which name the workshop's tools, is not shipped. A static asset that is not Markdown, such as a script, stops the build: drop its skill from the include list.
+
+**The language reference is split** (`[split]`). `reference` names the rendered file, `skills/shared/writing-mthds.md`, and each `[[split.parts]]` gives a part's `file`, its `topic` and the heading line it `starts` at, in the reference's order. The reference's name keeps an index, its introduction followed by one line per part linking each of its sections, and each part opens with the reference's title, its topic and a link back to the index. Every link of a shipped file into one of the reference's headings is rewritten to the part holding it, with the anchor that heading has there. The split refuses a `starts` that is not exactly one heading line of the rendered reference, parts out of order, and a part over `SPLIT_PART_MAX_CHARS` in `scripts/reference_split.py`, well under the hosts' limits on a file. Other targets keep one file.
+
+**Packaging.** `make chat-zips` writes `dist/pipelex-build-<version>-claude.zip`, the claude.ai upload with `.claude-plugin/plugin.json` at its root, and `dist/pipelex-build-<version>-chatgpt.zip`, the ChatGPT ZIP with `plugin.json` at its root, from the committed packages; it refuses packages the build would change. `make chat-zips VARIANT=dev` renders the dev variant into `dist/` and zips that, with `-dev` in the names. The zips are deterministic: entries sorted, one timestamp, one mode. `dist/` is ignored.
+
+**The test marketplace.** `packaging/claude-test-marketplace.json` lists `pipelex-build` by a `git-subdir` source naming `pipelex-build/` on `dev`, for Claude Code to add by the file's raw URL. The public `.claude-plugin/marketplace.json` never lists a chat plugin until its evals pass, and `make check` refuses one there. claude.ai adds a marketplace only by repository, so a test account there takes the zip.
 
 ## The size of a skill
 
@@ -199,6 +225,7 @@ A file git ignores is left out of the comparison, as it is left out of the pruni
 - **Leaked templates** anywhere in a target's directory, and under the root's `skills/`, `hooks/` and `mcp/`.
 - **An in-repo target on an outside-only platform**, `agent-skills`, which the build refuses as well ("Outside targets" below).
 - **The tool vocabulary.** No template spells a tool's name, and every role of `[vars.tools]` is read by some template (`check_tool_vocabulary`, "The tool vocabulary" below).
+- **The chat packages** ("The chat target" above), in place of the credential wiring, which has no key to wire there: `check_chat_packages` holds each package to its host's format, the Claude manifest naming no server and `.mcp.json` declaring the console's build address over `http`, the Agent Plugins manifest carrying the format's `$schema` and only its keys and `mcp.json` the same address over `streamable-http` with its OAuth, neither carrying another harness's manifest, a hook, a `bin/` or a local server, both carrying the same skills, and every `<plugin>:<skill>` name within ChatGPT's 64 characters. `check_chat_no_command` is stricter than the shell check: it refuses any fence in a shell's language and any code span or unnamed-fence line that invokes a shell, an interpreter or a terminal tool, in every Markdown file of both packages. `check_chat_tool_names` refuses any workshop tool name there, and `check_chat_test_marketplace` holds the test marketplace to the chat targets. The rendered `SKILL.md` ceiling, the strict frontmatter and the link check apply as to every target.
 
 One unit test reads the generated skills for a vocabulary rather than a shape: `tests/unit/test_skill_error_fields.py` fails when any file a target ships under `skills/`, a reference or a script included, names an error field nobody sends any more. Two vocabularies are retired. The first is the runtime's error report, which the MTHDS problem document replaced (`error_type`, `error_domain`, `error_category`, `user_action`, `caller_facing_message`). The second is the workshop's own error contract before it moved to the problem document: a no-verdict error's `class` (`input_domain`, `config`, `runtime`), its `retryable` flag, its `hint` and its `kind` tag (`kind: "auth"`, `kind: "role"`), a failed run's `failure_message` and `failure` report, and the platform's old codes `method_not_published` and `method_version_not_found`. The workshop now answers a call that produced no verdict with `status: "error"` and one `problem`, the caller's view of the problem document, whose `code`, `domain`, `retry`, `next_step`, `params`, structured `location`, `errors` items and `request_id` are what the skills branch on and relay; a verdict's faults ride `errors[]`, one problem item each, and its warnings are problem items too; and a failed run carries its own problem as `run_error`, or `error` on `mthds_run_status`. `validation_errors` is the one name of the old contract the workshop keeps, on `mthds_save_method` and `mthds_publish_method`, whose verdict's faults it still carries under that name as problem items, so the test lets `pipelex-catalog`, the skill that reads those two tools' verdicts, name it and refuses it everywhere else.
 
@@ -304,6 +331,10 @@ make check-shared            # shared repo checks + freshness + lint/type checks
 make check-claude            # Claude marketplace checks
 make check-codex             # Codex packaging checks
 make check                   # aggregate target
+
+# The chat target's zips, into dist/
+make chat-zips               # from the committed packages, naming the production console
+make chat-zips VARIANT=dev   # the dev variant, rendered into dist/ first
 ```
 
 The underlying script accepts:
@@ -318,7 +349,7 @@ python -m scripts.gen_skill_docs --target prod --check # freshness check
 
 1. Create `targets/<name>.toml` with a `[plugin]` section (name, version, description, source). The `source` is a directory of its own inside the repository, which the build owns and prunes, so it may overlap neither the repository's own directories nor another target's output.
 2. Set `[vars].platform` when the target is not Claude.
-3. Add Claude targets to `.claude-plugin/marketplace.json`; add Codex targets to `packaging/codex-marketplace.json`; do not add Mistral Vibe targets to either marketplace.
+3. Add Claude targets to `.claude-plugin/marketplace.json`; add Codex targets to `packaging/codex-marketplace.json`; do not add Mistral Vibe targets to either marketplace. A chat target goes in `packaging/claude-test-marketplace.json` alone until its evals pass.
 4. Run `make build` — the output directory is created with rendered files and copied static assets.
 5. Run `make check` — validates shared, Claude, and Codex consistency.
 
@@ -395,7 +426,12 @@ The workspace forms are the ones the build assistant kept as forks of its own un
 - `pipelex-inputs` reads the template of the method open in the workspace and no other: a registered method that is not the open one is read through the `get_method` role and brought into the workspace on the user's go-ahead, a published address is said to be unreadable there, and the workspace is never templated in either's place. It makes no `Audio` input up, and its run offer names no `pipelex-run` beside it.
 - `pipelex-explain`'s not-on-disk reference reads a bare id as the draft with no version fields in the tools' results, says a published address cannot be read, and has no fallback for a workshop without `get_method`. The skill's own pointer to that reference agrees with it: it names the content explained from the selector passed rather than from a `version` field.
 
-The other skills a host without a disk carries, `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain`, render the same in both forms today: the build assistant maps their disk wording onto its workspace in a note its own overlays append, which interleaves that mapping with what its sandbox alone has. A form of theirs joins the templates with the first target that needs it without that note.
+`pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain` have workspace forms too, written for the chat target ("The chat target" above) and rendered for the build assistant alike: they name the files through the file roles of `[vars.tools]` (`shared/workspace-files.md.j2`), validate the method's whole tree without a disk fallback and never ask the user to relaunch anything (`shared/validate-call.md.j2`), end with nothing to save since every write lands in the draft (`shared/saved-copy-notice.md.j2`), show no graph page, run no command, and leave out what only a disk has, such as the generated types that may be stale.
+
+`[vars.workspace]` words what differs between workspace hosts, read only where `files = "workspace"`:
+
+- `selector`: how a tool names the method. `method_dir`, the default, passes `"."` for the workspace's whole tree, the build assistant's case; `method_id` passes the method's catalog id to every tool, the chat target's case, where a skill also says never to publish on its own and routes a new method to `pipelex-build`. The renderer refuses any other value.
+- `run_form`: what the host calls the form a user runs the method from, "the Preview form" by default and "the run form" on the chat target, so no chat skill names the Studio's Preview.
 
 ### Rendered references
 

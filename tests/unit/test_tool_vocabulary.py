@@ -17,7 +17,7 @@ from scripts.check import TOOL_NAME_PATTERN, check_tool_vocabulary, load_tool_vo
 from scripts.gen_skill_docs import load_target_config, merge_template_vars, render_templates
 
 REPO_ROOT = Path(__file__).parents[2]
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("prod", "codex", "mistral-vibe", "pipelex-build")
 
 
 def _layout(tmp_path: Path, tools: dict[str, str], templates: dict[str, str]) -> Path:
@@ -101,22 +101,32 @@ class TestToolVocabulary:
         with pytest.raises(SystemExit, match=r"\[vars\.tools\] inputs_templates: no such role"):
             merge_template_vars(config.template_vars, {"tools": {"inputs_templates": "host_template"}})
 
-    @pytest.mark.parametrize("target_name", TARGETS)
-    def test_every_rendered_file_takes_the_targets_names(self, target_name: str) -> None:
-        """A target that renames every tool ships no rendered file naming a default one."""
+    @staticmethod
+    def _renamed_skills(target_name: str) -> str:
+        """Every skill file `target_name` renders when each role is renamed `host_<role>`, after checking none names a default."""
         config = load_target_config(REPO_ROOT / "targets", target_name)
         defaults = load_tool_vocabulary(REPO_ROOT)
         renamed = {role: f"host_{role}" for role in defaults}
         template_vars = merge_template_vars(config.template_vars, {"tools": renamed})
-        rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, target_name=config.name)
+        rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=config.include_skills, target_name=config.name)
         skills = {path: text for path, text in rendered.items() if path.relative_to(REPO_ROOT).parts[0] == "skills"}
         default_names = set(defaults.values())
         for path, text in skills.items():
             left = sorted({match.group(0) for match in TOOL_NAME_PATTERN.finditer(text)} & default_names)
             assert left == [], f"{target_name}: {path.relative_to(REPO_ROOT)} still names {left}"
-        everything = "\n".join(skills.values())
-        for role, name in renamed.items():
-            assert re.search(rf"\b{name}\b", everything), f"{target_name}: role `{role}` reaches no rendered file"
+        return "\n".join(skills.values())
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_every_rendered_file_takes_the_targets_names(self, target_name: str) -> None:
+        """A target that renames every tool ships no rendered file naming a default one."""
+        self._renamed_skills(target_name)
+
+    def test_every_role_reaches_a_target(self) -> None:
+        """Each role reaches some target's rendering. The file roles are the workspace forms' alone, so a disk
+        target never renders them, and the workshop's catalog roles are the disk forms' alone."""
+        everything = "\n".join(self._renamed_skills(target_name) for target_name in TARGETS)
+        for role in load_tool_vocabulary(REPO_ROOT):
+            assert re.search(rf"\bhost_{role}\b", everything), f"role `{role}` reaches no target's rendered file"
 
     def test_a_partial_override_keeps_the_other_names(self) -> None:
         """A table merges key by key, so a target renaming one tool keeps the defaults' other names."""

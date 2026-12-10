@@ -28,6 +28,7 @@ Usage:
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import os
 import shutil
@@ -371,6 +372,10 @@ class TargetConfig:
     agent_source: str | None = None
     # The reference the target splits by topic (`[split]`), or None to ship it whole.
     split: ReferenceSplit | None = None
+    # Named renderings the build never writes, each laying its own `vars` over the target's
+    # (`[variants.<name>.vars]`): the chat target's dev console, rendered into dist/ by
+    # scripts/chat_package.py and never committed.
+    variants: dict[str, dict[str, object]] = field(default_factory=lambda: cast("dict[str, dict[str, object]]", {}))
 
     @property
     def is_root(self) -> bool:
@@ -508,7 +513,7 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     if platform.is_outside_only:
         msg = (
             f"{target_path.name}: platform {platform.value!r} is for outside targets only, rendered by scripts/outside_render.py "
-            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex or mistral-vibe'
+            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex, mistral-vibe or chat'
         )
         raise SystemExit(msg)
 
@@ -528,6 +533,16 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
         msg = f"{target_path.name}: [plugin].agent_source must be a directory of its own, apart from [plugin].source"
         raise SystemExit(msg)
 
+    variants: dict[str, dict[str, object]] = {}
+    raw_variants = cast("dict[str, object]", raw.get("variants", {}))
+    for variant_name, variant in raw_variants.items():
+        variant_table = cast("dict[str, object]", variant) if isinstance(variant, dict) else {}
+        variant_vars = variant_table.get("vars")
+        if set(variant_table) != {"vars"} or not isinstance(variant_vars, dict):
+            msg = f"{target_path.name}: [variants.{variant_name}] holds a `vars` table and nothing else"
+            raise SystemExit(msg)
+        variants[variant_name] = dict(cast("dict[str, object]", variant_vars))
+
     split: ReferenceSplit | None = None
     if "split" in raw:
         try:
@@ -545,7 +560,22 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
         include_skills=include_skills,
         agent_source=agent_source,
         split=split,
+        variants=variants,
     )
+
+
+def with_variant(config: TargetConfig, variant_name: str, *, source: str, agent_source: str | None) -> TargetConfig:
+    """The target rendered as its variant `variant_name`, into the output directories given.
+
+    The variant's `vars` are laid over the target's by the same merge the target's own go through, so a
+    variant that sets `[variants.dev.vars.console] url` keeps every other variable the target renders with.
+    """
+    if variant_name not in config.variants:
+        known = ", ".join(sorted(config.variants)) or "none"
+        msg = f"{config.name}: no variant {variant_name!r} (variants: {known})"
+        raise SystemExit(msg)
+    template_vars = merge_template_vars(config.template_vars, config.variants[variant_name])
+    return dataclasses.replace(config, source=source, agent_source=agent_source, template_vars=template_vars)
 
 
 def list_targets(targets_dir: Path) -> list[str]:

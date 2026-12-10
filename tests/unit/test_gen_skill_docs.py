@@ -18,6 +18,7 @@ from scripts.gen_skill_docs import (
     CODEX_DISCOVERY_MARKETPLACE_DST,
     CODEX_DISCOVERY_MARKETPLACE_SRC,
     HOOK_TEMPLATES_BY_PLATFORM,
+    INCLUDE_ONLY_SKILLS,
     MCP_TEMPLATES_BY_PLATFORM,
     SHARED_TEMPLATES,
     STATIC_HOOK_ASSETS_BY_PLATFORM,
@@ -2653,7 +2654,9 @@ class TestSyntheticInputsSkill:
         # A whole asset directory in the copy whose source no longer exists. The skill is picked
         # rather than named: the size diet gives references to more skills as it goes, and this
         # test named `pipelex-explain` until phase 6 gave it one.
-        shipped = config.include_skills or sorted(path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2"))
+        shipped = config.include_skills or sorted(
+            path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2") if path.parent.name not in INCLUDE_ONLY_SKILLS
+        )
         bare_skill, bare_dir = next(
             (skill, asset_dir)
             for asset_dir in ("references", "scripts")
@@ -3095,11 +3098,13 @@ class TestHookRendering:
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CODEX] == ["hooks/codex-hooks.json.j2", "hooks/check-mthds-codex.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.MISTRAL_VIBE] == ["ai.mistral.vibe/hooks.toml.j2", "hooks/check-mthds-vibe.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.AGENT_SKILLS] == []
+        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CHAT] == []
         assert MCP_TEMPLATES_BY_PLATFORM == {
             Platform.CLAUDE: [],
             Platform.CODEX: [],
             Platform.MISTRAL_VIBE: ["mcp/vibe-mcp.toml.j2"],
             Platform.AGENT_SKILLS: [],
+            Platform.CHAT: [],
         }
 
     def test_agent_skills_renders_skills_and_shared_files_alone(self, tmp_path: Path) -> None:

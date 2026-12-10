@@ -1,0 +1,312 @@
+"""The chat target: `pipelex-build` rendered twice, a Claude plugin and an Agent Plugins 1.0 package, for chat hosts
+that reach the Pipelex console and run no command (docs/build-targets.md, "The chat target")."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from scripts.chat_package import CHAT_TARGET, package, zip_directory
+from scripts.check import (
+    TEMPLATE_TOOL_LOOKALIKES,
+    TOOL_NAME_PATTERN,
+    check_chat_no_command,
+    check_chat_packages,
+    check_chat_test_marketplace,
+    check_chat_tool_names,
+    check_marketplace_plugins,
+)
+from scripts.gen_skill_docs import (
+    INCLUDE_ONLY_SKILLS,
+    Platform,
+    TemplateVarValue,
+    build_target,
+    load_target_config,
+    render_templates,
+    with_variant,
+)
+from scripts.reference_split import ReferenceSplit, SplitError, SplitPart, parse_split, rewrite_reference_links, split_reference
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SKILL_MD_MAX_CHARS = 13_000
+# What a chat host cannot do for the user: run a command, read a disk, or hold the workshop's catalog.
+LEFT_OUT = ("pipelex-run", "pipelex-catalog", "pipelex-integrate", "pipelex-scaffold", "pipelex-lab", "pipelex-synthetic-inputs")
+
+
+# A small reference to split: a repeated heading, and a heading-like line inside a fence.
+SPLIT_TEXT = "# Ref\n\nIntro.\n\n## A\n\nSee [b](#b).\n\n## B\n\nBody.\n\n```\n## not a heading\n```\n\n## A\n\nAgain.\n"
+SPLIT = ReferenceSplit(
+    reference="skills/shared/ref.md",
+    parts=(SplitPart(file="ref-a.md", topic="the first", starts="## A"), SplitPart(file="ref-b.md", topic="the rest", starts="## B")),
+)
+
+
+def _rendered() -> dict[str, str]:
+    """The chat target's build, by path relative to the repository."""
+    config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+    result = build_target(REPO_ROOT, config, dry_run=True)
+    return {path.relative_to(REPO_ROOT).as_posix(): content for path, content in result.files.items()}
+
+
+def _chat_copy(tmp_path: Path) -> Path:
+    """A copy of what the chat checks read: the targets, the packaging files and both packages."""
+    for name in ("targets", "packaging", "pipelex-build", "pipelex-build-agent", ".claude-plugin"):
+        shutil.copytree(REPO_ROOT / name, tmp_path / name)
+    for target in (tmp_path / "targets").glob("*.toml"):
+        if target.stem not in ("defaults", CHAT_TARGET):
+            target.unlink()
+    return tmp_path
+
+
+class TestChatTarget:
+    def test_the_platform_renders_an_agent_package_and_ships_linked_files_only(self) -> None:
+        assert Platform.CHAT.renders_agent_package
+        assert Platform.CHAT.ships_linked_only
+        assert not Platform.CLAUDE.renders_agent_package
+        assert not Platform.CLAUDE.ships_linked_only
+
+    def test_both_packages_carry_the_same_skills_and_their_own_manifests(self) -> None:
+        files = _rendered()
+        claude = {rel.removeprefix("pipelex-build/"): text for rel, text in files.items() if rel.startswith("pipelex-build/")}
+        agent = {rel.removeprefix("pipelex-build-agent/"): text for rel, text in files.items() if rel.startswith("pipelex-build-agent/")}
+        assert {rel: text for rel, text in claude.items() if rel.startswith("skills/")} == {
+            rel: text for rel, text in agent.items() if rel.startswith("skills/")
+        }
+        assert {rel for rel in claude if not rel.startswith("skills/")} == {".claude-plugin/plugin.json", ".mcp.json", "README.md"}
+        assert {rel for rel in agent if not rel.startswith("skills/")} == {"plugin.json", "mcp.json", "README.md"}
+
+    def test_the_skills_are_the_entry_skill_and_the_workspace_forms(self) -> None:
+        skills = {rel.split("/")[2] for rel in _rendered() if rel.startswith("pipelex-build/skills/") and rel.endswith("/SKILL.md")}
+        assert skills == {
+            "pipelex-build",
+            "pipelex-design",
+            "pipelex-edit",
+            "pipelex-meaning",
+            "pipelex-organize",
+            "pipelex-explain",
+            "pipelex-inputs",
+        }
+        assert not skills & set(LEFT_OUT)
+
+    def test_every_skill_fits_the_ceiling_and_names_no_workshop_tool(self) -> None:
+        for rel, text in _rendered().items():
+            if rel.endswith("/SKILL.md"):
+                assert len(text) <= SKILL_MD_MAX_CHARS, f"{rel}: {len(text)} characters"
+            named = {match.group(0) for match in TOOL_NAME_PATTERN.finditer(text)} - {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
+            assert not named, f"{rel} names a workshop tool: {sorted(named)}"
+
+    def test_the_entry_skill_opens_with_the_model_recommendation(self) -> None:
+        text = _rendered()["pipelex-build/skills/pipelex-build/SKILL.md"]
+        body = text.split("---", 2)[2]
+        opening = "\n".join(body.strip().splitlines()[:6])
+        assert "Sonnet 5.5 or Opus 5.5" in opening
+        assert "GPT-6.2 Sol" in opening
+
+    def test_the_entry_skill_never_publishes_on_its_own(self) -> None:
+        text = _rendered()["pipelex-build/skills/pipelex-build/SKILL.md"]
+        assert "pipelex_publish_method" in text
+        assert "pipelex_create_method" in text
+        assert "pipelex_show_method" in text
+
+    @pytest.mark.parametrize(
+        "guard",
+        [
+            "**Never publish on your own**",
+            "**Never start a run where the run form is shown**",
+            "**Never mix these tools with the coding plugin's workshop**",
+            "**Give the Studio link once, the first time a method opens in this conversation**",
+            "**Point the user to the form**; never list or ask for the inputs yourself.",
+        ],
+    )
+    def test_each_entry_skill_guard_is_said_once_and_only_there(self, guard: str) -> None:
+        """The entry skill's guards, held as the guard registry holds the other skills' (tests/unit/test_skill_guards.py)."""
+        files = _rendered()
+        assert files["pipelex-build/skills/pipelex-build/SKILL.md"].count(guard) == 1
+        shared = [rel for rel in files if rel.startswith("pipelex-build/skills/shared/") and guard in files[rel]]
+        assert shared == []
+
+    def test_the_reference_is_split_into_parts_under_the_limit(self) -> None:
+        files = _rendered()
+        parts = [rel for rel in files if re.fullmatch(r"pipelex-build/skills/shared/writing-mthds-[a-z-]+\.md", rel)]
+        assert parts, "the reference was not split"
+        for rel in parts:
+            assert len(files[rel].encode()) < 100_000, rel
+        index = files["pipelex-build/skills/shared/writing-mthds.md"]
+        assert "## The parts" in index
+        for rel in parts:
+            assert f"]({rel.rsplit('/', 1)[1]})" in index
+
+    def test_the_mcp_entries_name_the_build_profile(self) -> None:
+        files = _rendered()
+        claude = json.loads(files["pipelex-build/.mcp.json"])["mcpServers"]["pipelex"]
+        assert claude == {"type": "http", "url": "https://mcp.pipelex.com/mcp?profile=build"}
+        agent = json.loads(files["pipelex-build-agent/mcp.json"])["mcpServers"]["pipelex"]
+        assert agent["type"] == "streamable-http"
+        assert agent["url"] == claude["url"]
+        auth = agent["extensions"]["com.openai"]["auth"]
+        assert auth["type"] == "oauth"
+        assert auth["authorizationUrl"].startswith("https://") and auth["authorizationUrl"].endswith("/oauth2/authorize")
+
+    def test_the_dev_variant_names_the_dev_console(self) -> None:
+        config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+        dev = with_variant(config, "dev", source="dist/x/pipelex-build/", agent_source="dist/x/pipelex-build-agent/")
+        files = {path.relative_to(REPO_ROOT).as_posix(): text for path, text in build_target(REPO_ROOT, dev, dry_run=True).files.items()}
+        assert json.loads(files["dist/x/pipelex-build/.mcp.json"])["mcpServers"]["pipelex"]["url"] == "https://mcp-dev.pipelex.com/mcp?profile=build"
+        assert "-dev.authkit.app/" in files["dist/x/pipelex-build-agent/mcp.json"]
+
+    def test_an_unknown_variant_is_refused(self) -> None:
+        config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+        with pytest.raises(SystemExit, match="no variant 'staging'"):
+            with_variant(config, "staging", source="dist/a/", agent_source="dist/b/")
+
+    def test_a_variant_holds_vars_alone(self, tmp_path: Path) -> None:
+        targets = tmp_path / "targets"
+        shutil.copytree(REPO_ROOT / "targets", targets)
+        chat = targets / f"{CHAT_TARGET}.toml"
+        chat.write_text(chat.read_text(encoding="utf-8") + '\n[variants.qa]\nsource = "elsewhere/"\n', encoding="utf-8")
+        with pytest.raises(SystemExit, match=r"\[variants\.qa\] holds a `vars` table and nothing else"):
+            load_target_config(targets, CHAT_TARGET)
+
+    def test_an_unknown_workspace_selector_is_refused(self) -> None:
+        config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+        template_vars: dict[str, TemplateVarValue] = {**config.template_vars, "workspace": {"selector": "method_path", "run_form": "the run form"}}
+        with pytest.raises(SystemExit, match="workspace.selector = 'method_path'"):
+            render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=config.include_skills, target_name=config.name)
+
+    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    def test_the_entry_skill_reaches_no_other_target(self, target_name: str) -> None:
+        assert "pipelex-build" in INCLUDE_ONLY_SKILLS
+        config = load_target_config(REPO_ROOT / "targets", target_name)
+        files = build_target(REPO_ROOT, config, dry_run=True).files
+        assert not any("skills/pipelex-build/" in path.as_posix() for path in files)
+        assert not any(re.search(r"writing-mthds-[a-z-]+\.md$", path.name) for path in files), "only the chat target splits the reference"
+
+    def test_a_duplicate_start_is_refused(self) -> None:
+        with pytest.raises(SplitError, match="2 lines"):
+            split_reference(SPLIT_TEXT, SPLIT)
+
+    def test_the_index_links_each_part_and_a_repeated_heading_gets_its_part_s_anchor(self) -> None:
+        text = SPLIT_TEXT.replace("## A\n\nSee", "## Start\n\nSee")
+        split = SPLIT._replace(parts=(SPLIT.parts[0]._replace(starts="## Start"), SPLIT.parts[1]))
+        files, anchors = split_reference(text, split)
+        assert set(files) == {"ref.md", "ref-a.md", "ref-b.md"}
+        assert files["ref-a.md"].startswith("# Ref: the first\n")
+        assert "[B](ref-b.md#b)" in files["ref.md"]
+        assert "## not a heading" in files["ref-b.md"]
+        assert anchors["b"] == ("ref-b.md", "b")
+        assert anchors["a"] == ("ref-b.md", "a")
+
+    def test_links_into_the_reference_follow_their_heading(self) -> None:
+        text = SPLIT_TEXT.replace("## A\n\nSee", "## Start\n\nSee")
+        split = SPLIT._replace(parts=(SPLIT.parts[0]._replace(starts="## Start"), SPLIT.parts[1]))
+        _, anchors = split_reference(text, split)
+        skill = "Read [B](../shared/ref.md#b) and [the index](../shared/ref.md)."
+        rewritten = rewrite_reference_links(skill, "skills/pipelex-x/SKILL.md", split, anchors)
+        assert rewritten == "Read [B](../shared/ref-b.md#b) and [the index](../shared/ref.md)."
+
+    def test_parts_out_of_order_are_refused(self) -> None:
+        text = SPLIT_TEXT.replace("## A\n\nSee", "## Start\n\nSee")
+        split = SPLIT._replace(parts=(SPLIT.parts[1], SPLIT.parts[0]._replace(starts="## Start")))
+        with pytest.raises(SplitError, match="starts before the part listed above it"):
+            split_reference(text, split)
+
+    @pytest.mark.parametrize(
+        ("raw", "message"),
+        [
+            ({"reference": "a.md", "parts": [], "extra": 1}, "has no key extra"),
+            ({"reference": "a.txt", "parts": [{"file": "a-b.md", "topic": "t", "starts": "## B"}]}, "must name a rendered Markdown file"),
+            ({"reference": "a.md", "parts": [{"file": "A B.md", "topic": "t", "starts": "## B"}]}, "lower-case hyphenated"),
+            ({"reference": "a.md", "parts": [{"file": "a-b.md", "topic": "t"}]}, "takes exactly `file`, `topic` and `starts`"),
+        ],
+    )
+    def test_a_malformed_split_is_refused(self, raw: dict[str, object], message: str) -> None:
+        with pytest.raises(SplitError, match=re.escape(message)):
+            parse_split(raw, "t.toml")
+
+    def test_the_committed_packages_pass(self) -> None:
+        assert check_chat_packages(REPO_ROOT) == []
+        assert check_chat_no_command(REPO_ROOT) == []
+        assert check_chat_tool_names(REPO_ROOT) == []
+        assert check_chat_test_marketplace(REPO_ROOT) == []
+
+    def test_a_command_is_refused(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        skill = base / "pipelex-build" / "skills" / "pipelex-build" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + "\nRun `npx -y @pipelex/mcp@latest login`.\n\n```bash\nls\n```\n", encoding="utf-8")
+        errors = check_chat_no_command(base)
+        assert any("invokes a command" in error for error in errors)
+        assert any("a `bash` block" in error for error in errors)
+
+    def test_a_workshop_tool_name_is_refused(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        skill = base / "pipelex-build-agent" / "skills" / "pipelex-edit" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + "\nCall `mthds_validate`.\n", encoding="utf-8")
+        assert any("names `mthds_validate`" in error for error in check_chat_tool_names(base))
+
+    def test_a_local_server_or_a_missing_oauth_is_refused(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        (base / "pipelex-build" / ".mcp.json").write_text(
+            json.dumps({"mcpServers": {"pipelex": {"command": "npx", "args": ["-y", "@pipelex/mcp@latest"]}}}), encoding="utf-8"
+        )
+        agent_mcp = base / "pipelex-build-agent" / "mcp.json"
+        document = json.loads(agent_mcp.read_text(encoding="utf-8"))
+        del document["mcpServers"]["pipelex"]["extensions"]
+        agent_mcp.write_text(json.dumps(document), encoding="utf-8")
+        (base / "pipelex-build" / "hooks").mkdir()
+        errors = "\n".join(check_chat_packages(base))
+        assert ".mcp.json" in errors
+        assert 'extensions["com.openai"].auth' in errors
+        assert "pipelex-build/hooks" in errors
+
+    def test_the_packages_skills_must_match(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        (base / "pipelex-build-agent" / "skills" / "pipelex-inputs" / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
+        assert any("skills differ: skills/pipelex-inputs/SKILL.md" in error for error in check_chat_packages(base))
+
+    def test_the_public_marketplace_never_lists_the_chat_plugin(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        marketplace = base / ".claude-plugin" / "marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        document["plugins"].append({"name": "pipelex-build", "source": "./pipelex-build"})
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert any("lists the chat plugin 'pipelex-build'" in error for error in check_marketplace_plugins(base))
+
+    def test_the_test_marketplace_must_list_the_chat_plugin(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        marketplace = base / "packaging" / "claude-test-marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        document["plugins"] = []
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert check_chat_test_marketplace(base) == ["packaging/claude-test-marketplace.json does not list the chat plugin 'pipelex-build'"]
+
+    def test_a_zip_is_deterministic_and_rooted_at_its_package(self, tmp_path: Path) -> None:
+        first, second = tmp_path / "a.zip", tmp_path / "b.zip"
+        zip_directory(REPO_ROOT / "pipelex-build", first)
+        zip_directory(REPO_ROOT / "pipelex-build", second)
+        assert first.read_bytes() == second.read_bytes()
+        with zipfile.ZipFile(first) as archive:
+            names = archive.namelist()
+        assert ".claude-plugin/plugin.json" in names
+        assert names == sorted(names)
+        assert not any(name.startswith("bin/") for name in names)
+
+    def test_packaging_writes_both_zips_from_the_committed_packages(self, tmp_path: Path) -> None:
+        for name in ("targets", "templates", "skills", "pipelex-build", "pipelex-build-agent", ".claude-plugin", ".agent-plugin"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        zips = package(tmp_path)
+        with zipfile.ZipFile(zips.agent) as archive:
+            assert {"plugin.json", "mcp.json"} <= set(archive.namelist())
+        with zipfile.ZipFile(zips.claude) as archive:
+            assert {".claude-plugin/plugin.json", ".mcp.json"} <= set(archive.namelist())
+
+    def test_a_stale_package_is_refused(self, tmp_path: Path) -> None:
+        for name in ("targets", "templates", "skills", "pipelex-build", "pipelex-build-agent", ".claude-plugin", ".agent-plugin"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        (tmp_path / "pipelex-build" / "README.md").write_text("edited by hand\n", encoding="utf-8")
+        with pytest.raises(SystemExit, match=r"run `make build` first"):
+            package(tmp_path)
