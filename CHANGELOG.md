@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **The `.mthds` hook accepts the MTHDS 11.2.0 meaning keys**: the `check.mjs` bundle every target runs on a `.mthds` edit now embeds `@pipelex/tools-wasm` 0.8.0, whose MTHDS schema follows pipelex 0.134.0, so the hook no longer blocks a pipe's `action` and `hints`, nor the `file_formats` of a concept, a structure field or an input slot, which it refused with "Additional properties are not allowed", and still blocks a misspelled key. It now blocks a `PipeExtract` whose `page_views_dpi` is `0` or below, which pipelex already refused, and it holds none of 11.2.0's cross-field `file_formats` rules, such as a list wider than its concept's, nor where a field may carry one, which is a `concept` field whose concept is a `Document`, an `Image` or an `Audio`, or refines one, so the validate stage still reports a `file_formats` on a `text` or `list` field. The bundle is re-vendored from `pipelex-sdk` at `a4d86c5`, the commit its header names, now embedding `@pipelex/sdk` 0.83.0; the SDK release it crosses changes only how a run is executed, a call the hook never makes, so its validate request is unchanged but for its `User-Agent`, which now names `pipelex-sdk-js/0.83.0`.
+
 ## [0.25.4] - 2026-12-08
 
 ### Added
