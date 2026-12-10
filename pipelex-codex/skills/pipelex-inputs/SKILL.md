@@ -51,7 +51,7 @@ Call **`mthds_inputs_template`** with one selector and **`explicit: false`**. It
 | No clear signal (e.g. right after `/pipelex-design`) | **Template**, then offer to populate |
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url-or-path-relative-to-this-inputs-file>"`, never `"<path-to-VARNAME>"`; save, show it with its path, and offer synthetic data or the user's files.
-- **Synthetic**: read [synthetic.md](references/synthetic.md) before generating anything. **`pipelex-synthetic-inputs` is the file factory**, and makes every file but an `Audio`. Codex has no cross-skill invocation, so open `../pipelex-synthetic-inputs/SKILL.md` and follow it.
+- **Synthetic**: read [synthetic.md](references/synthetic.md) before generating anything. **`pipelex-synthetic-inputs` is the file factory**; synthetic.md lists what it makes. Codex has no cross-skill invocation, so open `../pipelex-synthetic-inputs/SKILL.md` and follow it.
 - **User data**: read [user-data.md](references/user-data.md) before matching any file to an input.
 - **Mixed**: the user's files first, then synthetic values for what they leave unfilled; read both references.
 - **The team's files**: read [team-files.md](../shared/team-files.md) before asking for a file, or for one named but not on disk.
