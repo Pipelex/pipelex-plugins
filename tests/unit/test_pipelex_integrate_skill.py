@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.check import ARGUMENT_PLACEHOLDER_PATTERN, load_version_floors
+from scripts.check import ARGUMENT_PLACEHOLDER_PATTERN, load_tool_vocabulary, load_version_floors
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 
 
@@ -177,7 +177,9 @@ class TestPipelexIntegrateSkill:
 
     @property
     def integrate(self) -> str:
-        return self.TEMPLATE.read_text(encoding="utf-8")
+        """The template's source, its tools named as the defaults name them (docs/build-targets.md, "The tool vocabulary")."""
+        tools = load_tool_vocabulary(self.REPO_ROOT)
+        return re.sub(r"\{\{ tools\.([a-z_]+) \}\}", lambda match: tools[match.group(1)], self.TEMPLATE.read_text(encoding="utf-8"))
 
     def render(self, target_name: str) -> str:
         """The skill as the named target renders it — what a user of that harness installs."""

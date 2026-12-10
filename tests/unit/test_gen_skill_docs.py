@@ -13,6 +13,7 @@ from typing import ClassVar, cast
 
 import pytest
 
+from scripts.check import load_tool_vocabulary
 from scripts.gen_skill_docs import (
     CODEX_DISCOVERY_MARKETPLACE_DST,
     CODEX_DISCOVERY_MARKETPLACE_SRC,
@@ -88,8 +89,19 @@ STATIC_ASSET_BODIES = {
 }
 
 
+def _default_tool_names(text: str) -> str:
+    """`text` with each `{{ tools.<role> }}` replaced by the name `[vars.tools]` in targets/defaults.toml gives it.
+
+    A template names its tools through the vocabulary (docs/build-targets.md, "The tool vocabulary"), so a
+    test that reads a template's source for a sentence naming a tool reads it as every in-repo target renders it.
+    """
+    tools = load_tool_vocabulary(Path(__file__).parents[2])
+    return re.sub(r"\{\{ tools\.([a-z_]+) \}\}", lambda match: tools[match.group(1)], text)
+
+
 def _skill_source(skill_dir: Path) -> str:
-    """A skill template's source with its own per-skill partials inlined, where the rendering includes them.
+    """A skill template's source with its own per-skill partials inlined, where the rendering includes them,
+    and its tools named as the defaults name them (`_default_tool_names`).
 
     A sentence moved under `templates/skills/<skill>/parts/` for an outside target to replace is still the
     skill's, so a test reading the skill's source reads it there; each partial's comments, which only strip
@@ -99,7 +111,7 @@ def _skill_source(skill_dir: Path) -> str:
     for part in sorted((skill_dir / "parts").glob("*.md.j2")):
         text = re.sub(r"\{#-.*?-#\}\n?", "", part.read_text(encoding="utf-8"), flags=re.DOTALL).rstrip("\n")
         source = source.replace(f'{{% include "skills/{skill_dir.name}/parts/{part.name}" %}}', text)
-    return source
+    return _default_tool_names(source)
 
 
 def _create_hook_templates(templates_dir: Path) -> None:
@@ -2688,7 +2700,7 @@ class TestPipelexExplainSkill:
     # The size diet's phase 6 moved the old step 8 — a catalog id or a published
     # address — to this reference, read before the first call on one; its guards
     # stayed in SKILL.md (`tests/unit/test_skill_guards.py`).
-    NOT_ON_DISK = REPO_ROOT / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
+    NOT_ON_DISK = REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
 
     # Every pipe type the authoring reference documents. The old skill named
     # eight of them and left PipeCompose out entirely.
@@ -3647,7 +3659,7 @@ class TestCatalogIdInEverySkill:
         The cause is the not-on-disk reference's since the size diet, and the
         skill's stop row names it through it."""
         body = self.skill("pipelex-explain")
-        reference = (self.REPO_ROOT / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
         assert "a local workshop that predates the tool" in reference
         assert "npx -y @pipelex/mcp@latest" in reference
         assert "hosted console" not in reference, "the console serves no `mthds_*` tool, so it is no cause of this one's absence"
@@ -3657,7 +3669,7 @@ class TestCatalogIdInEverySkill:
     def test_explain_validates_the_bare_id_where_suffixes_are_refused(self) -> None:
         """A platform that does not resolve versions yet refuses `mt_…@draft`, and its hint says a bare
         id reads the draft there, so the explanation keeps its verdict by validating the bare id."""
-        reference = (self.REPO_ROOT / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
         assert "A platform that does not resolve versions yet refuses the suffix" in reference
         assert "validate the bare id then" in reference
 

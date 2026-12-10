@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The tool vocabulary, `[vars.tools]`**: every skill template names the tools it calls through a table mapping each role to a tool name, `{{ tools.validate }}` for `mthds_validate`, so a target whose server names its tools otherwise renders every skill, Claude's `allowed-tools` included, with its own names by overriding the table key by key. The defaults are the workshop's names, so every in-repo target renders byte for byte as before; `make check` refuses a template that spells a tool's name and a role no template reads, and both renderers refuse a target role the defaults lack.
+- **`files = "disk" | "workspace"`, and the workspace forms**: a target for a host without a disk, whose method's files are reached only through its tools, sets `files = "workspace"` and renders the forms the Studio's build assistant kept as forks of its own: `/pipelex-inputs` templating only the method open in the workspace, a registered method brought in on the user's go-ahead and a published address said to be unreadable, and `/pipelex-explain`'s reference for a catalog id or a published address, reading a bare id as the draft and no address, with the skill's pointer naming the content explained by the selector passed. `disk` is the default and renders as before; any other value fails the build.
+
+### Changed
+
+- **`pipelex-explain`'s `not-on-disk.md` is rendered from a template (Breaking)**: a reference that differs by target now lives at `templates/skills/<skill>/references/<name>.j2` and renders to the path its copy had, in both the build and `pipelex-plugins-render`. An outside target that replaced `skills/pipelex-explain/references/not-on-disk.md` replaces `templates/skills/pipelex-explain/references/not-on-disk.md.j2` instead, or sets `files = "workspace"` where that was its change; the render refuses a static file at a rendered reference's path and names the template to replace, and refuses an outside template rendering a reference where a static file lies.
+
 ## [0.25.6] - 2026-12-10
 
 ### Fixed

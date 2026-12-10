@@ -3,14 +3,14 @@ name: pipelex-run
 description: Run an MTHDS method on the hosted Pipelex API, and follow a run that is already going. Use when the user says "run this method", "run the pipeline", "execute the method", "run mt_abc123", "run the draft", "run github.com/Pipelex/methods/documents", "how is run X going", "what's the status of that run", "get the results of run X", "do a dry run first", or "download the files from yesterday's run". Takes a bundle directory, a catalog id (mt_…) or a published address (github.com/owner/repo, optional /selector and @tag), with run-ready inputs from {{ skill_prefix }}pipelex-inputs. A run spends inference credit, so this skill never starts one nobody asked for.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_run
-  - mcp__plugin_pipelex_pipelex__mthds_run_status
-  - mcp__plugin_pipelex_pipelex__mthds_run_results
-  - mcp__plugin_pipelex_pipelex__mthds_download_artifacts
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_list_methods
-  - mcp__plugin_pipelex_pipelex__mthds_list_files
+  - mcp__plugin_pipelex_pipelex__{{ tools.run }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.run_status }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.run_results }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.download_artifacts }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.list_methods }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.list_files }}
 {%- endif %}
 ---
 
@@ -20,23 +20,23 @@ This skill owns the run lifecycle: Start a run from a target and its inputs, or 
 
 ## Requirements
 
-- **`mthds_run`**, **`mthds_run_status`** and **`mthds_run_results`** are required, and to start a run **`mthds_validate`** and **`mthds_inputs_template`** too: they keep credit from being spent on a method or inputs that cannot work.
+- **`{{ tools.run }}`**, **`{{ tools.run_status }}`** and **`{{ tools.run_results }}`** are required, and to start a run **`{{ tools.validate }}`** and **`{{ tools.inputs_template }}`** too: they keep credit from being spent on a method or inputs that cannot work.
 {% set mcp_absent_lead %}the run tools are{% endset -%}
 {% set mcp_absent_suffix %} Never improvise a run id, a status or an output.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
-- **`mthds_download_artifacts`**, **`mthds_list_methods`**, **`mthds_list_files`**: optional, never stop for one.
+- **`{{ tools.download_artifacts }}`**, **`{{ tools.list_methods }}`**, **`{{ tools.list_files }}`**: optional, never stop for one.
 
 ## Start a run
 
 ### 1. The target and the pipe
 
-The target is a **bundle directory**, submitted as `method_dir`; a registered method's **`mt_…` id**, as `method_id`: read [by-id.md](references/by-id.md) before the first call; or a **published method's address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref`: read [published-address.md](references/published-address.md) before the first call. A saved method named without its id is resolved through `mthds_list_methods`, choosing by name and description and asking when several fit; without that tool, ask for it. **When an address and another target are both in hand, ask which one is meant; never pick one yourself**: a run is paid.
+The target is a **bundle directory**, submitted as `method_dir`; a registered method's **`mt_…` id**, as `method_id`: read [by-id.md](references/by-id.md) before the first call; or a **published method's address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref`: read [published-address.md](references/published-address.md) before the first call. A saved method named without its id is resolved through `{{ tools.list_methods }}`, choosing by name and description and asking when several fit; without that tool, ask for it. **When an address and another target are both in hand, ask which one is meant; never pick one yourself**: a run is paid.
 
 The pipe is the declared main pipe unless the user named another: **carry its `pipe_ref` through every call**, the code qualified by its own file's domain.
 
 ### 2. Prove the target before spending credit
 
-For a **bundle directory**, **first write a `.gitignore` holding `*` into each `runs/` in it that lacks one and whose folders hold `main_stuff.json`; add `*` to the `.gitignore` of each `inputs/` beside an `inputs.json`, and `/inputs.prepared.json` to the one beside that file, wherever the line is missing**, saying so, then one `mthds_validate` call on it. {% include "skills/shared/validate-call.md.j2" %} For an **`mt_…` id**, the same call with `method_id` in place of `method_dir`; for an address, `method_ref`.
+For a **bundle directory**, **first write a `.gitignore` holding `*` into each `runs/` in it that lacks one and whose folders hold `main_stuff.json`; add `*` to the `.gitignore` of each `inputs/` beside an `inputs.json`, and `/inputs.prepared.json` to the one beside that file, wherever the line is missing**, saying so, then one `{{ tools.validate }}` call on it. {% include "skills/shared/validate-call.md.j2" %} For an **`mt_…` id**, the same call with `method_id` in place of `method_dir`; for an address, `method_ref`.
 
 The bar is `is_valid: true`, `is_runnable: true` and an empty `pending_signatures`. Short of it, report the verdict and route to `{{ skill_prefix }}pipelex-design`, or to `{{ skill_prefix }}pipelex-edit` when the fix is contract-preserving; an address's verdict is reported as [its reference](references/published-address.md) says. Never run a method that did not pass. {% include "skills/shared/validate-warnings.md.j2" %}
 
@@ -51,7 +51,7 @@ They sit beside the bundle unless the caller named another directory. For an id,
 3. **An `inputs.json` whose every file-ish value is an `http(s)` URL or a `pipelex-storage://` reference.**
 4. **An empty object**, when the pipe declares no input at all.
 
-Then call **`mthds_inputs_template`** once, with the same target and `explicit: false`, and check the inputs against it on **both keys and value shapes**: the key set, where a key the inputs lack is fine when the run is on the main pipe and step 2's verdict marks it `required: false`, and per key the JSON kind and a structured value's field names. A `{concept, content}` envelope the template does not show is checked by its `content`, a one-field `{"text": …}` standing for a bare value, and a file input held as `{"url": "pipelex-storage://…"}` where the template shows a string is the prepare rewrite; neither is drift.
+Then call **`{{ tools.inputs_template }}`** once, with the same target and `explicit: false`, and check the inputs against it on **both keys and value shapes**: the key set, where a key the inputs lack is fine when the run is on the main pipe and step 2's verdict marks it `required: false`, and per key the JSON kind and a structured value's field names. A `{concept, content}` envelope the template does not show is checked by its `content`, a one-field `{"text": …}` standing for a bare value, and a file input held as `{"url": "pipelex-storage://…"}` where the template shows a string is the prepare rewrite; neither is drift.
 
 Anything else — a placeholder, a local path, a `data:` URL, inline bytes, a real drift — is not run-ready, and nothing is spent: name the input at fault and how, and hand to `{{ skill_prefix }}pipelex-inputs`, naming a lab case's directory as its `<output_dir>`{% if platform == "claude" %}{% else %}; there is no cross-skill invocation on {{ harness_name }}, so open that skill's `SKILL.md` beside this one and follow it{% endif %}. Do not prepare inputs here.
 
@@ -65,9 +65,9 @@ One line before the call: the target, the pipe, where the inputs came from and w
 
 The user asking for the run is the consent; there is no second confirmation. **Never start a run nobody asked for.** A `{{ skill_prefix }}pipelex-lab` case is the exception: its runs wait for the user's go on its keys, even when the request asked for them.
 
-### 5. `mthds_run`, and the run id first
+### 5. `{{ tools.run }}`, and the run id first
 
-Call `mthds_run` with the same target and, as `inputs`, the values step 3 settled on, verbatim. Omit `pipe_code` to run the declared main pipe; for another pipe, pass step 1's `pipe_ref` as `pipe_code`.
+Call `{{ tools.run }}` with the same target and, as `inputs`, the values step 3 settled on, verbatim. Omit `pipe_code` to run the declared main pipe; for another pipe, pass step 1's `pipe_ref` as `pipe_code`.
 
 When `pipelex-method.json` sits beside the root `.mthds` file, send its `method_id` beside step 2's source: the bundle runs, and the run is filed under that method in the Studio's history. **Say which method it was filed under, and do not let the filing read as the saved method having run.**
 
@@ -75,7 +75,7 @@ It returns a durable `run_id` at once. **Report that id the moment it returns, b
 
 ### 6. Follow it to terminal
 
-`mthds_run_status`, on the summary's `retry_after_seconds` hint. Terminal is any of `COMPLETED`, `FAILED`, `CANCELLED`, `TERMINATED`, `TIMED_OUT`. A run still `RUNNING` on fresh reads with no error long after `created_at` may be slow or a workflow task that failed out of sight, which the status cannot tell: stop waiting, report the status, the elapsed time and the run id to follow it by, and do not call it failed. **A status marked `degraded` is the last-known one, not a fresh reading: keep polling on its hint, and never call the run stuck or failed from it.**
+`{{ tools.run_status }}`, on the summary's `retry_after_seconds` hint. Terminal is any of `COMPLETED`, `FAILED`, `CANCELLED`, `TERMINATED`, `TIMED_OUT`. A run still `RUNNING` on fresh reads with no error long after `created_at` may be slow or a workflow task that failed out of sight, which the status cannot tell: stop waiting, report the status, the elapsed time and the run id to follow it by, and do not call it failed. **A status marked `degraded` is the last-known one, not a fresh reading: keep polling on its hint, and never call the run stuck or failed from it.**
 
 ### 7. Results, and the saved run
 
@@ -83,7 +83,7 @@ It returns a durable `run_id` at once. **Report that id the moment it returns, b
 {% set git_ignore_entry %}the workshop's `runs/`, anchored (`/runs/`, or `/app/runs/` for a workshop in `app/`),{% endset -%}
 **A saved run stays out of version control**: {% include "skills/shared/git-ignore.md.j2" %}
 
-`mthds_run_results`, then report the main output, **with the inputs' source and the keys the request replaced**, and save the run, file or no file: `mthds_download_artifacts` with the run id alone writes the output as `main_stuff.json`, beside each stored file it references, into `runs/<run_id>/` under the workshop's working directory. Pass `dir` only for a folder the user named, relative to that directory. Either way, **report the paths the tool returns**, never paths relative to the user's project.
+`{{ tools.run_results }}`, then report the main output, **with the inputs' source and the keys the request replaced**, and save the run, file or no file: `{{ tools.download_artifacts }}` with the run id alone writes the output as `main_stuff.json`, beside each stored file it references, into `runs/<run_id>/` under the workshop's working directory. Pass `dir` only for a folder the user named, relative to that directory. Either way, **report the paths the tool returns**, never paths relative to the user's project.
 
 When the inputs came from a lab case and the lab did not start this run, offer `{{ skill_prefix }}pipelex-lab` to score and log it.
 
@@ -95,9 +95,9 @@ Give the run's `run_error` **verbatim** first, then read [failed-run.md](referen
 
 A run id alone: nothing is validated or prepared.
 
-- **"how is run X going"** → `mthds_run_status`. Report the state and, while it runs, the retry hint, never a guessed duration. Step 6's readings of `degraded` and of a long `RUNNING` hold here as well.
-- **"get the results of run X"** → `mthds_run_results`. A run that is not terminal has no results: report the state instead.
-- **"save run X"**, or its files → `mthds_download_artifacts`, as step 7 says.
+- **"how is run X going"** → `{{ tools.run_status }}`. Report the state and, while it runs, the retry hint, never a guessed duration. Step 6's readings of `degraded` and of a long `RUNNING` hold here as well.
+- **"get the results of run X"** → `{{ tools.run_results }}`. A run that is not terminal has no results: report the state instead.
+- **"save run X"**, or its files → `{{ tools.download_artifacts }}`, as step 7 says.
 
 An unknown run id is reported in the tool's own words.
 
@@ -105,9 +105,9 @@ An unknown run id is reported in the tool's own words.
 
 | Condition | Do this |
 |---|---|
-| `mthds_run`: `pipelex.catalog.not_found`, on a linked run | nothing was spent: read [linked-run.md](references/linked-run.md) before replying |
-| `mthds_download_artifacts` absent | say nothing was saved to disk and report the stored references as they came back; the run still completed |
-| `mthds_download_artifacts` refuses a `dir` the user named | take step 7's ignore check, then call again without it, which saves into `runs/<run_id>/`, and say so. A refused `dir` is not a failed save |
+| `{{ tools.run }}`: `pipelex.catalog.not_found`, on a linked run | nothing was spent: read [linked-run.md](references/linked-run.md) before replying |
+| `{{ tools.download_artifacts }}` absent | say nothing was saved to disk and report the stored references as they came back; the run still completed |
+| `{{ tools.download_artifacts }}` refuses a `dir` the user named | take step 7's ignore check, then call again without it, which saves into `runs/<run_id>/`, and say so. A refused `dir` is not a failed save |
 
 ## References
 
