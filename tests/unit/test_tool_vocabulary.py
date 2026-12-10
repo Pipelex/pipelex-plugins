@@ -84,6 +84,23 @@ class TestToolVocabulary:
         assert len(errors) == 1
         assert "`codegen` is read by no template" in errors[0]
 
+    def test_a_role_named_only_in_a_comment_is_unread(self, tmp_path: Path) -> None:
+        """A Jinja comment renders nothing, so overriding a role only a comment mentions changes no skill."""
+        base = _layout(
+            tmp_path,
+            {"validate": "mthds_validate", "codegen": "mthds_codegen"},
+            {"skills/a/SKILL.md.j2": "{#- the codegen step calls {{ tools.codegen }} -#}\n{{ tools.validate }}\n"},
+        )
+        errors = check_tool_vocabulary(base)
+        assert len(errors) == 1
+        assert "`codegen` is read by no template" in errors[0]
+
+    def test_a_misspelled_role_in_a_target_is_refused(self) -> None:
+        """A role the defaults lack would merge in unread and leave every default name in place."""
+        config = load_target_config(REPO_ROOT / "targets", "prod")
+        with pytest.raises(SystemExit, match=r"\[vars\.tools\] inputs_templates: no such role"):
+            merge_template_vars(config.template_vars, {"tools": {"inputs_templates": "host_template"}})
+
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_every_rendered_file_takes_the_targets_names(self, target_name: str) -> None:
         """A target that renames every tool ships no rendered file naming a default one."""

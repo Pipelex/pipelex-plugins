@@ -164,6 +164,9 @@ RENDERED_REFERENCES_DIR = "references"
 # "Where a method's files live"). A template branches on `files == "workspace"`, so a value outside
 # this tuple would silently render the disk form; the renderer refuses it instead.
 FILES_FORMS = ("disk", "workspace")
+# Variable tables a target may only re-value: a key the defaults do not define is a misspelling,
+# which would otherwise merge in unread and leave every default in place.
+CLOSED_VAR_TABLES = ("tools",)
 
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle
@@ -366,6 +369,12 @@ def merge_template_vars(defaults: Mapping[str, TemplateVarValue], overrides: Map
     for key, value in overrides.items():
         override = _coerce_var(value)
         base = merged.get(key)
+        if key in CLOSED_VAR_TABLES and isinstance(base, dict) and isinstance(override, dict):
+            unknown = sorted(override.keys() - base.keys())
+            if unknown:
+                known = ", ".join(sorted(base))
+                msg = f"[vars.{key}] {', '.join(unknown)}: no such role in targets/defaults.toml (the roles are {known})"
+                raise SystemExit(msg)
         if isinstance(base, dict) and isinstance(override, dict):
             merged[key] = _merge_tables(base, override)
         else:
@@ -1036,28 +1045,29 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # Root target: write in place (output paths already point to base_dir/...)
         result.files = rendered
     else:
-        # Non-root target: write to output directory
-        if not dry_run:
-            output_dir.mkdir(parents=True, exist_ok=True)
-            setup_static_assets(base_dir, output_dir, templates_dir, config.include_skills)
+        # Non-root target: write to output directory. A reference rendered from a template and a
+        # static file copied to the same path would ship whichever was written last: refuse the
+        # second source rather than pick one, before anything in the output directory changes.
+        # (A root target has no copy step: its static files are its output, so there is no second
+        # source to tell apart from a previous render.)
         result.copied = static_asset_outputs(base_dir, output_dir, templates_dir, config.include_skills)
-
-        for src_path, content in rendered.items():
-            # Map base_dir-relative output to target output dir
-            # e.g. base_dir/skills/X/SKILL.md -> output_dir/skills/X/SKILL.md
-            rel = src_path.relative_to(base_dir)
-            dst_path = output_dir / rel
-            if not dry_run:
-                dst_path.parent.mkdir(parents=True, exist_ok=True)
-            result.files[dst_path] = content
-
-        # A reference rendered from a template and a static file copied to the same path would
-        # ship whichever was written last: refuse the second source rather than pick one.
-        doubled = sorted(result.copied & result.files.keys())
+        destinations = {src_path: output_dir / src_path.relative_to(base_dir) for src_path in rendered}
+        doubled = sorted(result.copied & set(destinations.values()))
         if doubled:
             names = ", ".join(str(path.relative_to(output_dir)) for path in doubled)
             msg = f"{names}: produced both by a template under templates/skills/ and by a static file under skills/; delete one of the two"
             raise SystemExit(msg)
+        if not dry_run:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            setup_static_assets(base_dir, output_dir, templates_dir, config.include_skills)
+
+        for src_path, content in rendered.items():
+            # Map base_dir-relative output to target output dir
+            # e.g. base_dir/skills/X/SKILL.md -> output_dir/skills/X/SKILL.md
+            dst_path = destinations[src_path]
+            if not dry_run:
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+            result.files[dst_path] = content
 
         # Generate plugin.json for platforms that have a plugin manifest: in its
         # own directory on Claude Code and Codex, at the plugin's root on Vibe.

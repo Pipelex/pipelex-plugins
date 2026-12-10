@@ -151,6 +151,7 @@ TEMPLATE_FLOOR_LOOKALIKES: set[tuple[str, str]] = set()
 # identifier of the workshop's `mthds_` family in a template, a name the table holds or one it
 # does not hold yet, except the identifiers below, which are not tools: each is keyed on the
 # template that holds it, with what it is.
+JINJA_COMMENT_PATTERN = re.compile(r"\{#.*?#\}", re.DOTALL)
 TOOL_NAME_PATTERN = re.compile(r"(?<![A-Za-z0-9])mthds_[a-z][a-z0-9_]*")
 TEMPLATE_TOOL_LOOKALIKES: dict[tuple[str, str], str] = {
     ("templates/skills/shared/writing-mthds.md.j2", "mthds_version"): "the [package] key of a METHODS.toml example, not a tool",
@@ -999,7 +1000,9 @@ def check_tool_vocabulary(base_dir: Path) -> list[str]:
     for template in sorted(templates_dir.rglob("*.j2")):
         text = template.read_text(encoding="utf-8")
         rel = template.relative_to(base_dir).as_posix()
-        read_roles.update(role for role in vocabulary if re.search(rf"\btools\.{role}\b", text))
+        # A role counts as read only where Jinja reads it: a mention in a `{# … #}` comment renders nothing.
+        code = JINJA_COMMENT_PATTERN.sub("", text)
+        read_roles.update(role for role in vocabulary if re.search(rf"{{[{{%][^}}]*\btools\.{role}\b", code))
         for match in TOOL_NAME_PATTERN.finditer(text):
             name = match.group(0)
             if (rel, name) in TEMPLATE_TOOL_LOOKALIKES:

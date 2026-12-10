@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from scripts.gen_skill_docs import TemplateVarValue, build_target, load_target_config, merge_template_vars, render_templates
-from scripts.outside_render import declaration_errors, load_outside_target
+from scripts.outside_render import declaration_errors, load_outside_target, render_outside
 
 REPO_ROOT = Path(__file__).parents[2]
 NOT_ON_DISK = Path("skills/pipelex-explain/references/not-on-disk.md")
@@ -65,6 +65,14 @@ class TestFilesForms:
             assert text.startswith("# A method that is not on disk\n\nRead this when ")
             assert "\n\n\n" not in text and "{%" not in text
 
+    def test_the_explain_pointer_names_the_version_by_the_selector_in_the_workspace(self) -> None:
+        """The workspace's tools return no `version`, as the workspace reference says, so the skill's own pointer agrees."""
+        workspace = _render("workspace", ["pipelex-explain"])[Path("skills/pipelex-explain/SKILL.md")]
+        disk = _render("disk", ["pipelex-explain"])[Path("skills/pipelex-explain/SKILL.md")]
+        assert "from the selector you passed, since the result carries no `version`" in workspace
+        assert "as the result's `version` says" not in workspace
+        assert "the draft or version n, as the result's `version` says." in disk
+
     def test_the_build_refuses_a_static_file_beside_a_rendered_reference(self, tmp_path: Path) -> None:
         for name in ("templates", "skills", "targets"):
             shutil.copytree(REPO_ROOT / name, tmp_path / name)
@@ -73,7 +81,8 @@ class TestFilesForms:
         static.write_text("# A stale copy\n", encoding="utf-8")
         config = load_target_config(tmp_path / "targets", "prod")
         with pytest.raises(SystemExit, match="produced both by a template"):
-            build_target(tmp_path, config, dry_run=True)
+            build_target(tmp_path, config)
+        assert not (tmp_path / config.source).exists(), "the refusal comes before the build writes or copies anything"
 
     def test_an_outside_target_replaces_the_template_rather_than_the_file(self, tmp_path: Path) -> None:
         """A static file at a rendered reference's path, which is how the build assistant's replacement of the
@@ -90,3 +99,20 @@ class TestFilesForms:
         assert any(
             "templates/skills/pipelex-explain/references/not-on-disk.md.j2" in error and "replace the template" in error for error in errors
         ), errors
+
+    def test_an_outside_rendered_reference_never_hides_behind_a_static_file(self, tmp_path: Path) -> None:
+        """An outside template rendering a reference at an upstream static file's path is refused rather than
+        silently replaced by the static file, which would ship with every check green."""
+        source = tmp_path / "src"
+        template = source / "templates/skills/pipelex-inputs/references/synthetic.md.j2"
+        template.parent.mkdir(parents=True)
+        template.write_text("# Ours\n", encoding="utf-8")
+        target_file = source / "outside-forms.toml"
+        target_file.write_text(
+            '[render]\noutput = "../rendered"\n\n[skills]\ninclude = ["pipelex-inputs"]\n\n'
+            '[vars]\nplatform = "agent-skills"\nharness_name = "the harness"\nskill_dir = "<skill-dir>"\n',
+            encoding="utf-8",
+        )
+        target = load_outside_target(target_file)
+        with pytest.raises(SystemExit, match=r"pipelex-inputs/references/synthetic\.md: produced both by a rendered reference"):
+            render_outside(target)

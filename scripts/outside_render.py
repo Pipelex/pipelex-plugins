@@ -496,7 +496,18 @@ def render_outside(target: OutsideTarget, upstream_root: Path = UPSTREAM_ROOT) -
             files["/".join(parts[1:])] = OutputFile(content.encode("utf-8"))
     sources = ((upstream_root, upstream_assets), (target.source_root, outside_files))
     for skill in skills:
-        files.update(_static_assets(target, sources, skill))
+        assets = _static_assets(target, sources, skill)
+        # A reference rendered from a template and a static file at the same path: the static one
+        # would silently win. Refuse it as `build_target` does, naming the static file to drop.
+        doubled = sorted(assets.keys() & files.keys())
+        if doubled:
+            names = ", ".join(f"{SKILLS_DIR_NAME}/{rel}" for rel in doubled)
+            msg = (
+                f"[{target.name}] {names}: produced both by a rendered reference and by a static file; "
+                "drop the static file in [render.drops], or delete it from your own skills/"
+            )
+            raise SystemExit(msg)
+        files.update(assets)
     match target.shared_layout:
         case SharedLayout.BESIDE:
             files.update(_shared_closure(files, SHARED_DIR_NAME, shared))
