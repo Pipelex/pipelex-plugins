@@ -10,6 +10,13 @@ Read this when `/pipelex-meaning` is about to choose a method's meaning, after i
 - **A tone only for plain news.** `positive` and `negative` for what is plainly good or bad for this reader, `caution` for what needs their attention, and no tone otherwise: a category, a tier or a document type is neither.
 - **Figures say what they count.** A `unit` where the unit is fixed by the method, `percent` where `100` is the whole; an `aggregate` only where a column of the figure adds up (`sum`) or averages (`average`) to something a person would read.
 - **Steps in the person's words.** An `activity` such as "Reading the quote" on every step that reads, judges, searches or writes, and on the controllers that group them.
+- **Each step titled as a task.** Beside every `activity`, an `action` in the imperative, such as "Check the quote", written in the person's words for itself rather than turned from the activity: the flowchart titles the step with it.
+- **A file's formats only where they are stated.** `file_formats` refuses every other file, so a file input of the main pipe takes it on its slot table only where the person asked for those formats or the method states them: every format stated, and only formats its steps read, such as `["pdf"]` for a quote its description says comes as a PDF, `["pdf", "png", "jpeg"]` for a form it says may be scanned or photographed, `["xlsx", "csv"]` for a spreadsheet a `PipeStructure` reads, and the step's own `format` for a `PipeDocGen`'s `template_input`. A slot whose description names no format takes none, and neither does one whose formats no token holds, such as a Word document that may be a legacy `.doc`, which a conversion reads: say so in the report. A slot whose concept already lists formats takes none unless the person narrows them, and a `webpage` input stated to take web pages lists `html`, with `pdf` when a link may be a PDF. A file the method writes takes it on its output concept, when the method declares one refining `Document`: the format its `PipeDocGen` prints. A picture a `PipeImgGen` makes takes none, since `gpt-image-2` and the nano-banana models return PNG whatever its `output_format` names, so a list would fail the run or the validation.
+- **A pipe hint only where the method would be read wrong without it.** Without hints, a reader takes a step's part from its pipe type and its output: a `PipeExtract` or `PipeTranscribe` takes the material in, a `PipeSearch` researches, a step whose output holds a `verdict` part decides and is the key step, a `Choice` or `YesNo` output classifies, a `Rating` scores, a summary summarizes, prose or a `Text` is writing, an image read is an inspection, a document read into records an extraction, a `PipeDocGen` delivers, and a `PipeCompose` or a binding step only supports the others. Write a hint where that reading is wrong, and nowhere else:
+  - **`task`** on a step that calls a model whose work its output does not show: a grade reached by holding one thing against another, which a later step turns into the decision, is a `comparison` (the step that decides takes no `task`), a classifier's class marked `verdict` a `classification`, a list put best first a `ranking`, partial results merged into one a `consolidation`, a figure worked out a `calculation`, a check that something is right a `verification`.
+  - **`focus = "key"`** on the step the method exists for when it reaches no verdict, such as the writer of a generator; `focus = "minor"` on a step that calls a model but that a reader can pass over, such as a cover note. Most methods have one key step, none of them minor.
+  - **`stakes = "high"`** on the one step whose mistake costs most, such as the decision to accept a quote or to pay a claim. Nothing guesses it, so most methods carry it once or not at all.
+  - **`stage`** rarely: on a step that plainly belongs to another chapter of the method than its type says, such as a model splitting a contract into its clauses (`intake`) or one checking another step's draft (`review`).
 
 ## A review with a verdict
 
@@ -18,6 +25,7 @@ The method holds something to a standard and decides: an NDA against a playbook,
 - The output is **one record** that opens with what was reviewed (`title`), the decision (`verdict`, options toned `positive`, `caution` and `negative`, an option such as "Not reviewed" left without a tone) and what to do next (`summary`), then its headline figures, such as the amount at stake (`metric`), then the findings (`evidence`).
 - Each **finding** is a record of its own: the rule it applies (`title`), its grade (`verdict`, toned), why in one sentence (`summary`), and the reviewed words it relies on (`evidence`).
 - The verdict's labels word the result line on their own. With a `METHODS.toml` already there, a `result_line` adds the counts: `Negotiate · 2 rules broken`.
+- **The step that decides** is already read as the key step and takes no `task`, even when it decides by holding the material against the standard, as `review_quote` below does; it takes `stakes = "high"` when a wrong verdict costs money or exposure, as accepting a quote does. A step that only grades the material against the standard, and leaves the decision to a later step, takes `task = "comparison"`.
 - **An output with no verdict field**, only a printed memo, cannot lead with one: offer `/pipelex-design` to return a record holding the verdict beside the document.
 
 ```toml
@@ -57,6 +65,8 @@ findings = { type = "list", item_type = "concept", item_concept_ref = "QuoteFind
 type = "PipeLLM"
 description = "Hold a supplier quote to every rule of the purchasing policy and decide whether to accept it"
 activity = "Checking the quote against your policy"
+action = "Check the quote against your policy"
+hints = { stakes = "high" }
 output = "QuoteReview"
 prompt = """
 Review this supplier quote against the purchasing policy. The budget for this purchase is $budget euros. Review depth: $depth.
@@ -69,7 +79,9 @@ Review this supplier quote against the purchasing policy. The budget for this pu
 """
 
 [pipe.review_quote.inputs]
-quote = { concept = "Document", description = "The supplier's quote, as a PDF", hints = { role = "subject", intent = "scan" } }
+quote = { concept = "Document", description = "The supplier's quote, as a PDF", file_formats = [
+  "pdf",
+], hints = { role = "subject", intent = "scan" } }
 policy = { concept = "Document", description = "Your purchasing policy, with its numbered rules", hints = { role = "reference" } }
 budget = { concept = "Number", description = "The budget approved for this purchase", unit = "EUR", examples = [
   12000,
@@ -88,11 +100,12 @@ The method reads documents and returns rows: the lines of invoices, the clauses 
 - The output is **a list of records**, or one record holding one list. Each row's naming text is its `title`; an invoice, order or account number is `intent = "identifier"`; the page or the quote a value was read from is `evidence`.
 - **An amount takes a `unit` only when the method fixes the currency.** When each document prints its own, the currency is a field beside the amount, and the amount has no unit. Amounts that add up take `aggregate = "sum"`, which needs that fixed currency, since amounts in different currencies never add up; quantities of different things, unit prices and identifiers take no aggregate.
 - **Put no constraint on an extracted field**: the model writes what the document prints, and a bound the document breaks would fail the run.
-- The documents are the `subject`, with `intent = "scan"` when they may be scans or photographs, and `intent = "webpage"` when they are pages on the web the method reads by their address, as a `PipeExtract` over a web page does; an office file or a PDF to upload is never a `webpage`. A `result_line`, when a manifest is there, counts and totals: `37 lines · 3 documents`.
+- The documents are the `subject`, with the `file_formats` their description states, and `intent = "scan"` when they may be scans or photographs, and `intent = "webpage"` when they are pages on the web the method reads by their address, as a `PipeExtract` over a web page does; an office file or a PDF to upload is never a `webpage`. A `result_line`, when a manifest is there, counts and totals: `37 lines · 3 documents`.
 
 ```toml
 domain      = "accounts_payable"
 description = "Invoice lines as a table"
+main_pipe   = "read_invoice_lines"
 
 [concept.InvoiceLine]
 description = "One line of a supplier invoice"
@@ -105,6 +118,15 @@ amount     = { type = "number", description = "The line's amount as printed, neg
 currency   = { type = "text", description = "The currency the invoice prints, as its ISO code", required = true }
 vat_rate   = { type = "number", description = "The VAT rate the line is charged at, as a percentage: 20 for 20%", unit = "percent", hints = { part = "detail" } }
 page       = { type = "integer", description = "The page the line is printed on", hints = { part = "evidence" } }
+
+[pipe.read_invoice_lines]
+type        = "PipeLLM"
+description = "Read every line of each invoice into a row of the table"
+activity    = "Reading the invoices"
+action      = "Read the invoices"
+inputs      = { invoices = { concept = "Document[]", description = "The supplier's invoices, as PDFs, scanned or not", file_formats = ["pdf"], hints = { role = "subject", intent = "scan" } } }
+output      = "InvoiceLine[]"
+prompt      = "Read every line of these invoices, one row per line.\n\n@invoices"
 ```
 
 ## A generator
@@ -113,7 +135,8 @@ The method writes something new: a post, a letter, a summary, a picture, a print
 
 - The output's main content is its `body` (`intent = "prose"` for text), its headline or subject line its `title`, and the rest `detail`. There is no verdict, so no line is derived: a `result_line`, when a manifest is there, names what was made.
 - What it writes about is the `subject`; how the person wants it is `guidance`; its length, voice or language are `setting`s: a length takes an `examples` value, and the bounds its prompt already states; a voice's existing `choices` take labels.
-- A file it writes takes an `output_filename` built from one of its inputs, such as the topic, so a download is named after what it is about.
+- The step that writes is what the method exists for, and reaches no verdict, so it takes `focus = "key"`.
+- A file it writes takes an `output_filename` built from one of its inputs, such as the topic, so a download is named after what it is about, and its output concept, when the method declares one, the `file_formats` its `PipeDocGen` prints; a picture takes none.
 
 ```toml
 domain      = "marketing"
@@ -132,6 +155,8 @@ hashtags = { type = "list", item_type = "text", description = "Hashtags to add",
 type        = "PipeLLM"
 description = "Write a post announcing the change the release notes describe"
 activity    = "Writing the post"
+action      = "Write the post"
+hints       = { focus = "key" }
 output      = "Post"
 prompt      = "Write a post of at most $words words (between 50 and 400), in a $voice voice, announcing what these release notes describe.\n\n@notes"
 
@@ -152,6 +177,7 @@ The method puts each item in one of a fixed set of classes: tickets by topic, do
 
 - The class is the record's `verdict`, an enumeration whose every option carries a `label`, and a `description` of what belongs in it wherever the label alone does not say. Most classes take no tone; one that is plainly bad news, such as spam or a fraud signal, may take `negative`.
 - The item's name is the `title`, why it is in this class the `summary`, and the words that decided it the `evidence`.
+- The step that sorts an item takes `task = "classification"`: its output holds a `verdict` part, so without the hint it reads as a decision.
 - Over many items the output is a list, and the derived line counts the items by class (`12 Billing · 3 Bug`), so it rarely needs a `result_line`.
 
 ```toml
@@ -177,6 +203,7 @@ cue = { type = "text", description = "The ticket's words that decided it, quoted
 type             = "PipeBatch"
 description      = "Sort each ticket of the inbox"
 activity         = "Sorting the tickets"
+action           = "Sort the tickets"
 inputs           = { tickets = { concept = "Text[]", description = "The support tickets to sort, as the customers wrote them", hints = { role = "subject", intent = "prose" } } }
 output           = "TicketSorting[]"
 input_list_name  = "tickets"
@@ -187,6 +214,8 @@ branch_pipe_code = "sort_ticket"
 type        = "PipeLLM"
 description = "Sort one support ticket into its category"
 activity    = "Reading a ticket"
+action      = "Sort a ticket"
+hints       = { task = "classification" }
 inputs      = { ticket = { concept = "Text", description = "One ticket, as the customer wrote it", hints = { role = "subject", intent = "prose" } } }
 output      = "TicketSorting"
 prompt      = "Sort this support ticket into its category.\n\n@ticket"
