@@ -27,6 +27,26 @@ REPO_ROOT = Path(__file__).parents[2]
 SHAPES = REPO_ROOT / "skills" / "pipelex-meaning" / "references" / "shapes.md"
 CHECK_MJS = REPO_ROOT / "templates" / "hooks" / "assets" / "check.mjs"
 SECTION_ANCHOR = "writing-mthds.md#12-meaning-what-a-method-tells-people"
+# The pipe vocabularies of MTHDS 11.2.0 (`mthds/docs/spec/intent-hints.md`, "The Pipe Vocabularies").
+PIPE_STAGES = ("intake", "research", "analysis", "judgment", "drafting", "delivery", "review", "support")
+PIPE_TASKS = (
+    "extraction",
+    "classification",
+    "scoring",
+    "comparison",
+    "decision",
+    "summarization",
+    "writing",
+    "translation",
+    "transformation",
+    "consolidation",
+    "planning",
+    "verification",
+    "ranking",
+    "calculation",
+    "inspection",
+)
+PIPE_FOCUSES = ("key", "standard", "minor")
 SHAPE_HEADINGS = ("## A review with a verdict", "## An extraction into a table", "## A generator", "## A classifier")
 
 
@@ -73,8 +93,19 @@ class TestPipelexMeaningSkill:
     def test_the_language_reference_holds_the_section_it_points_at(self, target_name: str) -> None:
         shared = next(content for path, content in render(target_name, "pipelex-meaning").items() if path.endswith("skills/shared/writing-mthds.md"))
         assert "\n## 12. Meaning: what a method tells people\n" in shared
-        for key in ("role", "part", "intent", "exclusive_minimum", "aggregate", "tone", "activity", "output_filename", "result_line"):
-            assert f"`{key}`" in shared.split("## 12. Meaning", 1)[1], f"{target_name}: section 12 does not teach `{key}`"
+        section = shared.split("## 12. Meaning", 1)[1]
+        keys = ("role", "part", "intent", "exclusive_minimum", "aggregate", "tone", "activity", "output_filename", "result_line")
+        for key in (*keys, "action", "file_formats", "stage", "task", "focus", "stakes"):
+            assert f"`{key}`" in section, f"{target_name}: section 12 does not teach `{key}`"
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_language_reference_holds_the_pipe_vocabularies_of_mthds_11_2_0(self, target_name: str) -> None:
+        """The pipe hints' words are closed sets the standard pins; an agent writes only what the reference lists."""
+        shared = next(content for path, content in render(target_name, "pipelex-meaning").items() if path.endswith("skills/shared/writing-mthds.md"))
+        section = shared.split("## 12. Meaning", 1)[1]
+        for word in (*PIPE_STAGES, *PIPE_TASKS, *PIPE_FOCUSES):
+            assert f"\n| `{word}` |" in section, f"{target_name}: section 12 has no row for `{word}`"
+        assert "`stakes` takes one word, `high`" in section
 
 
 class TestTheShapes:
@@ -86,6 +117,29 @@ class TestTheShapes:
     def test_every_shape_has_its_rules_and_an_example(self) -> None:
         shapes = {shape for shape, _ in shape_examples()}
         assert shapes == {heading.removeprefix("## ") for heading in SHAPE_HEADINGS}
+
+    def test_the_examples_write_the_step_and_file_keys_where_they_correct_a_guess(self) -> None:
+        """Every step an example titles carries its `action`, and the examples show each kind of pipe hint and a file's formats."""
+        examples = "\n".join(example for _, example in shape_examples())
+        activities = re.findall(r"^activity\s*=", examples, flags=re.MULTILINE)
+        actions = re.findall(r"^action\s*=", examples, flags=re.MULTILINE)
+        assert activities and len(actions) == len(activities), "an `action` stands beside every `activity`"
+        for written in (
+            'hints = { stakes = "high" }',
+            'hints       = { focus = "key" }',
+            'hints       = { task = "classification" }',
+            "file_formats = [",
+        ):
+            assert written in examples, f"no example writes {written}"
+        assert "stage =" not in examples, "`stage` is written rarely, and no shape needs one"
+
+    def test_a_file_input_takes_formats_only_where_its_description_states_them(self) -> None:
+        """`file_formats` refuses every other file, so an input whose description names no format stays open."""
+        examples = "\n".join(example for _, example in shape_examples())
+        for line in examples.splitlines():
+            if "file_formats" in line:
+                assert re.search(r"as (a )?PDFs?\b", line), f"a list on a slot whose description names no format: {line}"
+        assert 'policy = { concept = "Document", description = "Your purchasing policy, with its numbered rules", hints' in examples
 
     @pytest.mark.parametrize(("shape", "example"), shape_examples(), ids=lambda value: value if len(value) < 40 else "toml")
     def test_each_example_passes_the_hook_offline(self, shape: str, example: str, node: str, tmp_path: Path) -> None:
@@ -121,6 +175,9 @@ class TestTheHandOffs:
         body = skill_body(target_name, "pipelex-edit")
         prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
+        routing = next(line for line in body.splitlines() if line.startswith("- **Meaning alone**"))
+        for key in ("`file_formats`", "`action`", "a step's own hints"):
+            assert key in routing, f"{target_name}: a request about {key} goes to the meaning pass, under its guards"
         report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
         line = next(line for line in report.splitlines() if "**Then pass 2, never skipped**" in line)
         assert (

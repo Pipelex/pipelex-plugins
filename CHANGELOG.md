@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.25.5] - 2026-12-10
+
+### Added
+
+- **`/pipelex-meaning` writes each step's `action`, a file's `file_formats` and a step's own hints**: from MTHDS 11.2.0, the meaning pass titles every step it words for a run with an `action` in the imperative ("Read the invoices") beside its `activity`, lists a file input's formats only where the person asked for them or the method states them, every format stated and only formats its steps read, leaves an input whose formats are unknown or not all tokens open, and gives a `PipeDocGen`'s output the format it prints but a `PipeImgGen`'s picture none, since its model may ignore `output_format`, and writes a pipe's `task`, `focus`, `stakes` or `stage` only where the method's shape would make a reader take the step wrongly, such as `task = "classification"` on a classifier's step, `focus = "key"` on a generator's writer and `stakes = "high"` on the decision whose mistake costs most. A step that grades material against a standard takes `task = "comparison"` only when a later step decides. `/pipelex-edit` sends a request to restrict a file's formats or to word or hint a step to the meaning pass. The MTHDS reference's meaning section teaches the three keys, the pipe vocabularies with the task `consolidation`, the file format tokens and when a file outside a list is refused, before the run for a file read as it starts and at the first read for one given by its http(s) address, and the shapes reference gives the rule of thumb for each with its examples; a deployment older than MTHDS 11.2.0 has the keys removed and the report says so.
+
+### Changed
+
+- **The `.mthds` hook accepts the MTHDS 11.2.0 meaning keys**: the `check.mjs` bundle every target runs on a `.mthds` edit now embeds `@pipelex/tools-wasm` 0.8.0, whose MTHDS schema follows pipelex 0.134.0, so the hook no longer blocks a pipe's `action` and `hints`, nor the `file_formats` of a concept, a structure field or an input slot, which it refused with "Additional properties are not allowed", and still blocks a misspelled key. It now blocks a `PipeExtract` whose `page_views_dpi` is `0` or below, which pipelex already refused, and it holds none of 11.2.0's cross-field `file_formats` rules, such as a list wider than its concept's, nor where a field may carry one, which is a `concept` field whose concept is a `Document`, an `Image` or an `Audio`, or refines one, so the validate stage still reports a `file_formats` on a `text` or `list` field. The bundle is re-vendored from `pipelex-sdk` at `a4d86c5`, the commit its header names, now embedding `@pipelex/sdk` 0.83.0; the SDK release it crosses changes only how a run is executed, a call the hook never makes, so its validate request is unchanged but for its `User-Agent`, which now names `pipelex-sdk-js/0.83.0`.
+
 ## [0.25.4] - 2026-12-08
 
 ### Added

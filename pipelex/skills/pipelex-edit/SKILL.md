@@ -20,7 +20,7 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 
 - **Contract-preserving edits** (this skill): prompt and instruction text, `description` and `system_prompt` wording, model references, operator settings, and mechanical renames of pipes, concepts or input variables. The method's structure — which pipes exist, how they wire, what each one takes and produces — stays the same.
 - **Structural or contract changes** (route to `/pipelex-design`): adding, removing, or rewiring steps; changing any pipe's `inputs`/`output` beyond a pure rename; reshaping a concept's structure; refactoring the flow. These are design work: say in one line which pipe(s) the change touches, then invoke `/pipelex-design`, which re-enters existing methods adaptively. Never attempt a partial structural edit here.
-- **Meaning alone** (route to `/pipelex-meaning`): input roles, output parts and the verdict, units, bounds, option labels, descriptions and tones, examples, activity wording, intent hints, the result line.
+- **Meaning alone** (route to `/pipelex-meaning`): input roles, output parts and the verdict, units, bounds and the `file_formats` a file may be ("only accept PDFs"), option labels, descriptions and tones, examples, a step's `activity` and `action`, intent hints and a step's own hints ("mark this step high-stakes"), the result line. A different concept for a file, such as an `Image` in place of a `Document`, is a contract change.
 
 ## Requirements
 

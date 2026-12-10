@@ -119,6 +119,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**Add meaning, never change what the method computes.**",
         "**Keep the meaning the method already has**",
         "**A constraint narrows what the method accepts**",
+        "`file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens",
         "**Never guess a tone from an option's words**",
         "**An example's values, numbers too, stay out of the method**",
         "**Never create a `METHODS.toml` for a result line**",
