@@ -181,6 +181,17 @@ class TestPipelexSyntheticInputsSkillShape:
         assert "never uploads anything" in self.render(target_name)
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_file_for_a_method_s_input_takes_a_format_it_accepts(self, target_name: str) -> None:
+        """pipelex refuses a file outside its input's effective `file_formats` before the step reading it runs. The caller
+        passes the accepted formats in `constraints`; asked directly, the skill resolves them from the method, and when it
+        makes none of them it hands back no path, naming them, rather than a file the run would refuse."""
+        rule = self.the_line(self.render(target_name), "**A file for a method's input takes a format that input accepts**")
+        assert rule.lstrip().startswith("- `format`:"), "the rule sits where the format is settled, at step 1"
+        assert "one of `constraints`' `formats`" in rule
+        assert "of its `file_formats`, else its concept's along `refines`, and each receiving step's" in rule
+        assert "If this skill makes none, return no path naming them." in rule
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_a_workbook_s_layout_is_handed_over_and_mapped_onto_the_recipe(self, target_name: str) -> None:
         """A sheet holding an Excel Table is read and filled as that Table, so a workbook a `sheet_range` takes must be
         plain rows or its test proves nothing about the user's sheet. Only `/pipelex-inputs` sees the steps that take

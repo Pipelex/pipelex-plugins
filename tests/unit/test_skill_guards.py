@@ -120,6 +120,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**Keep the meaning the method already has**",
         "**A constraint narrows what the method accepts**",
         "`file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens",
+        "and on a concept only formats every use of it takes",
         "**Never guess a tone from an option's words**",
         "**An example's values, numbers too, stay out of the method**",
         "**Never create a `METHODS.toml` for a result line**",
@@ -360,6 +361,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "return **no path** with the reason",
         "ask before running either",
         "Never fabricate a file, and never substitute a document the brief did not ask for.",
+        "**A file for a method's input takes a format that input accepts**",
     ),
     "pipelex-lab": (
         "**a series it leaves without a scorecard is closed with one first: the loop runs again only on a new go.**",

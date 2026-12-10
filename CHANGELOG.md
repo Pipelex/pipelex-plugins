@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Sample files honour the formats an input accepts**: `/pipelex-inputs` resolves each file input's effective `file_formats` before asking the file factory for a sample, the input's own list, else its concept's, inherited through `refines`, and the lists of the steps that receive it, and asks `/pipelex-synthetic-inputs` only for a format among them, where it used to choose by the consuming step alone, such as an `.xlsx` for a `PipeStructure` whose input accepts only CSV, which the run then refused before the step ran. When the factory makes none of the accepted formats, such as CSV, JPEG or plain text, the input is left unfilled and the user is asked for a file in one of them, and a photograph returned in a format outside them is treated the same way. `/pipelex-synthetic-inputs`, asked directly for a method's input, keeps to the formats that input accepts and hands back no file when it makes none of them.
+- **`/pipelex-meaning` narrows a concept's formats only when every use takes them**: it used to copy the format a `PipeDocGen` prints onto its output concept even when the method used that concept elsewhere, so a workbook concept also read by a `PipeStructure` as a CSV input started refusing CSV. A concept now lists formats only when every input, field and output it types takes them; otherwise it stays open, and a slot that needs a narrower list carries it, as the MTHDS reference's file-format section now says.
+
 ## [0.25.5] - 2026-12-10
 
 ### Added

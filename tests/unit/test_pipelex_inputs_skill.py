@@ -295,6 +295,34 @@ class TestPipelexInputsSkill:
         assert "never rename a file to change its format" in conversion
         assert "Without `soffice`, ask for the `pdf`." in conversion
 
+    def test_a_sample_file_takes_a_format_its_input_accepts(self) -> None:
+        """pipelex refuses a file in none of its site's `file_formats` before the step reading it runs, so a sample chosen
+        by the consuming step alone, such as an `.xlsx` for a `PipeStructure` whose input accepts only CSV, fails the run.
+        The synthetic strategy resolves the input's effective list first, as pipelex does: the slot's own list, else its
+        concept's, inherited along `refines`, and every receiving step's. It then asks the factory only for a format among
+        them, and asks the user for a file when the factory makes none. The rule lives in the reference, which an outside
+        target renders as it is, so a forked `SKILL.md` picks it up too."""
+        text = self.reference("synthetic.md")
+        resolve = self.the_line(text, "**First, the formats the input accepts.**")
+        assert "may list its own `file_formats`; without one, its concept's list holds" in resolve
+        assert "else the list of the concept it `refines`, and so on up that chain" in resolve
+        assert "Every step that receives the input judges the file the same way" in resolve
+        assert "the input accepts only the formats common to every list found" in resolve
+        assert "a list on a `[]` input holds for each of its files" in resolve
+        assert "The check reads the file's bytes, never its name" in resolve
+        choose = self.the_line(text, "**Then a format the factory makes, among them.**")
+        assert "The factory makes `pdf`, `docx`, `xlsx`, `pptx` and `png`" in choose
+        assert "it makes no `csv`, `txt`, `md`, `html`, `jpeg`, `webp`, `gif` or `svg`" in choose
+        assert "**When the factory makes none of the accepted formats, do not call it**" in choose
+        assert "ask the user for a file in one of them, naming each" in choose
+        assert "A photograph whose returned path ends in an extension outside the accepted formats" in choose
+        assert text.index("**First, the formats the input accepts.**") < text.index("| `format` |"), "the formats are resolved before the request"
+        assert self.the_line(text, "| `format` |").startswith("| `format` | One the input accepts (above).")
+        assert "the formats the input accepts when it lists any, `formats: pdf, docx`" in self.the_line(text, "| `constraints` |")
+        assert "A `PipeStructure`'s input that accepts `csv` alone is one the factory cannot make" in text
+        assert "Only an open input takes it, since such a file is in no format a list can name." in text
+        assert 'Had `chart`\'s slot listed `file_formats = ["jpeg"]`' in text
+
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_a_case_s_copies_are_made_only_when_the_calling_skill_asks(self, target_name: str) -> None:
         """The lab is the one exception (ruled on 2026-10-23, amending the design): a case directory sits outside every
