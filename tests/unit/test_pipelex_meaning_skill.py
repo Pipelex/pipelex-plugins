@@ -141,6 +141,30 @@ class TestTheShapes:
                 assert re.search(r"as (a )?PDFs?\b", line), f"a list on a slot whose description names no format: {line}"
         assert 'policy = { concept = "Document", description = "Your purchasing policy, with its numbered rules", hints' in examples
 
+    def test_a_concept_lists_formats_only_when_every_use_takes_them(self) -> None:
+        """A concept's `file_formats` holds at every site it types, an input slot included, so copying a `PipeDocGen`'s
+        printed format onto an output concept that a `PipeStructure` also reads as CSV makes the method refuse CSV. The
+        rule of thumb writes a concept's list only when every use of the concept takes it, and the generator's rule no
+        longer gives its output concept the printed format unconditionally."""
+        text = SHAPES.read_text(encoding="utf-8")
+        rule = next(line for line in text.splitlines() if line.startswith("- **A file's formats only where they are stated.**"))
+        assert "**A list on a concept holds at every site the concept types**" in rule
+        assert "write one there only when every use of the concept takes those formats; otherwise leave the concept open" in rule
+        assert "put it on that slot, whose list replaces its concept's" in rule
+        assert "only when nothing else in the method uses that concept in another format" in rule
+        assert 'keeps no list, since `["xlsx"]` there would refuse the CSV' in rule
+        assert "A file the method writes takes it on its output concept, when the method declares one refining `Document`: the format" not in rule
+        generator = text.split("\n## A generator\n", 1)[1].split("```toml", 1)[0]
+        line = next(line for line in generator.splitlines() if "`output_filename`" in line)
+        assert "only when every other use of that concept takes the same format" in line
+        assert "a concept also used elsewhere stays open" in line
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_language_reference_says_a_concept_s_list_holds_wherever_it_is_used(self, target_name: str) -> None:
+        shared = next(content for path, content in render(target_name, "pipelex-meaning").items() if path.endswith("skills/shared/writing-mthds.md"))
+        line = next(line for line in shared.splitlines() if "**A concept's list holds wherever the concept is used**" in line)
+        assert "So a concept lists only formats every use of it takes" in line
+
     @pytest.mark.parametrize(("shape", "example"), shape_examples(), ids=lambda value: value if len(value) < 40 else "toml")
     def test_each_example_passes_the_hook_offline(self, shape: str, example: str, node: str, tmp_path: Path) -> None:
         """The hook's lint embeds the MTHDS JSON Schema, so a key the standard does not define blocks the write."""

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Sample files honour the formats an input accepts**: `/pipelex-inputs` resolves each file input's effective `file_formats` before asking the file factory for a sample, the input's own list on the pipe it prepares, the main one or the one `pipe_ref` names, else its concept's, inherited through `refines`, a file inside a structured input at its own field, and the lists of the steps certain to run that receive it, and asks `/pipelex-synthetic-inputs` only for a format among them, where it used to choose by the consuming step alone, such as an `.xlsx` for a `PipeStructure` whose input accepts only CSV, which the run then refused before the step ran. A step behind a `PipeCondition`, which judges the file only when it runs, never narrows the choice, so outcomes that disagree still get a sample. A saved method's formats are read from the source of the version the template came from; a published method's, which no tool returns, are not guessed: the input is left unfilled and the user is asked for a file or for their go on the default format. When the factory makes none of the accepted formats, such as CSV, JPEG or plain text, the input is left unfilled and the user is asked for a file in one of them. `/pipelex-synthetic-inputs`, asked directly for a method's input, keeps to the formats that input accepts, a structure's field and the steps certain to run included, and hands back no file when it makes none of them; it generates no photograph for an input that takes no PNG, since `gpt-image-2` returns one, and reads a saved photograph's format from its bytes, handing it back only when its input accepts that format, where it used to keep any extension the download reported.
+- **`/pipelex-inputs` no longer says the file factory makes every file but a recording**: it points at the synthetic strategy's list of what the factory makes, which leaves out CSV, plain text, JPEG and others.
+- **`/pipelex-meaning` narrows a concept's formats only when every use takes them**: it used to copy the format a `PipeDocGen` prints onto its output concept even when the method used that concept elsewhere, so a workbook concept also read by a `PipeStructure` as a CSV input started refusing CSV. A concept now lists formats only when every input, field and output it types takes them; otherwise it stays open, and a slot that needs a narrower list carries it, as the MTHDS reference's file-format section now says.
+
 ## [0.25.5] - 2026-12-10
 
 ### Added

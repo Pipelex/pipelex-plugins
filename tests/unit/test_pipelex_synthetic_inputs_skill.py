@@ -181,6 +181,56 @@ class TestPipelexSyntheticInputsSkillShape:
         assert "never uploads anything" in self.render(target_name)
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_file_for_a_method_s_input_takes_a_format_it_accepts(self, target_name: str) -> None:
+        """pipelex refuses a file outside its input's effective `file_formats` before the step reading it runs. The caller
+        passes the accepted formats in `constraints`; asked directly, the skill resolves them from the method, and when it
+        makes none of them it hands back no path, naming them, rather than a file the run would refuse."""
+        rule = self.the_line(self.render(target_name), "**A file for a method's input takes a format that input accepts**")
+        assert rule.lstrip().startswith("- `format`:"), "the rule sits where the format is settled, at step 1"
+        assert "one of `constraints`' `formats`" in rule
+        assert "one in every list the method gives it: its slot's, else its concept's along `refines`" in rule
+        assert "or for a file in a structure its field's, else that field's concept's" in rule, "a structure's field has a site of its own"
+        assert "and that of each step certain to run that receives it." in rule, "a condition's outcome judges only when it runs"
+        assert "If this skill makes none, return no path naming them." in rule
+
+    def test_a_photograph_s_format_is_read_from_its_bytes(self) -> None:
+        """pipelex judges a file by its bytes, and `gpt-image-2` returns a PNG whatever it is asked, so a photograph for
+        an input that leaves out `png` is not generated, credit unspent, and a saved image in a format the input does not
+        accept, read from its bytes, is handed back as no path rather than renamed or moved onto `target`."""
+        text = self.reference("photograph.md")
+        png = self.the_line(text, "**It comes back as a PNG**")
+        assert "leave out `png`, generate nothing: return no path, naming the formats it accepts, before any credit is spent" in png
+        assert "a `native.Image` input accepts any of them" not in text, "a list on the input narrows what it accepts"
+        assert "**Read that image's format from its bytes**, never from its extension" in text
+        unused = self.the_line(text, "**A format the input does not accept leaves the photograph unused**")
+        assert "`unknown` included, leave the image in `runs/<run_id>/`, skip step 4, and return no path" in unused
+        assert "an input with no list accepts any of them" in unused
+
+    @pytest.mark.cross_os
+    def test_the_photograph_s_format_command_prints_the_format_of_the_bytes(self, tmp_path: Path) -> None:
+        """The command runs in every shell, with no double quote inside its script, and names a file by its magic bytes,
+        whatever its extension says."""
+        text = self.reference("photograph.md")
+        commands = re.findall(r"```shell\n(.*?)\n```", text, re.DOTALL)
+        (command,) = [command for command in commands if "readFileSync" in command]
+        assert command.count('"') == 4, "a double quote inside the script does not survive Windows PowerShell 5.1"
+        node = shutil.which("node")
+        if node is None:
+            return  # the wording holds everywhere; the command itself runs where Node is installed
+        heads = {
+            "png": b"\x89PNG\r\n\x1a\n" + b"\x00" * 8,
+            "jpeg": b"\xff\xd8\xff\xe0" + b"\x00" * 8,
+            "webp": b"RIFF\x00\x00\x00\x00WEBPVP8 ",
+            "unknown": b"GIF89a" + b"\x00" * 8,
+        }
+        for expected, head in heads.items():
+            image = tmp_path / f"{expected}.png"
+            image.write_bytes(head)
+            result = run_in_platform_shell(command.replace("<image>", str(image)), cwd=tmp_path)
+            assert result.returncode == 0, result.stderr
+            assert result.stdout.strip() == expected
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_a_workbook_s_layout_is_handed_over_and_mapped_onto_the_recipe(self, target_name: str) -> None:
         """A sheet holding an Excel Table is read and filled as that Table, so a workbook a `sheet_range` takes must be
         plain rows or its test proves nothing about the user's sheet. Only `/pipelex-inputs` sees the steps that take
@@ -238,7 +288,7 @@ class TestPipelexSyntheticInputsSkillShape:
         text = self.reference("photograph.md")
         assert "no step 2 makes one when the request holds photographs alone" in text
         assert "When step 2 runs for another file of the same request, its directory serves the photographs too." in text
-        (command,) = re.findall(r"```shell\n(.*?)\n```", text, re.DOTALL)
+        (command,) = [command for command in re.findall(r"```shell\n(.*?)\n```", text, re.DOTALL) if "mkdtempSync" in command]
         assert command == """node -p "require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'synth-'))\""""
         assert command.count('"') == 2, "a double quote inside the script does not survive Windows PowerShell 5.1"
         node = shutil.which("node")
