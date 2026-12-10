@@ -153,6 +153,21 @@ CODEX_DISCOVERY_MARKETPLACE_DST = Path(".agents/plugins/marketplace.json")
 # branch reads on demand, `scripts/` the programs a skill runs by path.
 STATIC_ASSET_DIRS = ("references", "scripts")
 
+# A reference that differs by target is a template instead, `templates/skills/<skill>/references/<name>.j2`,
+# rendered to `skills/<skill>/references/<name>` beside the copied ones, so that it can name its tools
+# through `[vars.tools]` and take a form by `files` (docs/build-targets.md, "Rendered references"). The
+# same path may not also hold a static file under `skills/`: one source per shipped file.
+RENDERED_REFERENCES_DIR = "references"
+
+# Where a method's files live, the `files` variable: a bundle directory on disk, or the files of one
+# method held by the platform and reached only through the host's tools (docs/build-targets.md,
+# "Where a method's files live"). A template branches on `files == "workspace"`, so a value outside
+# this tuple would silently render the disk form; the renderer refuses it instead.
+FILES_FORMS = ("disk", "workspace")
+# Variable tables a target may only re-value: a key the defaults do not define is a misspelling,
+# which would otherwise merge in unread and leave every default in place.
+CLOSED_VAR_TABLES = ("tools",)
+
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle
 # points at) and the native content types that ground the skills, and the files a
@@ -354,6 +369,12 @@ def merge_template_vars(defaults: Mapping[str, TemplateVarValue], overrides: Map
     for key, value in overrides.items():
         override = _coerce_var(value)
         base = merged.get(key)
+        if key in CLOSED_VAR_TABLES and isinstance(base, dict) and isinstance(override, dict):
+            unknown = sorted(override.keys() - base.keys())
+            if unknown:
+                known = ", ".join(sorted(base))
+                msg = f"[vars.{key}] {', '.join(unknown)}: no such role in targets/defaults.toml (the roles are {known})"
+                raise SystemExit(msg)
         if isinstance(base, dict) and isinstance(override, dict):
             merged[key] = _merge_tables(base, override)
         else:
@@ -541,6 +562,11 @@ def render_templates(
     # Shared templates, then the platform's hook and MCP templates (indexed, never
     # defaulted: a platform with no entry is a bug, not Claude).
     platform = Platform(str(template_vars.get("platform", Platform.CLAUDE)))
+    files_form = template_vars.get("files")
+    if files_form is not None and files_form not in FILES_FORMS:
+        allowed = ", ".join(repr(form) for form in FILES_FORMS)
+        msg = f"files = {files_form!r}: where a method's files live is one of {allowed} (docs/build-targets.md, \"Where a method's files live\")"
+        raise SystemExit(msg)
     shared_names = declared(SHARED_TEMPLATES, "shared template")
     hook_names = declared(HOOK_TEMPLATES_BY_PLATFORM[platform], "hook template")
     mcp_names = declared(MCP_TEMPLATES_BY_PLATFORM[platform], "MCP template")
@@ -550,8 +576,17 @@ def render_templates(
     if include_skills is not None:
         skill_names = [name for name in skill_names if name in include_skills]
     skill_template_set = {f"skills/{name}/SKILL.md.j2" for name in skill_names}
+    reference_names = sorted(
+        {
+            path.relative_to(template_dir).as_posix()
+            for template_dir in template_dirs
+            for name in skill_names
+            for path in (template_dir / "skills" / name / RENDERED_REFERENCES_DIR).glob("*.j2")
+            if path.is_file()
+        }
+    )
 
-    all_names = sorted(skill_template_set) + shared_names + hook_names + mcp_names
+    all_names = sorted(skill_template_set) + reference_names + shared_names + hook_names + mcp_names
 
     # No templates at all (no skills found and no shared/hook templates)
     if not all_names:
@@ -581,6 +616,7 @@ def render_templates(
 
         # Map template path to output path:
         # templates/skills/X/SKILL.md.j2 -> skills/X/SKILL.md
+        # templates/skills/X/references/Y.md.j2 -> skills/X/references/Y.md
         # templates/hooks/X.sh.j2 -> hooks/X.sh
         # templates/ai.mistral.vibe/hooks.toml.j2 -> ai.mistral.vibe/hooks.toml
         output_path = base_dir / template_name.removesuffix(".j2")
@@ -1009,17 +1045,26 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # Root target: write in place (output paths already point to base_dir/...)
         result.files = rendered
     else:
-        # Non-root target: write to output directory
+        # Non-root target: write to output directory. A reference rendered from a template and a
+        # static file copied to the same path would ship whichever was written last: refuse the
+        # second source rather than pick one, before anything in the output directory changes.
+        # (A root target has no copy step: its static files are its output, so there is no second
+        # source to tell apart from a previous render.)
+        result.copied = static_asset_outputs(base_dir, output_dir, templates_dir, config.include_skills)
+        destinations = {src_path: output_dir / src_path.relative_to(base_dir) for src_path in rendered}
+        doubled = sorted(result.copied & set(destinations.values()))
+        if doubled:
+            names = ", ".join(str(path.relative_to(output_dir)) for path in doubled)
+            msg = f"{names}: produced both by a template under templates/skills/ and by a static file under skills/; delete one of the two"
+            raise SystemExit(msg)
         if not dry_run:
             output_dir.mkdir(parents=True, exist_ok=True)
             setup_static_assets(base_dir, output_dir, templates_dir, config.include_skills)
-        result.copied = static_asset_outputs(base_dir, output_dir, templates_dir, config.include_skills)
 
         for src_path, content in rendered.items():
             # Map base_dir-relative output to target output dir
             # e.g. base_dir/skills/X/SKILL.md -> output_dir/skills/X/SKILL.md
-            rel = src_path.relative_to(base_dir)
-            dst_path = output_dir / rel
+            dst_path = destinations[src_path]
             if not dry_run:
                 dst_path.parent.mkdir(parents=True, exist_ok=True)
             result.files[dst_path] = content

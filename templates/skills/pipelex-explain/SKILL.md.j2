@@ -4,9 +4,9 @@ description: Explain an MTHDS method in plain language — its contract, its flo
 {%- set skill_tools = ["Read", "Grep", "Glob"] %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_get_method
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.get_method }}
 {%- endif %}
 ---
 
@@ -20,8 +20,8 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 
 ## Requirements — the workshop is optional here
 
-- **A bundle directory needs no tool at all**: it is explained from its source, and `mthds_validate`, when present, adds the verdict line. Never refuse to explain a local bundle because the workshop is not connected.
-- **A catalog id or a published address needs the workshop**, since nothing of it is on disk. Where `mthds_get_method` is absent while the other tools answer, an id is explained at contract level, as an address is, and the explanation says which reading it is: a narrower explanation, not a stop.
+- **A bundle directory needs no tool at all**: it is explained from its source, and `{{ tools.validate }}`, when present, adds the verdict line. Never refuse to explain a local bundle because the workshop is not connected.
+- **A catalog id or a published address needs the workshop**, since nothing of it is on disk. Where `{{ tools.get_method }}` is absent while the other tools answer, an id is explained at contract level, as an address is, and the explanation says which reading it is: a narrower explanation, not a stop.
 {% set mcp_absent_lead %}the workshop is{% endset -%}
 {% set mcp_absent_suffix %} That stop is only for a target that lives on the platform — a bundle directory on disk is still explained from its source, with the verdict line left out.{% endset -%}
 {% set mcp_config_suffix %} Same scope: on a local bundle such a problem costs the verdict line and nothing else — carry on and say it was not checked.{% endset -%}
@@ -45,7 +45,7 @@ A `PipeSignature` is **pending only when no concrete pipe of the same code exist
 
 ### 3. The verdict, when the workshop is there
 
-One `mthds_validate` call on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} **From a folder, explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.** **A single file goes as `files` instead**, its `{path}` and then those of the templates its steps name: its folder may hold other methods. The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces. Into the method's directory the workshop also writes its flowchart as `method-graph.html`, rewritten on every validation, and reports it as `graph_page`. {% include "skills/shared/validate-warnings.md.j2" %}
+One `{{ tools.validate }}` call on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} **From a folder, explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.** **A single file goes as `files` instead**, its `{path}` and then those of the templates its steps name: its folder may hold other methods. The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces. Into the method's directory the workshop also writes its flowchart as `method-graph.html`, rewritten on every validation, and reports it as `graph_page`. {% include "skills/shared/validate-warnings.md.j2" %}
 
 Without the tool, explain from the source and **say the verdict was not checked**. Your own reading of the source is not a guess: the pipe types, the concepts and step 2's backlog are yours to state, saying whose reading it is. But do not present a validation verdict, a typed signature or a pending list as the workshop's when the workshop did not answer, and do not guess at validity. **On a target that is not on disk there is no such fallback.**
 
@@ -86,7 +86,7 @@ Output: final_output
 | the user asks for the explanation in a file | explain in the conversation, say this skill writes no document, and name the skill that does |
 | the workshop is absent, on a local bundle | explain from the source and say the verdict was not checked |
 | the workshop is absent, on an id or an address | stop per the Requirements: there is nothing to read |
-| `mthds_get_method` is absent while the other tools answer | explain the id at contract level, say the source was not read, and name the cause [not-on-disk.md](references/not-on-disk.md) gives |
+| `{{ tools.get_method }}` is absent while the other tools answer | explain the id at contract level, say the source was not read, and name the cause [not-on-disk.md](references/not-on-disk.md) gives |
 | an id's source comes back `truncated` | name the files you could not read and say the explanation is partial. Never describe a withheld file's pipes as absent. |
 | an id is refused | give the tool's answer: an unknown id (`pipelex.catalog.not_found`) and an empty stored source (`method.package_invalid`) are different answers, and an empty one is somebody's draft, not a wrong id |
 | a selector call answers a no-verdict problem | report its `detail` and `next_step` verbatim; hosted address and id resolution is not live everywhere yet |

@@ -3,9 +3,9 @@ name: pipelex-lab
 description: Experiment with an MTHDS method the way a lab would — frame a use case into candidate methods, write the answer key of each test case before its first run, agree a budget, then run, score every run against its key and log it, fixing the method round after round until it meets the pass bar or a stop. Use when the user says "what could I build with Pipelex", "help me try Pipelex on our invoices", "help me pick where to start", "test this method", "set up test cases", "write an answer key", "check it against the answer key", "score this run", "is it getting better", "iterate until it passes", or wants to know whether a method is good enough. Also use it first when the user wants a piece of work automated, such as "automate this", "every morning, summarise", "when an email arrives", "connect Pipelex to Gmail, Drive or Notion". It keeps the brief, the keys and the log under lab/. A run spends inference credit, so the loop starts only on the user's go on a budget.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_run_status
-  - mcp__plugin_pipelex_pipelex__mthds_run_results
-  - mcp__plugin_pipelex_pipelex__mthds_download_artifacts
+  - mcp__plugin_pipelex_pipelex__{{ tools.run_status }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.run_results }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.download_artifacts }}
 {%- endif %}
 ---
 
@@ -17,7 +17,7 @@ Start where the project stands: when `lab/<method>/` exists, read it and take up
 
 ## Requirements
 
-The loop needs the workshop: `{{ skill_prefix }}pipelex-run` starts and follows each run, and this skill reads each result with **`mthds_run_results`**, and with `mthds_run_status` and `mthds_download_artifacts`.
+The loop needs the workshop: `{{ skill_prefix }}pipelex-run` starts and follows each run, and this skill reads each result with **`{{ tools.run_results }}`**, and with `{{ tools.run_status }}` and `{{ tools.download_artifacts }}`.
 
 {% set mcp_absent_lead %}those tools are{% endset -%}
 {% set mcp_absent_suffix %} That stop comes at the loop: framing and setting up need no tool, so frame and set up, then stop before the loop.{% endset -%}
@@ -68,7 +68,7 @@ Read [key.md](references/key.md) before writing a key.
 Read [log.md](references/log.md) before the first entry: it holds the entry format, the regression rule, how a round is scored and the scorecard. The go opens a series in the log, with its budget. Then, round after round, until a stop:
 
 1. **Run every case once** through `{{ skill_prefix }}pipelex-run`'s Start a run, naming `cases/<case>/` as the directory of its inputs. The go is the consent that skill needs.
-2. **Read each whole output** from the `main_stuff.json` that `{{ skill_prefix }}pipelex-run` saved for the run, or with `mthds_run_results`, by its run id, when nothing was saved, and look at any file a key line is about beside it. **A line whose field was cut (`truncated: true`) or whose file was not seen is unscored, never passed.**
+2. **Read each whole output** from the `main_stuff.json` that `{{ skill_prefix }}pipelex-run` saved for the run, or with `{{ tools.run_results }}`, by its run id, when nothing was saved, and look at any file a key line is about beside it. **A line whose field was cut (`truncated: true`) or whose file was not seen is unscored, never passed.**
 3. **Score every Must and Must not line** as pass, fail or partial, quoting the field and the value you relied on. A reading an Also acceptable line allows passes the line it names; planted facts serve the diagnosis and are not scored.
 4. **Log each run** as log.md says: its id, its case, its cost, its duration, its score and the regressions.
 5. **Diagnose**, the inputs first, as the guard above says, then the method: which pipe produced the wrong value, and why.

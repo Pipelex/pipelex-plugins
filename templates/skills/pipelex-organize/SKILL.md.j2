@@ -3,8 +3,8 @@ name: pipelex-organize
 description: Reorganize a designed method bundle into a clear, browsable layout. Use when signature-driven construction left one .mthds file per refinement, when any existing layout needs regrouping into coherent modules (or one simple file), or when the user says "organize the bundle", "organize the method", "regroup the files", "clean up the bundle layout". Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first. Automatically follows converged {{ skill_prefix }}pipelex-design runs only when their construction-shaped layout needs it. Pure reorganization — never changes what the method does.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_save_method
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
 {%- endif %}
 ---
 
@@ -16,7 +16,7 @@ It is a **content-preserving transformation**: the method's semantics never chan
 
 ## Requirements
 
-- **`mthds_validate`** is required: this skill never reorganizes without proving the verdict is preserved.
+- **`{{ tools.validate }}`** is required: this skill never reorganizes without proving the verdict is preserved.
 {% set mcp_absent_suffix %} Do not touch the bundle files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never reorganize unvalidated.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
@@ -33,7 +33,7 @@ It is a **content-preserving transformation**: the method's semantics never chan
 
 {% include "skills/shared/catalog-id-pointer.md.j2" %}
 
-Call `mthds_validate` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Read every `.mthds` file the call sent, and record the **baseline**: `is_valid`, `is_runnable`, and the exact `pending_signatures` set. `is_valid: true` proceeds, runnable or scaffold.
+Call `{{ tools.validate }}` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Read every `.mthds` file the call sent, and record the **baseline**: `is_valid`, `is_runnable`, and the exact `pending_signatures` set. `is_valid: true` proceeds, runnable or scaffold.
 
 ### Step 2 — Plan the layout, compose the files
 
@@ -52,7 +52,7 @@ State the plan in one line (`main.mthds + extract.mthds + report.mthds`) and pro
 
 ### Step 3 — Prove equivalence before touching disk
 
-Call `mthds_validate` with **the composed candidate set** alone, inline, since nothing is written yet. The verdict must match the baseline exactly: `is_valid: true`, the same `is_runnable`, and an identical `pending_signatures` set. A mismatch means the composition dropped or duplicated something: fix the composition, never the semantics, and re-validate. **A bundle whose `PipeDocGen` steps name template files skips this proof**: a template file travels only beside `.mthds` files read from disk, so Step 4's confirmation, with its rollback, proves the layout instead.
+Call `{{ tools.validate }}` with **the composed candidate set** alone, inline, since nothing is written yet. The verdict must match the baseline exactly: `is_valid: true`, the same `is_runnable`, and an identical `pending_signatures` set. A mismatch means the composition dropped or duplicated something: fix the composition, never the semantics, and re-validate. **A bundle whose `PipeDocGen` steps name template files skips this proof**: a template file travels only beside `.mthds` files read from disk, so Step 4's confirmation, with its rollback, proves the layout instead.
 
 ### Step 4 — Swap the layout
 

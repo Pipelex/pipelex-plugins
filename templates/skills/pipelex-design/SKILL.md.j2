@@ -3,10 +3,10 @@ name: pipelex-design
 description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". A re-entry takes a bundle directory or a catalog id (mt_…).
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_models
-  - mcp__plugin_pipelex_pipelex__mthds_save_method
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.models }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
 {%- endif %}
 ---
 
@@ -16,7 +16,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 ## Requirements
 
-- **`mthds_validate`** and **`mthds_inputs_template`** are required: this skill never guesses at validity.
+- **`{{ tools.validate }}`** and **`{{ tools.inputs_template }}`** are required: this skill never guesses at validity.
 {% set mcp_absent_lead %}the tools are{% endset -%}
 {% set mcp_absent_suffix %} Do not write `.mthds` files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never silently skip validation.{% endset -%}
@@ -24,7 +24,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 ## Guards
 
-- **Every claimed checkpoint or completion state comes from `mthds_validate` over all bundle files.**
+- **Every claimed checkpoint or completion state comes from `{{ tools.validate }}` over all bundle files.**
 - **Never write `inputs.json`.** Only a sample input, or a run on real data, goes to `{{ skill_prefix }}pipelex-inputs`.
 - **An example's values, numbers too, stay out of the method and any test input but a given sample input.**
 - **This skill never runs a method**: a run needs inputs and spends inference credit.
@@ -62,7 +62,7 @@ Design the whole graph in memory, then write `main.mthds` in the bundle home, to
 
 ### 5. Validate
 
-Call `mthds_validate`. {% include "skills/shared/validate-call.md.j2" %}
+Call `{{ tools.validate }}`. {% include "skills/shared/validate-call.md.j2" %}
 
 Branch on the **structured verdict**, never on transport: `is_valid: true` is complete with `is_runnable: true` and nothing pending, else a scaffold whose backlog is the summary's `## Pending signatures`; on `is_valid: false`, fix from `errors[]`, then re-validate. {% include "skills/shared/validate-warnings.md.j2" %}
 
@@ -71,7 +71,7 @@ Branch on the **structured verdict**, never on transport: `is_valid: true` is co
 For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
 1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally {% if platform == "claude" %}invokes `{{ skill_prefix }}pipelex-organize`{% else %}opens `../pipelex-organize/SKILL.md` and follows it{% endif %}; a result already coherent in either mode skips it.
-2. **Project the input schema**: `mthds_inputs_template` with the gate's source and `explicit: false`; show the compact template.
+2. **Project the input schema**: `{{ tools.inputs_template }}` with the gate's source and `explicit: false`; show the compact template.
 3. **Present the flow** as concise text. {% include "skills/shared/graph-page.md.j2" %}
 4. **Warn again for a `PipeFunc`**, naming its pipes: {% include "skills/shared/pipefunc-warning.md.j2" %}
 5. **Pass 2, never skipped**: {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle now.

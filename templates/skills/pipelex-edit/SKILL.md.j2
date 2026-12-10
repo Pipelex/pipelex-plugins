@@ -3,10 +3,10 @@ name: pipelex-edit
 description: Edit an existing MTHDS method bundle (.mthds files). Use when the user says "change this pipe", "update the prompt", "rename this concept", "rename this pipe", "change the model", "tweak the instructions", "modify the method", "edit mt_abc123", or wants any modification to an existing .mthds bundle. Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first. Applies contract-preserving edits directly and routes structural or contract changes to {{ skill_prefix }}pipelex-design.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_models
-  - mcp__plugin_pipelex_pipelex__mthds_save_method
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.models }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
 {%- endif %}
 ---
 
@@ -20,8 +20,8 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 
 ## Requirements
 
-- **`mthds_validate`** is required: it proves every edit.{% if platform != "agent-skills" %} **Never declare an edit done on the hook's silence alone**: its semantic stage is skipped without an API key.{% endif %}
-{% set mcp_requirements_extra %}- **`mthds_inputs_template`** is needed only by Step 6, when the edit could have touched the input template. **`mthds_models`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.{% endset -%}
+- **`{{ tools.validate }}`** is required: it proves every edit.{% if platform != "agent-skills" %} **Never declare an edit done on the hook's silence alone**: its semantic stage is skipped without an API key.{% endif %}
+{% set mcp_requirements_extra %}- **`{{ tools.inputs_template }}`** is needed only by Step 6, when the edit could have touched the input template. **`{{ tools.models }}`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
 
 ## Mode Selection
@@ -51,7 +51,7 @@ Check the requested change against the scope split at the top. **Read a file the
 
 ### Step 3: Baseline verdict
 
-Validate the whole bundle **before editing**: call `mthds_validate` on the bundle directory, and branch on the structured verdict, never on transport. {% include "skills/shared/validate-call.md.j2" %}
+Validate the whole bundle **before editing**: call `{{ tools.validate }}` on the bundle directory, and branch on the structured verdict, never on transport. {% include "skills/shared/validate-call.md.j2" %}
 
 - `is_valid: true` → record whether it is runnable or a scaffold (non-empty `pending_signatures`). That same state must hold after your edits.
 - `is_valid: false` → the bundle is broken **before** your change: surface the `errors[]` and the Markdown summary, and offer to repair first. **Never edit on a broken baseline.**
@@ -64,15 +64,15 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 - **Rename a concept**: the declaration, every `inputs`/`output` mention, `refines` references, `concept` fields inside structures, and field-reads in prompts (a `$var.field` stays keyed to the *variable*, but construct `from` paths and concept-typed fields name the concept).
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
-- **Change a model reference**: read [the model references]({{ shared_dir }}/writing-mthds.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `mthds_models`.
+- **Change a model reference**: read [the model references]({{ shared_dir }}/writing-mthds.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `{{ tools.models }}`.
 
 ### Step 5: Re-validate
 
-Same whole-bundle `mthds_validate` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is on disk but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
+Same whole-bundle `{{ tools.validate }}` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is on disk but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
 
 ### Step 6: Inputs refresh check
 
-When the edit could have changed the input template (a renamed main-pipe input variable, a renamed boundary concept) and an `inputs.json` sits next to the bundle, re-project it: call `mthds_inputs_template` with Step 3's source and `explicit: false`, and compare its keys with `inputs.json`. Pure key renames may be applied in place; anything beyond that goes to `{{ skill_prefix }}pipelex-inputs`. Otherwise skip this step.
+When the edit could have changed the input template (a renamed main-pipe input variable, a renamed boundary concept) and an `inputs.json` sits next to the bundle, re-project it: call `{{ tools.inputs_template }}` with Step 3's source and `explicit: false`, and compare its keys with `inputs.json`. Pure key renames may be applied in place; anything beyond that goes to `{{ skill_prefix }}pipelex-inputs`. Otherwise skip this step.
 
 ### Step 7: Report
 

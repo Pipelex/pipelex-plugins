@@ -25,7 +25,9 @@ class TestPipelexExplainSkillShape:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    REFERENCES_DIR = REPO_ROOT / "skills" / "pipelex-explain" / "references"
+    # Rendered rather than copied since the workspace form joined it (docs/build-targets.md, "Rendered
+    # references"): the prod target's rendering is the disk form every in-repo target ships.
+    REFERENCES_DIR = REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references"
     SHIPPED = ("not-on-disk.md",)
 
     def render(self, target_name: str) -> str:
@@ -76,12 +78,12 @@ class TestPipelexExplainSkillShape:
         assert "That stop is only for a target that lives on the platform" in requirements
         assert "Same scope: on a local bundle such a problem costs the verdict line and nothing else" in requirements
 
-    def test_the_reference_is_static_and_says_when_it_is_read(self) -> None:
-        """References are copied verbatim into every target and never rendered, so a template expression in one
-        ships as literal braces; and each opens by naming the condition that sends the model to it."""
+    def test_the_reference_renders_whole_and_says_when_it_is_read(self) -> None:
+        """The reference is rendered, so no template syntax may survive into what ships; and it opens by naming
+        the condition that sends the model to it."""
         for name in self.SHIPPED:
             text = self.reference(name)
-            assert "{{" not in text and "{%" not in text, f"references/{name} carries template syntax, which is never rendered"
+            assert "{{" not in text and "{%" not in text, f"references/{name} ships template syntax"
             first_paragraph = text.split("\n\n")[1]
             assert first_paragraph.startswith("Read this when "), f"references/{name} does not open with its entry condition"
 
@@ -94,7 +96,7 @@ class TestPipelexExplainSkillShape:
             assert "references/" not in text, f"references/{name} names another reference"
 
     def test_the_reference_carries_no_per_target_spelling(self) -> None:
-        """A static reference is the same file on every target, so it cannot name a harness or its tool
+        """The reference renders the same on every in-repo target, so it cannot name a harness or its tool
         spelling."""
         for name in self.SHIPPED:
             text = self.reference(name)
@@ -104,7 +106,8 @@ class TestPipelexExplainSkillShape:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_every_target_ships_the_reference_byte_for_byte(self, target_name: str) -> None:
-        """The committed target copies are the ones a user installs, so compare against those."""
+        """The committed target copies are the ones a user installs, so compare each against the prod target's:
+        the disk form, the same on every harness."""
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         installed = resolve_output_dir(self.REPO_ROOT, config.source) / "skills" / "pipelex-explain" / "references"
         assert sorted(path.name for path in installed.iterdir()) == sorted(self.SHIPPED), f"{target_name}: stale or missing references"

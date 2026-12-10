@@ -46,6 +46,7 @@ from typing import cast
 
 from scripts.gen_skill_docs import (
     GIT_DIR_NAME,
+    RENDERED_REFERENCES_DIR,
     STATIC_ASSET_DIRS,
     TARGETS_DIR_NAME,
     TEMPLATES_DIR_NAME,
@@ -376,6 +377,15 @@ def declaration_errors(target: OutsideTarget, upstream_root: Path = UPSTREAM_ROO
         elif not _is_static_asset(rel):
             errors.append(f"{rel}: the render copies only a skill's references/ and scripts/ from {SKILLS_DIR_NAME}/; move it there, or delete it")
             continue
+        else:
+            rendered_by = f"{TEMPLATES_DIR_NAME}/{rel}.j2"
+            if (upstream_root / rendered_by).is_file():
+                errors.append(
+                    f"{rel}: upstream renders this file from {rendered_by}, so a static file here would ship beside it; "
+                    f"replace the template instead: a file at {rendered_by} under the source root, declared in [render.replaces] "
+                    f'as "{rendered_by}" = "{file_sha256(upstream_root / rendered_by)}" once you have read it'
+                )
+                continue
         upstream_file = upstream_root / rel
         if upstream_file.is_file() and not any(rel in entries for entries in target.declarations().values()):
             errors.append(
@@ -476,16 +486,28 @@ def render_outside(target: OutsideTarget, upstream_root: Path = UPSTREAM_ROOT) -
     files: dict[str, OutputFile] = {}
     for output_path, content in rendered.items():
         parts = output_path.parts
-        if len(parts) != 3 or parts[0] != SKILLS_DIR_NAME:
-            msg = f"the agent-skills platform rendered {output_path}, which is neither a skill nor a shared file"
+        is_reference = len(parts) == 4 and parts[2] == RENDERED_REFERENCES_DIR
+        if (len(parts) != 3 and not is_reference) or parts[0] != SKILLS_DIR_NAME:
+            msg = f"the agent-skills platform rendered {output_path}, which is neither a skill, a skill's reference nor a shared file"
             raise SystemExit(msg)
-        if parts[1] == SHARED_DIR_NAME:
+        if parts[1] == SHARED_DIR_NAME and not is_reference:
             shared[parts[2]] = content
         else:
-            files[f"{parts[1]}/{parts[2]}"] = OutputFile(content.encode("utf-8"))
+            files["/".join(parts[1:])] = OutputFile(content.encode("utf-8"))
     sources = ((upstream_root, upstream_assets), (target.source_root, outside_files))
     for skill in skills:
-        files.update(_static_assets(target, sources, skill))
+        assets = _static_assets(target, sources, skill)
+        # A reference rendered from a template and a static file at the same path: the static one
+        # would silently win. Refuse it as `build_target` does, naming the static file to drop.
+        doubled = sorted(assets.keys() & files.keys())
+        if doubled:
+            names = ", ".join(f"{SKILLS_DIR_NAME}/{rel}" for rel in doubled)
+            msg = (
+                f"[{target.name}] {names}: produced both by a rendered reference and by a static file; "
+                "drop the static file in [render.drops], or delete it from your own skills/"
+            )
+            raise SystemExit(msg)
+        files.update(assets)
     match target.shared_layout:
         case SharedLayout.BESIDE:
             files.update(_shared_closure(files, SHARED_DIR_NAME, shared))

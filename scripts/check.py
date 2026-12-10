@@ -145,6 +145,18 @@ VERSION_FLOOR_STATIC_REFS: list[tuple[str, str, str]] = [
 # can satisfy is that somebody deletes it.
 TEMPLATE_FLOOR_LOOKALIKES: set[tuple[str, str]] = set()
 
+# The tool vocabulary (`[vars.tools]` in targets/defaults.toml): a template names a tool through
+# it, `{{ tools.validate }}`, and never spells the name, so that a target whose server names its
+# tools otherwise renders every skill with its own names. `check_tool_vocabulary` refuses any
+# identifier of the workshop's `mthds_` family in a template, a name the table holds or one it
+# does not hold yet, except the identifiers below, which are not tools: each is keyed on the
+# template that holds it, with what it is.
+JINJA_COMMENT_PATTERN = re.compile(r"\{#.*?#\}", re.DOTALL)
+TOOL_NAME_PATTERN = re.compile(r"(?<![A-Za-z0-9])mthds_[a-z][a-z0-9_]*")
+TEMPLATE_TOOL_LOOKALIKES: dict[tuple[str, str], str] = {
+    ("templates/skills/shared/writing-mthds.md.j2", "mthds_version"): "the [package] key of a METHODS.toml example, not a tool",
+}
+
 DEFAULTS_FILE = "defaults.toml"
 CLAUDE_MARKETPLACE_PATH = Path(".claude-plugin/marketplace.json")
 CODEX_MARKETPLACE_PATH = Path("packaging/codex-marketplace.json")
@@ -957,6 +969,61 @@ def _hardcoded_floors_in_templates(base_dir: Path, floors: dict[str, str]) -> li
     return errors
 
 
+def load_tool_vocabulary(base_dir: Path) -> dict[str, str]:
+    """Read `[vars.tools]` from the target defaults: each role and the tool name it stands for."""
+    defaults_path = base_dir / TARGETS_DIR_NAME / DEFAULTS_FILE
+    raw = tomllib.loads(defaults_path.read_text(encoding="utf-8"))
+    tools = raw.get("vars", {}).get("tools", {})
+    return {str(key): str(value) for key, value in tools.items()}
+
+
+def check_tool_vocabulary(base_dir: Path) -> list[str]:
+    """A template names every tool through `[vars.tools]`, and every role of the table is read.
+
+    A tool name spelled in a template renders right on every target whose server uses the
+    workshop's names, and wrong on the first one that overrides the table, with every other
+    check green: the rendered skill still names a tool, only not one the session has. So no
+    template may spell an identifier of the `mthds_` family, whether the table already holds it
+    (write the role instead) or not (add a role, then write it), unless
+    `TEMPLATE_TOOL_LOOKALIKES` names it as something other than a tool. A role no template reads
+    is a table entry nothing renders, which a target would override to no effect.
+    """
+    errors: list[str] = []
+    vocabulary = load_tool_vocabulary(base_dir)
+    if not vocabulary:
+        return [f"{TARGETS_DIR_NAME}/{DEFAULTS_FILE}: [vars.tools] is missing or empty"]
+    role_of = {name: role for role, name in vocabulary.items()}
+    templates_dir = base_dir / "templates"
+    if not templates_dir.is_dir():
+        return errors
+    read_roles: set[str] = set()
+    for template in sorted(templates_dir.rglob("*.j2")):
+        text = template.read_text(encoding="utf-8")
+        rel = template.relative_to(base_dir).as_posix()
+        # A role counts as read only where Jinja reads it: a mention in a `{# … #}` comment renders nothing.
+        code = JINJA_COMMENT_PATTERN.sub("", text)
+        read_roles.update(role for role in vocabulary if re.search(rf"{{[{{%][^}}]*\btools\.{role}\b", code))
+        for match in TOOL_NAME_PATTERN.finditer(text):
+            name = match.group(0)
+            if (rel, name) in TEMPLATE_TOOL_LOOKALIKES:
+                continue
+            line = text[: match.start()].count("\n") + 1
+            role = role_of.get(name)
+            if role is not None:
+                errors.append(f"{rel}:{line}: spells the tool name {name} — write `{{{{ tools.{role} }}}}` so a target's vocabulary reaches it")
+            else:
+                errors.append(
+                    f"{rel}:{line}: spells {name}, which [vars.tools] has no role for — add a role for it to "
+                    f"{TARGETS_DIR_NAME}/{DEFAULTS_FILE} and write `{{{{ tools.<role> }}}}`, "
+                    "or name it in TEMPLATE_TOOL_LOOKALIKES if it is not a tool"
+                )
+    errors.extend(
+        f"{TARGETS_DIR_NAME}/{DEFAULTS_FILE}: [vars.tools] role `{role}` is read by no template — remove it, or name its tool through it"
+        for role in sorted(vocabulary.keys() - read_roles)
+    )
+    return errors
+
+
 def check_python_pin(base_dir: Path) -> list[str]:
     """Hold `.python-version` to the floors in `pyproject.toml`, and every workflow to the file.
 
@@ -1662,6 +1729,13 @@ def run_shared_checks(base_dir: Path) -> bool:
         check_version_floors(base_dir),
         "FAIL: A version floor drifted from [vars.floors], or did not reach the built skills.",
         "  Version floors match [vars.floors] and reach every target.",
+    )
+
+    failed |= _run_check(
+        "Checking every template names its tools through [vars.tools]...",
+        check_tool_vocabulary(base_dir),
+        "FAIL: A template spells a tool's name, or a role of [vars.tools] is read by no template.",
+        "  Every template names its tools through [vars.tools], and every role is read.",
     )
 
     failed |= _run_check(

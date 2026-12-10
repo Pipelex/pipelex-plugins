@@ -3,10 +3,10 @@ name: pipelex-integrate
 description: Wire an MTHDS method into a Python or TypeScript codebase with generated, drift-proof types and one typed call site that runs it through @pipelex/sdk or pipelex-sdk. Use when the user says "use this method in my app", "call this from my code", "generate types for this method", "wire the method into my project", "typed client for this method", "refresh the generated types", "the types are stale", or wants application code that runs a .mthds method — from a local bundle, a catalog id (mt_…) or a published method_ref address. Also the refresh path after a bundle edit. Not for authoring or editing the method itself ({{ skill_prefix }}pipelex-design, {{ skill_prefix }}pipelex-edit), and not for a project that does not exist yet ({{ skill_prefix }}pipelex-scaffold).
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_codegen
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_list_methods
+  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.codegen }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
+  - mcp__plugin_pipelex_pipelex__{{ tools.list_methods }}
 {%- endif %}
 ---
 
@@ -18,15 +18,15 @@ description: Wire an MTHDS method into a Python or TypeScript codebase with gene
 
 {% set mcp_absent_lead %}a tool is{% endset -%}
 {% set mcp_config_parenthetical = "" -%}
-{% set mcp_config_suffix %} A **403** on `mthds_codegen` is a feature gate, not a key problem.{% endset -%}
+{% set mcp_config_suffix %} A **403** on `{{ tools.codegen }}` is a feature gate, not a key problem.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
-- **`mthds_list_methods`** is optional, for a method named without its id; never stop for it.
+- **`{{ tools.list_methods }}`** is optional, for a method named without its id; never stop for it.
 
 ## Guards
 
 Automatic unless the user asks to be walked through it; pause only for a genuinely ambiguous choice or where a step asks.
 
-- **The write arm, always.** Every `mthds_codegen` call passes `output_dir`; a refused or failed write is a refusal, never a reason to write the returned bytes yourself.
+- **The write arm, always.** Every `{{ tools.codegen }}` call passes `output_dir`; a refused or failed write is a refusal, never a reason to write the returned bytes yourself.
 - **Generated files are never opened for editing, never formatted, never linted**; a failure inside the tree is reported, never patched.
 - **Never delete an orphan, and never offer to clean orphans up**.
 - **Never generate from one source and run from another**: the call site runs the selector the sidecar records.
@@ -52,7 +52,7 @@ Before step 2, read your branch: a `codegen` script or Makefile target, or a `so
 
 ### 2. Validate
 
-**`mthds_validate`** with the selector: integrable is `status: "ok"`, `is_valid: true`, `is_runnable: true`, `pending_signatures: []`. Anything else is a stop.
+**`{{ tools.validate }}`** with the selector: integrable is `status: "ok"`, `is_valid: true`, `is_runnable: true`, `pending_signatures: []`. Anything else is a stop.
 
 ### 3. The signature
 
@@ -78,7 +78,7 @@ Put the generated directory and the gate script step 10 copies in the formatter'
 
 ### 6. Generate
 
-**`mthds_codegen`** with the selector, `target` and `output_dir`, relative to the workshop's working directory. Branch on the result:
+**`{{ tools.codegen }}`** with the selector, `target` and `output_dir`, relative to the workshop's working directory. Branch on the result:
 
 - `status: "ok"`, `is_valid: true`, `output_dir` present → written; clean when `is_current: true` with an empty `orphans[]`.
 - **`orphans[]` non-empty and `drifts[]` empty** → carry on to step 7 and read [references/orphans.md](references/orphans.md). Read it off the two lists, never from `is_current`; `drifts[]` is present only when non-empty, so no `drifts` is the empty case.
