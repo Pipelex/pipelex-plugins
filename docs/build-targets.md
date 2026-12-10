@@ -309,9 +309,9 @@ make check                   # aggregate target
 The underlying script accepts:
 
 ```bash
-python scripts/gen_skill_docs.py --target prod        # one target
-python scripts/gen_skill_docs.py --target all         # all targets
-python scripts/gen_skill_docs.py --target prod --check # freshness check
+python -m scripts.gen_skill_docs --target prod        # one target
+python -m scripts.gen_skill_docs --target all         # all targets
+python -m scripts.gen_skill_docs --target prod --check # freshness check
 ```
 
 ## Adding a new target

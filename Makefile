@@ -109,7 +109,7 @@ fui: fix-unused-imports ## Shorthand -> fix-unused-imports
 
 check-shared: install ## Verify shared refs + target versions + template freshness + format + lint + typecheck
 	@$(VENV_PYTHON) scripts/check.py --scope shared
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target all --check
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all --check
 	@$(VENV_RUFF) format --check .
 	@$(VENV_RUFF) check .
 # `ignore = ["F401"]` in pyproject hides unused imports from the line above;
@@ -202,10 +202,10 @@ help: ## Show this help
 ##########################################################################################
 
 gen-skill-docs: install ## Generate SKILL.md from .j2 templates (use TARGET=name to build one target)
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target $(TARGET)
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target $(TARGET)
 
 build: install ## Build all targets (prod + codex + mistral-vibe)
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target all
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all
 	@echo "Done: built all targets"
 
 # The outside-target smoke fixture, whose rendering is committed beside its source. The render refuses an

@@ -19,13 +19,15 @@ It is a **content-preserving transformation**: the method's semantics never chan
 - **`{{ tools.validate }}`** is required: this skill never reorganizes without proving the verdict is preserved.
 {% set mcp_absent_suffix %} Do not touch the bundle files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never reorganize unvalidated.{% endset -%}
-{% include "skills/shared/mcp-requirements.md.j2" %}
+{% include "skills/shared/mcp-requirements.md.j2" %}{% if files == "workspace" %}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- endif %}
 
 ## Guards
 
 - **Change the layout, never the method.** A declaration may move to another file and be reordered, a non-root file may be renamed, a `PipeSignature` header whose code has a concrete definition anywhere in the library is dropped, per-file `domain = "..."` lines are absorbed into the files that survive, and a `PipeDocGen` step moved to another directory has its `template_file` rewritten to reach the same file, which is layout too. Nothing else changes: pipe and concept codes, the `domain`, `main_pipe`, `description`, `system_prompt`; any pipe's `inputs`/`output`, `type`, prompts, steps, branches, outcomes or other body field; any concept's `description`, `refines` or structure fields.
 - **An unsatisfied signature** — a `PipeSignature` with no concrete definition, a scaffold's backlog — **is kept**, deduplicated to one header per code, never dropped.
-- **Keep every original file's content until the new layout is confirmed on disk.**
+- **Keep every original file's content until the new layout is confirmed {% if files == "workspace" %}written{% else %}on disk{% endif %}.**
 
 ## Process
 
@@ -46,19 +48,19 @@ Map the structure from the main pipe down: the subtrees, the pipes and concepts 
 - **Progressive discovery is the test**: the root plus one module file holds everything relevant to one step.
 - A still-pending signature sits in the module of the controller that wires it.
 
-**A `PipeDocGen` step's template is the file its `template_file` reaches from the directory of the `.mthds` file holding the step**: record each one's real path (`node -p "fs.realpathSync(process.argv[1])" "<path>"`) before composing, and never move or rename a template file. When the plan moves a step to a file in another directory, its `template_file` becomes the forward-slash path that reaches the same file from there; when only a path through `..` would, which the runner refuses, that step does not move.
+**A `PipeDocGen` step's template is the file its `template_file` reaches from the directory of the `.mthds` file holding the step**: record each one's {% if files == "workspace" %}tree path{% else %}real path (`node -p "fs.realpathSync(process.argv[1])" "<path>"`){% endif %} before composing, and never move or rename a template file. When the plan moves a step to a file in another directory, its `template_file` becomes the forward-slash path that reaches the same file from there; when only a path through `..` would, which the runner refuses, that step does not move.
 
 State the plan in one line (`main.mthds + extract.mthds + report.mthds`) and proceed; never ask. Compose every file in memory, **copying each declaration verbatim** into its file, one declaration per concept and one entry per pipe, top-down within each file.
 
-### Step 3 — Prove equivalence before touching disk
+### Step 3 — Prove equivalence before touching {% if files == "workspace" %}the files{% else %}disk{% endif %}
 
-Call `{{ tools.validate }}` with **the composed candidate set** alone, inline, since nothing is written yet. The verdict must match the baseline exactly: `is_valid: true`, the same `is_runnable`, and an identical `pending_signatures` set. A mismatch means the composition dropped or duplicated something: fix the composition, never the semantics, and re-validate. **A bundle whose `PipeDocGen` steps name template files skips this proof**: a template file travels only beside `.mthds` files read from disk, so Step 4's confirmation, with its rollback, proves the layout instead.
+{% if workspace.selector == "method_id" and files == "workspace" %}`{{ tools.validate }}` reads only the files written, so nothing here proves a composition before it is written: Step 4's confirmation, with its rollback, proves the layout.{% else %}Call `{{ tools.validate }}` with **the composed candidate set** alone, inline, since nothing is written yet. The verdict must match the baseline exactly: `is_valid: true`, the same `is_runnable`, and an identical `pending_signatures` set. A mismatch means the composition dropped or duplicated something: fix the composition, never the semantics, and re-validate. **A bundle whose `PipeDocGen` steps name template files skips this proof**: a template file travels only beside `.mthds` files read from disk, so Step 4's confirmation, with its rollback, proves the layout instead.{% endif %}
 
 ### Step 4 — Swap the layout
 
 1. Write every file of the new layout. **A new file may take the path of a `.mthds` file Step 1's call sent, never that of any other existing file**: name it otherwise.
 2. Delete every `.mthds` file Step 1's call sent (`files_sent`, or the files it listed) that is not part of the new layout. **Delete no other file, and never one under a `runs/` directory; leave `inputs.json`, input files and anything else alone.**
-3. **Confirm on disk**: validate the bundle once more, as in Step 1{% if platform != "agent-skills" %}, since the hook may have reformatted what was written{% endif %}, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the real path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
+3. **Confirm {% if files == "workspace" %}what was written{% else %}on disk{% endif %}**: validate the bundle once more, as in Step 1{% if platform != "agent-skills" and files != "workspace" %}, since the hook may have reformatted what was written{% endif %}, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the real path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
 4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. The swap ends either proven equivalent or fully rolled back.
 
 ### Step 5 — Report
@@ -67,8 +69,8 @@ One short summary: the layout, one line per file saying what it holds, and the p
 
 **When invoked on its own rather than by `{{ skill_prefix }}pipelex-design`** (whose delivery step carries both notices), end with them, since an identical verdict still rewrote every file:
 
-1. {% include "skills/shared/stale-types-notice.md.j2" %}
-2. {% include "skills/shared/saved-copy-notice.md.j2" %}
+{% if files == "workspace" %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% else %}1. {% include "skills/shared/stale-types-notice.md.j2" %}
+2. {% include "skills/shared/saved-copy-notice.md.j2" %}{% endif %}
 
 ## Stops
 

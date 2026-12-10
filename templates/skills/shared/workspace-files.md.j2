@@ -1,0 +1,26 @@
+{#- Where a method's files live on a host without a disk (`files = "workspace"`),
+   said once in the Requirements of every skill that reads or writes them:
+   design, edit, meaning, organize, explain and inputs. The disk forms of
+   those skills speak of a bundle directory read and written with the
+   harness's file tools; on such a host the method's whole tree, its `.mthds`
+   files, templates and `inputs.json`, is reached only through the host's
+   file tools, named through the `file_*` roles of the tool vocabulary, so
+   this bullet maps the one onto the other instead of every step saying it
+   again. It replaces the mapping the Studio's build assistant appended to
+   each skill in a note of its own.
+
+   `workspace.selector` says how those tools name the method: on a chat host
+   every call carries the method's catalog id as `method_id`, since a
+   conversation may open any method of the organization; the build
+   assistant's work on the one method open in its workspace.
+   `workspace_files_read_only`, set by explain, keeps to the reading tools.
+
+   Each write and edit is checked by the tool and saved to the method's
+   draft as it lands, which is why the skills' closing save and their hook
+   sentences have workspace forms of their own.
+
+   Strips its own trailing newline (the closing comment below), so the
+   including template supplies the line break. -#}
+{%- set read_only = workspace_files_read_only | default(false) -%}
+- **The method's files live in its {% if workspace.selector == "method_id" %}draft{% else %}workspace{% endif %}, not on a disk**: {% if read_only %}list, read and search them only with `{{ tools.file_list }}`, `{{ tools.file_read }}` and `{{ tools.file_search }}`{% else %}list, read, search, write, edit and delete them only with `{{ tools.file_list }}`, `{{ tools.file_read }}`, `{{ tools.file_search }}`, `{{ tools.file_write }}`, `{{ tools.file_edit }}` and `{{ tools.file_delete }}`{% endif %}{% if workspace.selector == "method_id" %}, each taking the method's catalog id (`mt_…`) as `method_id`{% endif %}, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read{% if not read_only %}, write, edit{% endif %} or search a file of the bundle, use them: the bundle directory is the method's root.{% if not read_only %} **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.{% endif %}
+{#- -#}

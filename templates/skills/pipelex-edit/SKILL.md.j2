@@ -20,9 +20,11 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 
 ## Requirements
 
-- **`{{ tools.validate }}`** is required: it proves every edit.{% if platform != "agent-skills" %} **Never declare an edit done on the hook's silence alone**: its semantic stage is skipped without an API key.{% endif %}
+- **`{{ tools.validate }}`** is required: it proves every edit.{% if platform != "agent-skills" and files != "workspace" %} **Never declare an edit done on the hook's silence alone**: its semantic stage is skipped without an API key.{% endif %}
 {% set mcp_requirements_extra %}- **`{{ tools.inputs_template }}`** is needed only by Step 6, when the edit could have touched the input template. **`{{ tools.models }}`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.{% endset -%}
-{% include "skills/shared/mcp-requirements.md.j2" %}
+{% include "skills/shared/mcp-requirements.md.j2" %}{% if files == "workspace" %}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- endif %}
 
 ## Mode Selection
 
@@ -68,7 +70,7 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 
 ### Step 5: Re-validate
 
-Same whole-bundle `{{ tools.validate }}` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is on disk but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
+Same whole-bundle `{{ tools.validate }}` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). {% include "skills/shared/validate-warnings.md.j2" %} On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is {% if files == "workspace" %}written{% else %}on disk{% endif %} but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
 
 ### Step 6: Inputs refresh check
 
@@ -80,9 +82,9 @@ State what changed (files and constructs), give the verdict line from the summar
 
 **Then pass 2, never skipped**: once the edit's verdict holds, {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give these two notices after it.
 
-**Generated types may now be stale.** {% include "skills/shared/stale-types-notice.md.j2" %}
+{% if files != "workspace" %}**Generated types may now be stale.** {% include "skills/shared/stale-types-notice.md.j2" %}
 
-{% include "skills/shared/saved-copy-notice.md.j2" %}
+{% endif %}{% include "skills/shared/saved-copy-notice.md.j2" %}
 
 ## Stops
 

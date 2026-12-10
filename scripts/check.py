@@ -160,6 +160,33 @@ TEMPLATE_TOOL_LOOKALIKES: dict[tuple[str, str], str] = {
 DEFAULTS_FILE = "defaults.toml"
 CLAUDE_MARKETPLACE_PATH = Path(".claude-plugin/marketplace.json")
 CODEX_MARKETPLACE_PATH = Path("packaging/codex-marketplace.json")
+# The Claude marketplace only test accounts add, which lists the chat target's plugin until its evals
+# pass; the public marketplace above must not list it before then (docs/build-targets.md, "The chat
+# target"). Claude Code adds it by the file's raw URL, so each plugin's source is a `git-subdir` object
+# naming this repository and the plugin's directory in it.
+CLAUDE_TEST_MARKETPLACE_PATH = Path("packaging/claude-test-marketplace.json")
+# The chat target's packages: what each carries beside its skills, and what neither may carry.
+AGENT_PLUGINS_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+AGENT_PLUGIN_MANIFEST_KEYS = frozenset(
+    {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
+)
+AGENT_PLUGIN_NAME_PATTERN = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$")
+# ChatGPT refuses a skill whose `<plugin>:<skill>` name runs past this many characters.
+CHAT_QUALIFIED_SKILL_NAME_MAX = 64
+# A directory claude.ai refuses in a plugin, or one a chat plugin has no use for.
+CHAT_REFUSED_DIRS = ("bin", "hooks", "mcp", "ai.mistral.vibe", ".codex-plugin")
+# No command at all in a chat package (the design's section 7.3): its host runs none. A fence in a shell's
+# language is refused whole; an inline code span or a line of an unnamed fence is refused when it starts by
+# invoking a shell, an interpreter or a tool a terminal runs, with an argument after it, so that naming
+# `python3` in a sentence is not a command and `python3 make.py` is.
+CHAT_COMMAND_FENCE_LANGUAGES = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat", "fish"})
+CHAT_COMMAND_PATTERN = re.compile(
+    r"^\s*(?:\$\s+|sudo\s+)?"
+    r"(?:bash|sh|zsh|fish|pwsh|powershell|cmd|node|npx|npm|pnpm|yarn|bun|deno|python|python3|py|uv|uvx|pip|pip3|pipx|"
+    r"curl|wget|git|gh|make|docker|soffice|libreoffice|brew|apt|apt-get|ruby|perl|php|java|go|cargo|"
+    r"pipelex|pipelex-agent|mthds-agent|plxt|claude|codex|vibe|cd|cp|mv|rm|mkdir|cat|ls|chmod|echo|export|open)"
+    r"(?:\.exe)?\s+\S"
+)
 
 # The interpreter the repository develops on, which uv reads in every command and CI reads
 # through `actions/setup-python`'s `python-version-file`. `check_python_pin` holds it to the
@@ -272,7 +299,7 @@ def check_target_platforms(base_dir: Path) -> list[str]:
         if platform.is_outside_only:
             errors.append(
                 f"targets/{target_name}.toml: platform {platform.value!r} is for outside targets only, rendered by "
-                "scripts/outside_render.py; an in-repo target renders for claude, codex or mistral-vibe"
+                "scripts/outside_render.py; an in-repo target renders for claude, codex, mistral-vibe or chat"
             )
     return errors
 
@@ -420,9 +447,19 @@ def check_marketplace_plugins(base_dir: Path) -> list[str]:
                             f"{CLAUDE_MARKETPLACE_PATH} metadata.version {marketplace_version!r} lags behind Claude target version {expected_floor!r}"
                         )
 
+    chat_names = {
+        str(config.get("plugin", {}).get("name", name))
+        for name, config in configs.items()
+        if _platform_for_config(config, defaults).renders_agent_package
+    }
     for name in claude_targets.keys() - marketplace_names:
         errors.append(f"Claude target plugin '{name}' missing from {CLAUDE_MARKETPLACE_PATH} plugins array")
-    for name in marketplace_names - claude_targets.keys():
+    for name in sorted(marketplace_names & chat_names):
+        errors.append(
+            f"{CLAUDE_MARKETPLACE_PATH} lists the chat plugin '{name}', which the public marketplace takes only once its evals pass; "
+            f"until then it is served by {CLAUDE_TEST_MARKETPLACE_PATH}"
+        )
+    for name in marketplace_names - claude_targets.keys() - chat_names:
         errors.append(f"{CLAUDE_MARKETPLACE_PATH} lists plugin '{name}' with no matching Claude target config")
 
     return errors
@@ -510,16 +547,23 @@ def check_codex_marketplace_plugins(base_dir: Path) -> list[str]:
     return errors
 
 
-def _collect_output_dirs(base_dir: Path) -> list[Path]:
-    """Collect output directories from all configured targets."""
+def _collect_output_dirs(base_dir: Path, *, include_chat: bool = True) -> list[Path]:
+    """Collect output directories from all configured targets, the chat target's two packages unless `include_chat` is false."""
     configs = load_target_configs(base_dir)
+    defaults = load_defaults_vars(base_dir)
     output_dirs: list[Path] = []
     for config in configs.values():
+        if not include_chat and _platform_for_config(config, defaults).renders_agent_package:
+            continue
         source = config.get("plugin", {}).get("source", "./")
         if source == "./":
             output_dirs.append(base_dir)
         else:
             output_dirs.append(base_dir / str(source).rstrip("/"))
+        # The chat target's Agent Plugins package holds the same skills, held to the same checks.
+        agent_source = config.get("plugin", {}).get("agent_source")
+        if isinstance(agent_source, str):
+            output_dirs.append(base_dir / agent_source.rstrip("/"))
     return output_dirs
 
 
@@ -893,7 +937,8 @@ def check_version_floors(base_dir: Path) -> list[str]:
     if not floors:
         return [f"{TARGETS_DIR_NAME}/{DEFAULTS_FILE}: [vars.floors] is missing or empty"]
 
-    for output_dir in _collect_output_dirs(base_dir):
+    # The chat target carries none of the skills that state a floor: it builds no project and runs no workshop.
+    for output_dir in _collect_output_dirs(base_dir, include_chat=False):
         rendered = "\n".join(skill_md.read_text(encoding="utf-8") for skill_md in sorted(output_dir.glob("skills/*/SKILL.md")))
         for key, value in sorted(floors.items()):
             if value not in rendered:
@@ -1235,7 +1280,9 @@ def check_no_claude_artifacts(base_dir: Path) -> list[str]:
     for target_name, config in configs.items():
         platform = _platform_for_config(config, defaults)
         match platform:
-            case Platform.CLAUDE | Platform.AGENT_SKILLS:
+            case Platform.CLAUDE | Platform.AGENT_SKILLS | Platform.CHAT:
+                # The chat target's Claude package carries `.claude-plugin/` by design; check_chat_packages
+                # holds both its packages to what they may carry.
                 continue
             case Platform.CODEX | Platform.MISTRAL_VIBE:
                 pass
@@ -1397,7 +1444,7 @@ def check_vibe_target_artifacts(base_dir: Path) -> list[str]:
         match _platform_for_config(config, defaults):
             case Platform.MISTRAL_VIBE:
                 pass
-            case Platform.CLAUDE | Platform.CODEX | Platform.AGENT_SKILLS:
+            case Platform.CLAUDE | Platform.CODEX | Platform.AGENT_SKILLS | Platform.CHAT:
                 continue
         plugin_section = config.get("plugin", {})
         source = plugin_section.get("source", "./")
@@ -1515,6 +1562,8 @@ def check_credential_wiring(base_dir: Path) -> list[str]:
                 pass  # Vibe passes the spawn no shell variable, so there is nothing to forward
             case Platform.AGENT_SKILLS:
                 pass  # an in-repo target on it is refused by check_target_platforms, and it declares no workshop
+            case Platform.CHAT:
+                pass  # no workshop and no key: check_chat_packages holds its MCP entries to the console's build address
     return errors
 
 
@@ -1610,6 +1659,228 @@ def _codex_credential_errors(label: str, output_dir: Path, env_vars: list[str]) 
 
 
 CLAUDE_PLUGIN_ROOT_PLACEHOLDER = "${CLAUDE_PLUGIN_ROOT}"
+
+
+def _chat_targets(base_dir: Path) -> list[tuple[str, dict[str, Any]]]:
+    """The chat targets, by name, with their raw target configuration."""
+    defaults = load_defaults_vars(base_dir)
+    return [(name, config) for name, config in load_target_configs(base_dir).items() if _platform_for_config(config, defaults).renders_agent_package]
+
+
+def _chat_console_url(config: dict[str, Any]) -> str:
+    """The console address a chat target names, from its `[vars.console]`, or the empty string."""
+    console: object = config.get("vars", {}).get("console", {})
+    url = cast(dict[str, object], console).get("url") if isinstance(console, dict) else None
+    return url if isinstance(url, str) else ""
+
+
+def _single_server(label: str, document: dict[str, Any] | None) -> tuple[list[str], dict[str, Any]]:
+    """The one server an MCP file declares, or the errors saying why there is not exactly one."""
+    if document is None:
+        return [f"{label}: missing or not a JSON object"], {}
+    servers: object = document.get("mcpServers")
+    if not isinstance(servers, dict) or len(cast(dict[str, object], servers)) != 1:
+        return [f"{label}: must declare exactly one server under mcpServers, the console"], {}
+    name, entry = next(iter(cast(dict[str, object], servers).items()))
+    if name != MCP_SERVER_NAME or not isinstance(entry, dict):
+        return [f"{label}: the server must be named {MCP_SERVER_NAME!r} and be an object"], {}
+    return [], cast(dict[str, Any], entry)
+
+
+def _console_address_errors(label: str, entry: dict[str, Any], *, transport: str, console_url: str) -> list[str]:
+    """Errors when a server entry is not the console's build address over `transport`, or names a local server."""
+    errors: list[str] = []
+    if entry.get("type") != transport:
+        errors.append(f"{label}: the server's type is {entry.get('type')!r}, expected {transport!r}")
+    if "command" in entry or "args" in entry or "env" in entry:
+        errors.append(f"{label}: names a local server (`command`, `args` or `env`); a chat plugin reaches the console alone")
+    url = entry.get("url")
+    if not isinstance(url, str) or url != console_url:
+        errors.append(f"{label}: the server's url is {url!r}, expected the target's [vars.console].url {console_url!r}")
+    elif not url.startswith("https://") or "/mcp" not in url or "profile=build" not in url:
+        errors.append(f"{label}: {url!r} is not a console's build address (https, /mcp, profile=build)")
+    return errors
+
+
+def check_chat_packages(base_dir: Path) -> list[str]:
+    """Hold each chat target's two packages to what its hosts load (docs/build-targets.md, "The chat target").
+
+    The Claude plugin: `.claude-plugin/plugin.json` naming no server, and `.mcp.json` declaring the console's
+    build address over HTTP and nothing else. The Agent Plugins 1.0 package: a root `plugin.json` with the
+    format's `$schema`, a valid name and only the format's keys, and `mcp.json` declaring the same address over
+    `streamable-http` with the OAuth ChatGPT signs in through. Neither carries another harness's manifest, a
+    hook, a `bin/` or a local server, both carry the same skills, and every `<plugin>:<skill>` name fits ChatGPT's
+    limit. This replaces the credential wiring check for this platform: there is no key to wire.
+    """
+    errors: list[str] = []
+    for target_name, config in _chat_targets(base_dir):
+        plugin_section = config.get("plugin", {})
+        plugin_name = str(plugin_section.get("name", target_name))
+        claude_dir = base_dir / str(plugin_section.get("source", "./")).rstrip("/")
+        agent_dir = base_dir / str(plugin_section.get("agent_source", "")).rstrip("/")
+        console_url = _chat_console_url(config)
+        label = f"[{target_name}]"
+
+        claude_manifest = _read_json_object(claude_dir / ".claude-plugin" / "plugin.json")
+        if claude_manifest is not None and "mcpServers" in claude_manifest:
+            errors.append(f"{label} {claude_dir.name}/.claude-plugin/plugin.json declares mcpServers; the console belongs in .mcp.json")
+        server_errors, entry = _single_server(f"{label} {claude_dir.name}/.mcp.json", _read_json_object(claude_dir / ".mcp.json"))
+        errors.extend(server_errors)
+        if entry:
+            errors.extend(_console_address_errors(f"{label} {claude_dir.name}/.mcp.json", entry, transport="http", console_url=console_url))
+
+        agent_manifest = _read_json_object(agent_dir / "plugin.json")
+        if agent_manifest is None:
+            errors.append(f"{label} {agent_dir.name}/plugin.json: missing or not a JSON object")
+        else:
+            if agent_manifest.get("$schema") != AGENT_PLUGINS_PLUGIN_SCHEMA:
+                errors.append(f"{label} {agent_dir.name}/plugin.json: $schema must be {AGENT_PLUGINS_PLUGIN_SCHEMA}")
+            name = agent_manifest.get("name")
+            if name != plugin_name or not AGENT_PLUGIN_NAME_PATTERN.match(str(name)):
+                errors.append(f"{label} {agent_dir.name}/plugin.json: name {name!r} must be {plugin_name!r}, in the format's pattern")
+            if agent_manifest.get("version") != plugin_section.get("version"):
+                errors.append(
+                    f"{label} {agent_dir.name}/plugin.json: version {agent_manifest.get('version')!r}, target has {plugin_section.get('version')!r}"
+                )
+            unknown = sorted(set(agent_manifest) - AGENT_PLUGIN_MANIFEST_KEYS)
+            if unknown:
+                errors.append(f"{label} {agent_dir.name}/plugin.json: keys the Agent Plugins 1.0 schema refuses: {', '.join(unknown)}")
+        agent_mcp = _read_json_object(agent_dir / "mcp.json")
+        server_errors, entry = _single_server(f"{label} {agent_dir.name}/mcp.json", agent_mcp)
+        errors.extend(server_errors)
+        if entry:
+            errors.extend(_console_address_errors(f"{label} {agent_dir.name}/mcp.json", entry, transport="streamable-http", console_url=console_url))
+            extensions: object = entry.get("extensions")
+            openai: object = cast(dict[str, object], extensions).get("com.openai") if isinstance(extensions, dict) else None
+            auth: object = cast(dict[str, object], openai).get("auth") if isinstance(openai, dict) else None
+            auth_entry = cast(dict[str, object], auth) if isinstance(auth, dict) else {}
+            if auth_entry.get("type") != "oauth" or not all(
+                str(auth_entry.get(key, "")).startswith("https://") for key in ("authorizationUrl", "tokenUrl")
+            ):
+                errors.append(
+                    f'{label} {agent_dir.name}/mcp.json: the server needs extensions["com.openai"].auth, '
+                    "an oauth entry with https authorizationUrl and tokenUrl"
+                )
+
+        for package_dir, others in ((claude_dir, (".codex-plugin", "plugin.json", "mcp.json")), (agent_dir, (".claude-plugin", ".mcp.json"))):
+            for other in (*others, *CHAT_REFUSED_DIRS):
+                if (package_dir / other).exists():
+                    errors.append(f"{label} {package_dir.name}/{other}: a chat package carries no other manifest, hook or local server")
+
+        claude_skills = {
+            path.relative_to(claude_dir).as_posix(): path.read_bytes() for path in sorted((claude_dir / "skills").rglob("*")) if path.is_file()
+        }
+        agent_skills = {
+            path.relative_to(agent_dir).as_posix(): path.read_bytes() for path in sorted((agent_dir / "skills").rglob("*")) if path.is_file()
+        }
+        if claude_skills != agent_skills:
+            differing = sorted(
+                set(claude_skills) ^ set(agent_skills)
+                | {rel for rel in claude_skills.keys() & agent_skills.keys() if claude_skills[rel] != agent_skills[rel]}
+            )
+            errors.append(f"{label} the two packages' skills differ: {', '.join(differing)}")
+        for skill_md in sorted((claude_dir / "skills").glob("*/SKILL.md")):
+            qualified = f"{plugin_name}:{skill_md.parent.name}"
+            if len(qualified) > CHAT_QUALIFIED_SKILL_NAME_MAX:
+                errors.append(f"{label} {qualified}: {len(qualified)} characters, over ChatGPT's {CHAT_QUALIFIED_SKILL_NAME_MAX}")
+    return errors
+
+
+def check_chat_no_command(base_dir: Path) -> list[str]:
+    """Refuse any shell or interpreter invocation in a chat package (the design's section 7.3).
+
+    Stricter than check_skill_posix_shell, which asks a command to run in every shell: a chat host runs none,
+    so every Markdown file of both packages, skills, references, shared files and the README, is read, and a
+    fence in a shell's language is refused whole, an inline code span or a line of an unnamed fence when it
+    invokes a shell, an interpreter or a terminal tool.
+    """
+    errors: list[str] = []
+    for _target_name, config in _chat_targets(base_dir):
+        plugin_section = config.get("plugin", {})
+        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
+            package_dir = base_dir / str(source).rstrip("/")
+            for path in sorted(package_dir.rglob("*.md")):
+                rel = path.relative_to(base_dir).as_posix()
+                fence: str | None = None
+                language = ""
+                for idx, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                    if fence is None:
+                        opening = _FENCE_PATTERN.match(line)
+                        if opening:
+                            fence, language = opening.group(1), opening.group(2).lower()
+                            if language in CHAT_COMMAND_FENCE_LANGUAGES:
+                                errors.append(f"{rel}:{idx}: a `{language}` block: a chat host runs no command")
+                            continue
+                        errors.extend(
+                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: a chat host runs none"
+                            for span in _INLINE_CODE_PATTERN.finditer(line)
+                            if CHAT_COMMAND_PATTERN.match(span.group(2))
+                        )
+                    elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
+                        fence = None
+                    elif not language and CHAT_COMMAND_PATTERN.match(line):
+                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: a chat host runs none")
+    return errors
+
+
+def check_chat_tool_names(base_dir: Path) -> list[str]:
+    """Refuse any `mthds_*` tool name in a chat package.
+
+    The console names its tools otherwise, and a name it lacks sends the model looking for a tool that is not there.
+    """
+    lookalikes = {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
+    errors: list[str] = []
+    for _target_name, config in _chat_targets(base_dir):
+        plugin_section = config.get("plugin", {})
+        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
+            package_dir = base_dir / str(source).rstrip("/")
+            for path in sorted(item for item in package_dir.rglob("*") if item.is_file()):
+                text = path.read_text(encoding="utf-8")
+                rel = path.relative_to(base_dir).as_posix()
+                for idx, line in enumerate(text.splitlines(), start=1):
+                    errors.extend(
+                        f"{rel}:{idx}: names `{match.group(0)}`, a workshop tool; "
+                        "map its role in the target's [vars.tools] or leave it out of the workspace form"
+                        for match in TOOL_NAME_PATTERN.finditer(line)
+                        if match.group(0) not in lookalikes
+                    )
+    return errors
+
+
+def check_chat_test_marketplace(base_dir: Path) -> list[str]:
+    """Check that the test marketplace lists every chat target's plugin, by a `git-subdir` source naming its Claude package, and nothing else."""
+    chat_targets = {str(config.get("plugin", {}).get("name", name)): config for name, config in _chat_targets(base_dir)}
+    raw = _read_json_object(base_dir / CLAUDE_TEST_MARKETPLACE_PATH)
+    if raw is None:
+        return [f"{CLAUDE_TEST_MARKETPLACE_PATH} not found or not a JSON object"] if chat_targets else []
+    errors: list[str] = []
+    plugins: object = raw.get("plugins")
+    listed: set[str] = set()
+    for plugin in cast(list[object], plugins) if isinstance(plugins, list) else []:
+        if not isinstance(plugin, dict):
+            errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH}: a plugin entry is not an object")
+            continue
+        entry = cast(dict[str, Any], plugin)
+        name = str(entry.get("name"))
+        listed.add(name)
+        config = chat_targets.get(name)
+        if config is None:
+            errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH} lists {name!r}, which is no chat target's plugin")
+            continue
+        source: object = entry.get("source")
+        expected_path = str(config.get("plugin", {}).get("source", "")).rstrip("/")
+        source_entry = cast(dict[str, object], source) if isinstance(source, dict) else {}
+        if source_entry.get("source") != "git-subdir" or source_entry.get("path") != expected_path:
+            errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH}: {name!r} needs a git-subdir source whose path is {expected_path!r}")
+    errors.extend(f"{CLAUDE_TEST_MARKETPLACE_PATH} does not list the chat plugin {name!r}" for name in sorted(chat_targets.keys() - listed))
+    metadata: object = raw.get("metadata")
+    version = cast(dict[str, Any], metadata).get("version") if isinstance(metadata, dict) else None
+    for name, config in chat_targets.items():
+        if version != config.get("plugin", {}).get("version"):
+            errors.append(
+                f"{CLAUDE_TEST_MARKETPLACE_PATH} metadata.version {version!r} differs from {name!r}'s {config.get('plugin', {}).get('version')!r}"
+            )
+    return errors
 
 
 def check_claude_exec_form(base_dir: Path) -> list[str]:
@@ -1714,7 +1985,7 @@ def run_shared_checks(base_dir: Path) -> bool:
         "Checking every in-repo target renders for an in-repo platform...",
         check_target_platforms(base_dir),
         "FAIL: An in-repo target names a platform meant for outside targets only.",
-        "  Every in-repo target renders for claude, codex or mistral-vibe.",
+        "  Every in-repo target renders for claude, codex, mistral-vibe or chat.",
     )
 
     failed |= _run_check(
@@ -1835,6 +2106,30 @@ def run_shared_checks(base_dir: Path) -> bool:
         check_credential_wiring(base_dir),
         "FAIL: A generated target lost credential wiring [vars.mcp_server] in targets/defaults.toml declares.",
         "  Every target carries the credential wiring the defaults declare.",
+    )
+    failed |= _run_check(
+        "Checking the chat target's packages name the console's build address and carry nothing else...",
+        check_chat_packages(base_dir),
+        "FAIL: A chat package names another server, carries another harness's files, or its two packages differ.",
+        "  Every chat package names the console's build address alone, and both packages carry the same skills.",
+    )
+    failed |= _run_check(
+        "Checking the chat target's packages give no command...",
+        check_chat_no_command(base_dir),
+        "FAIL: A chat package invokes a shell or an interpreter, which a chat host never runs.",
+        "  No chat package gives a command.",
+    )
+    failed |= _run_check(
+        "Checking the chat target's packages name no workshop tool...",
+        check_chat_tool_names(base_dir),
+        "FAIL: A chat package names an `mthds_*` tool the console does not have.",
+        "  No chat package names a workshop tool.",
+    )
+    failed |= _run_check(
+        "Checking the test marketplace lists the chat plugins...",
+        check_chat_test_marketplace(base_dir),
+        f"FAIL: {CLAUDE_TEST_MARKETPLACE_PATH} disagrees with the chat targets.",
+        f"  {CLAUDE_TEST_MARKETPLACE_PATH} lists every chat plugin.",
     )
 
     return failed

@@ -10,7 +10,13 @@
    comes with its first write, which for design is the first validation of the
    construction loop, long before the flow is presented.
 
+   A host without a disk has no page: the verdict carries no `graph_page`.
+
    Strips its own trailing newline (the closing comment below), so it can be
    included mid-paragraph. -#}
+{% if files == "workspace" -%}
+**There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text.
+{%- else -%}
 **When the verdict carries `graph_page.written: true`, give the page's `path` before the text flow**, for a browser to open. Pass on a new page's note that a project under git may want to ignore it. A `graph_page.error` gets one line, and the verdict stands.
+{%- endif %}
 {#- -#}

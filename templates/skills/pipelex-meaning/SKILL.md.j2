@@ -17,7 +17,9 @@ The second pass of authoring. The first, `{{ skill_prefix }}pipelex-design` or `
 - **`{{ tools.validate }}`** is required: this pass ends only on a verdict.
 {% set mcp_absent_suffix %} Do not touch the bundle files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never write meaning unvalidated.{% endset -%}
-{% include "skills/shared/mcp-requirements.md.j2" %}
+{% include "skills/shared/mcp-requirements.md.j2" %}{% if files == "workspace" %}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- endif %}
 
 ## Guards
 
@@ -36,7 +38,7 @@ The second pass of authoring. The first, `{{ skill_prefix }}pipelex-design` or `
 
 Called by `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `{{ tools.validate }}` on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `{{ skill_prefix }}pipelex-design` first.
 
-Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **from disk even when the method is already in your context**: a hook's format or a compaction may have moved it since. **Retain the original contents until the final verdict is restored.**
+Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **{% if files == "workspace" %}again{% else %}from disk{% endif %} even when the method is already in your context**: {% if files == "workspace" %}a compaction may have changed it{% else %}a hook's format or a compaction may have moved it{% endif %} since. **Retain the original contents until the final verdict is restored.**
 
 ### 2. Know the keys and the shape
 
@@ -68,8 +70,8 @@ Say in a few lines what each site now carries, every default you picked, and wha
 
 **Unless `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` invoked this pass after their own verdict** (their reports give both notices after it), end with them:
 
-1. {% include "skills/shared/stale-types-notice.md.j2" %}
-2. {% include "skills/shared/saved-copy-notice.md.j2" %}
+{% if files == "workspace" %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% else %}1. {% include "skills/shared/stale-types-notice.md.j2" %}
+2. {% include "skills/shared/saved-copy-notice.md.j2" %}{% endif %}
 
 ## Stops
 

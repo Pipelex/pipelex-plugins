@@ -1,6 +1,6 @@
 ---
 name: pipelex-explain
-description: Explain an MTHDS method in plain language — its contract, its flow, and every pipe in it. Use when the user says "what does this pipeline do?", "explain this workflow", "explain this method", "walk me through this .mthds file", "describe the flow", "how does this work?", or wants to understand an existing MTHDS method. Takes a bundle directory, a single file, a registered method's catalog id (mt_…) — whose stored source it reads — or a published method's address, explained at the level of its contract. It changes nothing in the method — the explanation stays in the conversation, and the one file it leaves is the flowchart page the workshop writes beside a bundle on disk.
+description: Explain an MTHDS method in plain language — its contract, its flow, and every pipe in it. Use when the user says "what does this pipeline do?", "explain this workflow", "explain this method", "walk me through this .mthds file", "describe the flow", "how does this work?", or wants to understand an existing MTHDS method. {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it reads. It changes nothing in the method and leaves no file, the explanation staying in the conversation.{% else %}Takes a bundle directory, a single file, a registered method's catalog id (mt_…) — whose stored source it reads — or a published method's address, explained at the level of its contract. It changes nothing in the method — the explanation stays in the conversation, and the one file it leaves is the flowchart page the workshop writes beside a bundle on disk.{% endif %}
 {%- set skill_tools = ["Read", "Grep", "Glob"] %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
@@ -14,6 +14,17 @@ description: Explain an MTHDS method in plain language — its contract, its flo
 
 Read a method and say what it does, in plain language. Reading costs nothing and changes nothing in the method, so there is no confirmation to ask for. It takes:
 
+{% if files == "workspace" and workspace.selector == "method_id" -%}
+- **A method's catalog id** (`mt_…`), the one this conversation opened or any other of the user's organization: its draft, every `.mthds` file of its tree outside `runs/`, read as one library.
+- **A published version** (`mt_…@<n>`) **or a published address** (`github.com/…`): nothing here reads it, as [not-on-disk.md](references/not-on-disk.md) says.
+
+## Requirements
+
+- **`{{ tools.validate }}`** adds the verdict line.
+{% include "skills/shared/mcp-requirements.md.j2" %}
+{% set workspace_files_read_only = true -%}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- else -%}
 - **A bundle directory**: every `.mthds` file beneath it outside `runs/`, read as one library. A single file is the same job with one file in it.
 - **A registered method's catalog id** (`mt_…`): the user's own organization's method, so its source is read and explained exactly as a bundle on disk is — the draft for a bare id or `mt_…@draft`, version n for `mt_…@<n>`.
 - **A published address** (`github.com/<owner>/<repo>[/<selector>][@<tag>]`): explained at the level of its contract, through the workshop; the source stays in the repository it names. **An address with no `@<tag>` floats**: it resolves to the default branch's head, so the same question can get a different answer tomorrow. Accept it, and say so in one line.
@@ -26,32 +37,33 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 {% set mcp_absent_suffix %} That stop is only for a target that lives on the platform — a bundle directory on disk is still explained from its source, with the verdict line left out.{% endset -%}
 {% set mcp_config_suffix %} Same scope: on a local bundle such a problem costs the verdict line and nothing else — carry on and say it was not checked.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
+{%- endif %}
 
 ## Guards
 
-- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; the one file it leaves is the workshop's method graph page (step 3). The explanation stays in the conversation; a user who wants it written down is told that `{{ skill_prefix }}pipelex-design` and `{{ skill_prefix }}pipelex-edit` own the bundle, and the rest is theirs to paste.
+- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; {% if files == "workspace" %}and it leaves no file{% else %}the one file it leaves is the workshop's method graph page (step 3){% endif %}. The explanation stays in the conversation; a user who wants it written down is told that `{{ skill_prefix }}pipelex-design` and `{{ skill_prefix }}pipelex-edit` own the bundle, and the rest is theirs to paste.
 
 ## Steps
 
 ### 1. Read the whole library
 
-For a bundle, read every `.mthds` file beneath the directory, not the root alone, and none under `runs/`, which holds a run's artifacts. They are one method: a concept declared in one file is used in another, and a pipe's implementation often sits in another file than the `PipeSignature` that declared it. **Read them all before saying anything about any of them.**
+{% if files == "workspace" %}List the method's files and read every `.mthds` file of its tree{% else %}For a bundle, read every `.mthds` file beneath the directory{% endif %}, not the root alone, and none under `runs/`, which holds a run's artifacts. They are one method: a concept declared in one file is used in another, and a pipe's implementation often sits in another file than the `PipeSignature` that declared it. **Read them all before saying anything about any of them.**
 
 {% include "skills/pipelex-explain/parts/not-on-disk-pointer.md.j2" %}
 
 ### 2. Resolve every signature before calling it pending
 
-A `PipeSignature` is **pending only when no concrete pipe of the same code exists anywhere in the files you read.** A satisfied header is construction scaffolding that signature-driven design leaves behind: explain that pipe through its implementation; only an unsatisfied signature is a contract not built yet. **When the workshop answered, its `pending_signatures` is the authority**: where your reading disagrees, say so and give the tool's list, since a file was missed or a code is spelled two ways.
+A `PipeSignature` is **pending only when no concrete pipe of the same code exists anywhere in the files you read.** A satisfied header is construction scaffolding that signature-driven design leaves behind: explain that pipe through its implementation; only an unsatisfied signature is a contract not built yet. **When {% if files == "workspace" %}`{{ tools.validate }}`{% else %}the workshop{% endif %} answered, its `pending_signatures` is the authority**: where your reading disagrees, say so and give the tool's list, since a file was missed or a code is spelled two ways.
 
-### 3. The verdict, when the workshop is there
+### 3. The verdict{% if files != "workspace" %}, when the workshop is there{% endif %}
 
-One `{{ tools.validate }}` call on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} **From a folder, explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.** **A single file goes as `files` instead**, its `{path}` and then those of the templates its steps name: its folder may hold other methods. The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces. Into the method's directory the workshop also writes its flowchart as `method-graph.html`, rewritten on every validation, and reports it as `graph_page`. {% include "skills/shared/validate-warnings.md.j2" %}
+One `{{ tools.validate }}` call on the bundle directory. {% include "skills/shared/validate-call.md.j2" %} **{% if files == "workspace" %}Explain{% else %}From a folder, explain{% endif %} the `.mthds` files in `files_sent`, naming any you read that it leaves out.**{% if files != "workspace" %} **A single file goes as `files` instead**, its `{path}` and then those of the templates its steps name: its folder may hold other methods.{% endif %} The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces.{% if files != "workspace" %} Into the method's directory the workshop also writes its flowchart as `method-graph.html`, rewritten on every validation, and reports it as `graph_page`.{% endif %} {% include "skills/shared/validate-warnings.md.j2" %}{% if files != "workspace" %}
 
-Without the tool, explain from the source and **say the verdict was not checked**. Your own reading of the source is not a guess: the pipe types, the concepts and step 2's backlog are yours to state, saying whose reading it is. But do not present a validation verdict, a typed signature or a pending list as the workshop's when the workshop did not answer, and do not guess at validity. **On a target that is not on disk there is no such fallback.**
+Without the tool, explain from the source and **say the verdict was not checked**. Your own reading of the source is not a guess: the pipe types, the concepts and step 2's backlog are yours to state, saying whose reading it is. But do not present a validation verdict, a typed signature or a pending list as the workshop's when the workshop did not answer, and do not guess at validity. **On a target that is not on disk there is no such fallback.**{% endif %}
 
 ### 4. Open with what the method *is*
 
-Say first whether it is **complete** or a **scaffold with a backlog**, from step 2 and the verdict when there is one, **and, when the verdict wrote the graph page, its path in the same opening lines, never at the end**, even in an explanation written for someone else to read. Then, in order: its **purpose**, in one sentence in the user's terms rather than the bundle's; its **inputs**, each with its concept and what it actually carries; its **output**, the concept it produces and what is in it; **the flow** (step 5); the **custom concepts** it defines, not the native ones it uses; and **the backlog**, when there is one: each unsatisfied signature, by code, with the contract it promises.
+Say first whether it is **complete** or a **scaffold with a backlog**, from step 2 and the verdict when there is one{% if files != "workspace" %}, **and, when the verdict wrote the graph page, its path in the same opening lines, never at the end**, even in an explanation written for someone else to read{% endif %}. Then, in order: its **purpose**, in one sentence in the user's terms rather than the bundle's; its **inputs**, each with its concept and what it actually carries; its **output**, the concept it produces and what is in it; **the flow** (step 5); the **custom concepts** it defines, not the native ones it uses; and **the backlog**, when there is one: each unsatisfied signature, by code, with the contract it promises.
 
 ### 5. The flow: the root first, then one passage per module
 
@@ -84,16 +96,23 @@ Output: final_output
 | Condition | Do this |
 |---|---|
 | the user asks for the explanation in a file | explain in the conversation, say this skill writes no document, and name the skill that does |
+{% if files != "workspace" -%}
 | the workshop is absent, on a local bundle | explain from the source and say the verdict was not checked |
 | the workshop is absent, on an id or an address | stop per the Requirements: there is nothing to read |
 | `{{ tools.get_method }}` is absent while the other tools answer | explain the id at contract level, say the source was not read, and name the cause [not-on-disk.md](references/not-on-disk.md) gives |
+{% endif -%}
+{% if files == "workspace" and workspace.selector == "method_id" -%}
+| an id is refused | give the tool's answer: an unknown id and another organization's read alike |
+| the method does not validate | explain it anyway from the source, say what the verdict was, and route a fix to `{{ skill_prefix }}pipelex-edit` or `{{ skill_prefix }}pipelex-design` |
+{% else -%}
 | an id's source comes back `truncated` | name the files you could not read and say the explanation is partial. Never describe a withheld file's pipes as absent. |
 | an id is refused | give the tool's answer: an unknown id (`pipelex.catalog.not_found`) and an empty stored source (`method.package_invalid`) are different answers, and an empty one is somebody's draft, not a wrong id |
 | a selector call answers a no-verdict problem | report its `detail` and `next_step` verbatim; hosted address and id resolution is not live everywhere yet |
 | a **local bundle** does not validate | explain it anyway from the source, say what the verdict was, and route a fix to `{{ skill_prefix }}pipelex-edit` or `{{ skill_prefix }}pipelex-design` |
 | a **catalog id** does not validate | explain it from the source read above with its `errors[]` beside it, and say the fix is not on this disk |
 | a published **address** does not validate | report its `errors[]` and stop: there is no source to explain, and the fix is upstream |
-| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole, or the workshop predates the field. Do not reconstruct a signature from the input template. |
+{% endif -%}
+| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole, or the {% if files == "workspace" %}tool{% else %}workshop{% endif %} predates the field. Do not reconstruct a signature from the input template. |
 {% include "skills/pipelex-explain/parts/change-route.md.j2" %}
 
 ## References
