@@ -133,6 +133,14 @@ class TestTheShapes:
             assert written in examples, f"no example writes {written}"
         assert "stage =" not in examples, "`stage` is written rarely, and no shape needs one"
 
+    def test_a_file_input_takes_formats_only_where_its_description_states_them(self) -> None:
+        """`file_formats` refuses every other file, so an input whose description names no format stays open."""
+        examples = "\n".join(example for _, example in shape_examples())
+        for line in examples.splitlines():
+            if "file_formats" in line:
+                assert re.search(r"as (a )?PDFs?\b", line), f"a list on a slot whose description names no format: {line}"
+        assert 'policy = { concept = "Document", description = "Your purchasing policy, with its numbered rules", hints' in examples
+
     @pytest.mark.parametrize(("shape", "example"), shape_examples(), ids=lambda value: value if len(value) < 40 else "toml")
     def test_each_example_passes_the_hook_offline(self, shape: str, example: str, node: str, tmp_path: Path) -> None:
         """The hook's lint embeds the MTHDS JSON Schema, so a key the standard does not define blocks the write."""
@@ -167,6 +175,9 @@ class TestTheHandOffs:
         body = skill_body(target_name, "pipelex-edit")
         prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
+        routing = next(line for line in body.splitlines() if line.startswith("- **Meaning alone**"))
+        for key in ("`file_formats`", "`action`", "a step's own hints"):
+            assert key in routing, f"{target_name}: a request about {key} goes to the meaning pass, under its guards"
         report = body.split("### Step 7: Report\n", 1)[1].split("\n## ", 1)[0]
         line = next(line for line in report.splitlines() if "**Then pass 2, never skipped**" in line)
         assert (
