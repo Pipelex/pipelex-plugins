@@ -295,6 +295,82 @@ class TestPipelexInputsSkill:
         assert "never rename a file to change its format" in conversion
         assert "Without `soffice`, ask for the `pdf`." in conversion
 
+    def test_a_sample_file_takes_a_format_its_input_accepts(self) -> None:
+        """pipelex refuses a file in none of its site's `file_formats` before the step reading it runs, so a sample chosen
+        by the consuming step alone, such as an `.xlsx` for a `PipeStructure` whose input accepts only CSV, fails the run.
+        The synthetic strategy resolves the input's effective list first, as pipelex does: the slot's own list, else its
+        concept's, inherited along `refines`, and every receiving step's. It then asks the factory only for a format among
+        them, and asks the user for a file when the factory makes none. The rule lives in the reference, which an outside
+        target renders as it is, so a forked `SKILL.md` picks it up too."""
+        text = self.reference("synthetic.md")
+        resolve = self.the_line(text, "Start at the input's slot table")
+        assert "may list its own `file_formats`; without one, its concept's list holds" in resolve
+        assert "else the list of the concept it `refines`, and so on up that chain" in resolve
+        assert "Every step certain to run that receives the input, or the part of it holding the file, judges the file the same way" in resolve
+        assert "so the file takes only the formats common to every list found" in resolve
+        assert "a list on a `[]` input holds for each of its files" in resolve
+        assert "The check reads the file's bytes, never its name" in resolve
+        choose = self.the_line(text, "**Then a format the factory makes, among them.**")
+        assert "The factory makes `pdf`, `docx`, `xlsx`, `pptx` and `png`" in choose
+        assert "it makes no `csv`, `txt`, `md`, `html`, `jpeg`, `webp`, `gif` or `svg`" in choose
+        assert "**When the factory makes none of the accepted formats, do not call it**" in choose
+        assert "ask the user for a file in one of them, naming each" in choose
+        assert "The factory reads a photograph's format from its bytes and returns no path when the input does not accept it" in choose
+        assert "returned path ends in an extension" not in choose, "pipelex judges a file by its bytes, not its name"
+        assert text.index("**First, the formats the input accepts.**") < text.index("| `format` |"), "the formats are resolved before the request"
+        assert self.the_line(text, "| `format` |").startswith("| `format` | One the input accepts (above).")
+        assert "the formats the input accepts when it lists any, `formats: pdf, docx`" in self.the_line(text, "| `constraints` |")
+        assert "A `PipeStructure`'s input that accepts `csv` alone is one the factory cannot make" in text
+        assert "Only an open input takes it, since such a file is in no format a list can name." in text
+        assert 'Had `chart`\'s slot listed `file_formats = ["jpeg"]`' in text
+
+    def test_the_formats_start_at_the_pipe_step_2_resolved(self) -> None:
+        """Step 2 may template another pipe than the declared `main_pipe` through `pipe_ref`, and a run of that pipe judges
+        its files against that pipe's slots, so the lookup starts there rather than at the main pipe's `inputs`."""
+        resolve = self.the_line(self.reference("synthetic.md"), "Start at the input's slot table")
+        assert "in the `inputs` of the pipe step 2 resolved, the `main_pipe` or the one its `pipe_ref` names" in resolve
+        assert "the main pipe's `inputs`" not in resolve
+
+    def test_a_file_in_a_structured_input_takes_its_field_s_formats(self) -> None:
+        """pipelex judges a file a structured input holds at its field's site: the field's own `file_formats`, else the
+        concept it holds, and a `list` field's items by their concept (`FileFormatSites.site_at`). A sample made from the
+        input's concept alone would give a DOCX-only field a PDF."""
+        resolve = self.the_line(self.reference("synthetic.md"), "Start at the input's slot table")
+        assert "**A structured input holds its files in fields, each judged at its own site**" in resolve
+        assert "a `concept` field's own `file_formats`, else the list of the concept it holds, along `refines` as above" in resolve
+        assert "each item of a `list` field by its item concept's list" in resolve
+        assert "resolve each file the factory makes for such an input at its field" in resolve
+
+    def test_a_method_not_on_disk_has_its_formats_read_or_its_file_asked_for(self) -> None:
+        """A catalog id or a published address has no source on disk. The id's source is read, for the version the
+        template came from, through `mthds_get_method`'s inline arm, which writes nothing; a bare id reads the draft
+        there, so the version is named. Where no source can be read, a sample made blind may be refused by the run, so
+        the input waits for the user's file or their go."""
+        first = self.the_line(self.reference("synthetic.md"), "**First, the formats the input accepts.**")
+        assert "which `mthds_get_method` returns with no `output_dir`, writing nothing, named as `mt_…@<method_version>`" in first
+        assert "since a bare id reads the draft there" in first
+        assert "**When the lists cannot be read, do not call the factory for a file input**" in first
+        assert "a published address, whose source no tool returns, a workshop without `mthds_get_method`, or a `truncated` read" in first
+        assert "ask the user for a file of their own, or for their go on the default format" in first
+
+    def test_a_condition_s_outcomes_do_not_narrow_the_sample(self) -> None:
+        """pipelex 0.134.0 judges a file at setup against its entry slot and the slots of steps certain to run alone
+        (`file_input_consumers`: a step below a `PipeCondition` outcome is conditional), and a conditional step judges
+        it only when it runs. Intersecting outcomes that list `pdf` and `docx` would leave no format at all."""
+        text = self.reference("synthetic.md")
+        resolve = self.the_line(text, "Start at the input's slot table")
+        assert "**A step under a `PipeCondition` outcome judges the file only when it runs**, so its list leaves the set as it is" in resolve
+        assert "outcomes that disagree never leave the input without a sample" in resolve
+        assert "Had two outcomes of a `PipeCondition` read `chart` instead" in text
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_factory_s_hand_off_names_no_format_list_of_its_own(self, target_name: str) -> None:
+        """The hand-off used to say the factory makes every file but an `Audio`, which the reference contradicts: it makes
+        no CSV, plain text, JPEG and others. The reference is the one list."""
+        line = self.the_line(self.render(target_name), "**`pipelex-synthetic-inputs` is the file factory**")
+        assert "; synthetic.md lists what it makes." in line
+        assert "every file but an `Audio`" not in line
+
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_a_case_s_copies_are_made_only_when_the_calling_skill_asks(self, target_name: str) -> None:
         """The lab is the one exception (ruled on 2026-10-23, amending the design): a case directory sits outside every
