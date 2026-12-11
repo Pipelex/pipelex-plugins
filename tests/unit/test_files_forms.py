@@ -32,12 +32,12 @@ REPLACE_GUARD = (
 # first write and the paths it adds are kept, so a restore can put back and delete; a write fails only when its
 # answer says nothing was written, since a failing verdict is expected until every file is in place.
 REPLACE_RECOVERY = (
-    "**First read with `workspace_read` each draft file a write will overwrite, and note each path it adds**",
+    "**First read with `workspace_read` each draft file a write or a placement will overwrite, and note each path added**",
     "**A write or a placement fails only when its answer says nothing was written or placed**: a failing verdict is expected "
-    "until the deletes are done, so go on, then validate; settle an unknown outcome by reading the file.",
-    "a stored file that is not text cannot be read back.",
-    "ask whether to finish or to restore the draft: delete the paths added, then write back the texts read, "
-    "rereading each path first and leaving one changed since to the user.",
+    "until the deletes are done, then validate; settle an unknown outcome by reading the file.",
+    "a non-text stored file cannot be read back.",
+    "ask whether to finish or to restore: reread each path, leaving to the user one not holding what its write's answer said, "
+    "delete the paths added, then write back the texts read, `inputs.json` last.",
 )
 
 
