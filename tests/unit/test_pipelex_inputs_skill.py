@@ -27,7 +27,7 @@ class TestPipelexInputsSkill:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    REFERENCES_DIR = REPO_ROOT / "skills" / "pipelex-inputs" / "references"
+    REFERENCES_DIR = REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references"
     REFERENCES = ("synthetic.md", "user-data.md", "published-address.md", "prepare-errors.md")
 
     def render(self, target_name: str) -> str:

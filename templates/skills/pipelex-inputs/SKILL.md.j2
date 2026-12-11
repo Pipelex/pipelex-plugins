@@ -2,13 +2,19 @@
    skill writes the draft's `inputs.json` and nothing else: no tool there uploads
    a file or makes one, so a file input is left for the host's run form, an
    `http(s)` URL or a team file's `pipelex-storage://` address, and the run is
-   the user's, from that form. `chat_form` picks that form; the build
-   assistant, which forks this skill, keeps the workspace branches it moved
-   here. -#}
+   the user's, from that form. `chat_form` picks that form.
+
+   The build assistant's form (`files = "workspace"`, `method_dir`) keeps the
+   strategies and the file factory, but no workshop prepare, no
+   `inputs.prepared.json`, no local path, no git and no `pipelex-run` or
+   `pipelex-integrate`: a file reaches `inputs.json` by the address the
+   host's own upload returns, and the run starts from the host's run form.
+   `workspace_form` holds what both forms without a disk share. -#}
 {% set chat_form = files == "workspace" and workspace.selector == "method_id" -%}
+{% set workspace_form = files == "workspace" -%}
 ---
 name: pipelex-inputs
-description: {% if chat_form %}Prepare a method's test inputs, the inputs.json of its draft. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "make sample data", or wants inputs for trying a method — also when the user names one, e.g. "prepare inputs for mt_abc123".{% else %}Prepare inputs for MTHDS methods. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "synthesize inputs", "mock inputs", "I have a PDF/image/recording to use", "make sample data", or wants to create inputs.json for running a .mthds pipeline. Works from a local .mthds bundle, from a registered method's catalog id (mt_…), or from a published method's address (github.com/owner/repo, optional /selector and @tag) — also when the user names one, e.g. "prepare inputs for mt_abc123".{% endif %}
+description: {% if workspace_form %}Prepare a method's test inputs, the inputs.json of its draft. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "make sample data", or wants inputs for trying a method — also when the user names one, e.g. "prepare inputs for mt_abc123".{% else %}Prepare inputs for MTHDS methods. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "synthesize inputs", "mock inputs", "I have a PDF/image/recording to use", "make sample data", or wants to create inputs.json for running a .mthds pipeline. Works from a local .mthds bundle, from a registered method's catalog id (mt_…), or from a published method's address (github.com/owner/repo, optional /selector and @tag) — also when the user names one, e.g. "prepare inputs for mt_abc123".{% endif %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
   - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
@@ -27,7 +33,7 @@ The one entry point for a method's inputs, through to run-ready inputs.
 - **`{{ tools.inputs_template }}`** is required: never hand-derive the template from the `.mthds` source.
 {% set mcp_config_suffix %} Never silently improvise a template.{% endset -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
-{% if chat_form -%}
+{% if workspace_form -%}
 {% include "skills/shared/workspace-files.md.j2" %}
 {% else -%}
 - **`{{ tools.prepare_inputs }}`** is required at step 5, under the same two stops, except `auth.forbidden` on a call with `kind`; never hand-fake a storage reference.
@@ -36,18 +42,20 @@ The one entry point for a method's inputs, through to run-ready inputs.
 
 ## Mode
 
-**Default**: automatic — name the strategy and the assumptions it rests on in one line, then carry it through to its own end, pausing only where a wrong guess would waste work. **Go interactive** when the user asks for it ("walk me through"), or when the table below lands on its no-signal row and there is somebody to ask who has not said "just do it": {% if chat_form %}ask which values they have before filling anything (at the no-signal row, first whether they have values or want synthetic ones), and show the assembled set before saving it{% else %}ask what the strategy's reference lists before filling anything (at the no-signal row, first whether they have files or want synthetic data), and show the assembled set before preparing it{% endif %}. **Either mode can turn into the other mid-run**: a question or a correction makes the step interactive, a "go ahead" the rest automatic.
+**Default**: automatic — name the strategy and the assumptions it rests on in one line, then carry it through to its own end, pausing only where a wrong guess would waste work. **Go interactive** when the user asks for it ("walk me through"), or when the table below lands on its no-signal row and there is somebody to ask who has not said "just do it": {% if chat_form %}ask which values they have before filling anything (at the no-signal row, first whether they have values or want synthetic ones), and show the assembled set before saving it{% else %}ask what the strategy's reference lists before filling anything (at the no-signal row, first whether they have files or want synthetic data), and show the assembled set before {% if workspace_form %}saving{% else %}preparing{% endif %} it{% endif %}. **Either mode can turn into the other mid-run**: a question or a correction makes the step interactive, a "go ahead" the rest automatic.
 
 ## Guards
 
 - **The template is authoritative**: fill its values; never invent shapes it doesn't have.
 {% if chat_form -%}
 - **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through {{ workspace.run_form }}, or the route the console's show of the method names where the host shows no form.
+{% elif workspace_form -%}
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only from the host's upload, as step 5 says, or through {{ workspace.run_form }}.
 {% else -%}
 - **A path in `inputs.json` resolves relative to `inputs.json` itself, never to the working directory**: write a local file's absolute path, a case's copy as `inputs/the_doc.pdf`, or a URL.
 {% endif -%}
 - **A share link to a private drive or workspace (Google Drive, OneDrive, SharePoint, Notion) is not a document**: a run fetches it without the user's sign-in, so download or export the file first.
-{%- if not chat_form %}
+{%- if not workspace_form %}
 - **A file is uploaded where it lies, never copied beside the method**: unless the calling skill asks for a case's copies, as `{{ skill_prefix }}pipelex-lab` does, or `<output_dir>` is a lab case, `lab/<method>/cases/<case>/`, copy nothing into `<output_dir>` and write no `inputs.prepared.json`.
 {% set git_ignore_paths %}`inputs.json` when a value holds a file's text, a case's copies before writing them and its `inputs.prepared.json` before step 5's call{% endset -%}
 {% set git_ignore_entry %}`inputs.json` or `inputs.prepared.json`, anchored with a leading `/`,{% endset -%}
@@ -64,9 +72,13 @@ The one entry point for a method's inputs, through to run-ready inputs.
 The template reads only the method's workspace, the method open here: `{{ tools.inputs_template }}` takes no `method_id` and no `method_ref`, and refuses both. So the target is always the method in the workspace, and a method named another way is handled as below.{% else %}: three forms{% endif %}
 
 {% if not chat_form -%}
+{% if workspace_form -%}
+- **The method open here**: `inputs.json` goes at its root. {% include "skills/shared/validate-call.md.j2" %}
+{% else -%}
 - **A local bundle**: `<output_dir>` is its directory, usually the one holding `main.mthds`, unless the caller names another. {% include "skills/shared/validate-call.md.j2" %}
-{% if files == "workspace" -%}
-- **A registered method** that is not the one open here, an `mt_…` id: the template cannot read it, so tell the user so, and never template the workspace in its place, since its template would be the open method's. Read the method with `{{ tools.get_method }}`, and ask the user before bringing it into the workspace: only once they agree and its bundles are written there is it the target, as a local bundle.
+{% endif -%}
+{% if workspace_form -%}
+- **A registered method** that is not the one open here, an `mt_…` id: the template cannot read it, so tell the user so, and never template the workspace in its place, since its template would be the open method's. Read the method with `{{ tools.get_method }}`, and ask the user before bringing it into the workspace: only once they agree and its bundles are written there is it the target, as the method open here.
 - **A published method**, an address `github.com/<owner>/<repo>[/<selector>][@<tag>]`: nothing here reads it, neither its source nor its contract. Tell the user in one line that a published address cannot be read here, and never template the workspace in its place.
 {%- else -%}
 - **A registered method**, an `mt_…` id with no local bundle in play, as `method_id`: bare, the latest published version; `@draft`, the draft; `@<n>`, version n. **Say which one the template came from** (`method_version`) and offer the run on that same form; a bare id never published is refused as `pipelex.catalog.not_published`, and `mt_…@draft` is then the target. `<output_dir>` is a directory the user names, by default a new `./<method_id>/` without the suffix.
@@ -95,7 +107,7 @@ Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`
 - **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `{{ skill_prefix }}pipelex-build`'s try step says: picked again in {{ workspace.run_form }}, or, where the host shows no form, through the route the console's show of the method names.
 - **Mixed**: the user's values first, then synthetic values for what they leave unfilled.
 {%- else -%}
-- **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url-or-path-relative-to-this-inputs-file>"`, never `"<path-to-VARNAME>"`; save, show it with its path, and offer synthetic data or the user's files.
+- **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with {% if workspace_form %}`"<VARNAME-url>"`; save, show it{% else %}`"<VARNAME-url-or-path-relative-to-this-inputs-file>"`, never `"<path-to-VARNAME>"`; save, show it with its path{% endif %}, and offer synthetic data or the user's files.
 - **Synthetic**: read [synthetic.md](references/synthetic.md) before generating anything. **`pipelex-synthetic-inputs` is the file factory**; synthetic.md lists what it makes.{% if platform == "claude" %} Invoke it with `{{ skill_prefix }}pipelex-synthetic-inputs`.{% else %} {{ harness_name }} has no cross-skill invocation, so open `../pipelex-synthetic-inputs/SKILL.md` and follow it.{% endif %}{% if files == "workspace" %} An `Audio` input is never made up here, by any route: not the test recording spoken by a method of its own that `synthetic.md` offers, since this session has one method. Leave it unfilled, and ask the user to give a recording of theirs in {{ workspace.run_form }}'s field for it.{% endif %}
 - **User data**: read [user-data.md](references/user-data.md) before matching any file to an input.
 - **Mixed**: the user's files first, then synthetic values for what they leave unfilled; read both references.
@@ -104,7 +116,7 @@ Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`
 
 ### 4. Save
 
-Fill the step 2 template in place, a composite native's fields included ([natives]({{ shared_dir }}/native-content-types.md), [concepts]({{ shared_dir }}/writing-mthds.md)), and save **that `inputs` object itself** as {% if chat_form %}`inputs.json` at the method's root, once the user wants inputs saved{% else %}`<output_dir>/inputs.json`{% endif %}, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
+Fill the step 2 template in place, a composite native's fields included ([natives]({{ shared_dir }}/native-content-types.md), [concepts]({{ shared_dir }}/writing-mthds.md)), and save **that `inputs` object itself** as {% if chat_form %}`inputs.json` at the method's root, once the user wants inputs saved{% elif workspace_form %}`inputs.json` at the method's root, each file input holding its address from step 5 or left as the template's placeholder until it has one{% else %}`<output_dir>/inputs.json`{% endif %}, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
 
 {% if chat_form -%}
 **Never overwrite the values of an existing `inputs.json` unless the user asked to replace them**: it prefills the run form, so read it first, keep its value for every input the template still declares, and fill only what it lacks. A key the template no longer declares is not carried over: name it in the hand-over.
@@ -120,6 +132,34 @@ Say what is ready, which placeholders are left, and which file inputs wait for {
 | template: `is_valid: false` | report `errors[]` and the summary; `{{ skill_prefix }}pipelex-design` repairs the method first, then retry |
 | template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
+{%- elif workspace_form -%}
+### 5. A file input takes its address
+
+Nothing here uploads a path. **A file reaches `inputs.json` as `{"url": "…"}`**, an `http(s)` URL or the `pipelex-storage://` address the host's upload returns for it, a file the user attached to the conversation bringing its own: write that address in, and never "simplify" it back to a string. Skip this step for the Template strategy.
+
+**Upload the exact file that was selected, generated or referenced for an input — never a derived one**: never compress, re-encode, resize, split or truncate it, extract part of it, or substitute another file, to get past a limit or after a failed upload. **A copy converted at matching, as user-data.md says, is the one exception**: it is the selected file from then on. A file input with no address yet waits for {{ workspace.run_form }}: say which.
+
+### 6. Offer the run
+
+Say what is ready, or which placeholders are left. **Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and the user starts it from {{ workspace.run_form }}. Offer only when:
+
+- no calling skill asked to stop at run-ready (a user who said not to run still gets the offer: an offer is not a run);
+- no placeholder remains;
+- **every input the template asked for is filled** — one the factory could not make is absent: say which input waits on the user, and why;
+- every file input holds its address.
+
+## Stops
+
+| Condition | Do this |
+|---|---|
+| template: `is_valid: false` | report `errors[]` and the summary; `{{ skill_prefix }}pipelex-design` repairs the method first, then retry |
+| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words |
+| `retry: "yes"` | report, and retry once |
+| the factory returns no path | leave that one input unfilled, carry on with the others; report the reason and ask for the user's own file. Never fabricate a value or abandon `inputs.json` |
+
+## References
+
+- [synthetic.md](references/synthetic.md), [user-data.md](references/user-data.md): step 3, by strategy.
 {%- else -%}
 ### 5. Prepare the inputs for a run
 
@@ -139,7 +179,7 @@ An address names the bytes uploaded: outside a case, a replaced file goes up aga
 
 Say what is ready, or which placeholders are left. When code here does not call the method yet, add that `{{ skill_prefix }}pipelex-integrate` wires it in.
 
-**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and everything past that yes is `{{ skill_prefix }}pipelex-run`'s{% if platform != "claude" and files != "workspace" %}, whose `SKILL.md` sits beside this one on {{ harness_name }}, which has no cross-skill invocation{% endif %}; never call a run tool here. Offer only when:
+**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and everything past that yes is `{{ skill_prefix }}pipelex-run`'s{% if platform != "claude" %}, whose `SKILL.md` sits beside this one on {{ harness_name }}, which has no cross-skill invocation{% endif %}; never call a run tool here. Offer only when:
 
 - no calling skill asked to stop at run-ready (a user who said not to run still gets the offer: an offer is not a run);
 - no placeholder remains;

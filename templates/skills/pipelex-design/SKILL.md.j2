@@ -1,6 +1,6 @@
 ---
 name: pipelex-design
-description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". {% if files == "workspace" and workspace.selector == "method_id" %}It works on a method's draft by its catalog id (mt_…).{% else %}A re-entry takes a bundle directory or a catalog id (mt_…).{% endif %}
+description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". {% if files == "workspace" and workspace.selector == "method_id" %}It works on a method's draft by its catalog id (mt_…).{% elif files == "workspace" %}A re-entry takes the method open in the workspace.{% else %}A re-entry takes a bundle directory or a catalog id (mt_…).{% endif %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
   - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
