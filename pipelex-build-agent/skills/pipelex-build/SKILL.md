@@ -21,7 +21,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 - **Never start a run where the run form is shown**: the user's click on Run is the approval to spend inference credit, and a run of yours beside it would run the method twice.
 - **Never mix these tools with the coding plugin's workshop**, whose tools may be signed in to another organization.
-- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **After a file's first write, change it with `pipelex_draft_edit`**, unless a skill says to rewrite a short file whole, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 
 ## Process
 

@@ -1,11 +1,11 @@
 ---
 name: pipelex-meaning
-description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well before anyone designs a layout. Use right after a method first validates, which /pipelex:pipelex-design and /pipelex:pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a bundle directory or a catalog id (mt_…). Never changes what the method computes.
+description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well. Use right after a method first validates, which /pipelex:pipelex-design and /pipelex:pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a bundle directory or a catalog id (mt_…). Never changes what the method computes.
 ---
 
 # Write a method's meaning
 
-The second pass of authoring. The first, `/pipelex:pipelex-design` or `/pipelex:pipelex-edit`, gave a valid method: its concepts and pipes, plain descriptions, a flowchart and a basic input form. This pass reads the whole method and adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, the result page, the flowchart, the API and the run history at once.
+The second pass of authoring, after `/pipelex:pipelex-design` or `/pipelex:pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, the result page, the flowchart, the API and the run history at once.
 
 ## Requirements
 
@@ -20,7 +20,7 @@ The second pass of authoring. The first, `/pipelex:pipelex-design` or `/pipelex:
 - **A constraint narrows what the method accepts**: a bound, a length, a `pattern`, a `format` or `file_formats` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks for it or the method states exactly that limit, such as a score from 1 to 5 or a quote "as a PDF", and name each in the report. `file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens, nor on a `PipeImgGen`'s picture, and on a concept only formats every use of it takes. `unit`, `aggregate`, `examples` and labels refuse nothing.
 - **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to the person reading this method's result, and leave the others without.
 - **An example's values, numbers too, stay out of the method**: an `examples` entry is a made-up value shaped like the real ones, never one taken from a file the user gave.
-- **Never create a `METHODS.toml` for a result line**: its address and version are the user's. Without one, the verdict's labels word the line.
+- **Never create a `METHODS.toml` for a result line**: its address and version are the user's.
 
 ## Process
 
@@ -34,11 +34,11 @@ Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's t
 
 ### 2. Know the keys and the shape
 
-Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: it holds the rule of thumb for each method shape and for the step and file keys, with worked examples.
+Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: its rule of thumb per method shape and per key, with examples.
 
 ### 3. Choose the meaning, site by site
 
-**After a change to a method that already has meaning, write only what the change made stale**. A method has meaning once it carries a key of section 12 beyond pass 1's slot descriptions. Read the whole method still, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or an `output_filename` naming a renamed or removed field or input, the subject role once another input is added, tones and labels once a verdict's options change. Every other site stays as it stands. The change is the one the caller names. A request of the user's about meaning sets its own scope, and with neither, or on a method with no meaning yet, take the full pass.
+**After a change to a method that already has meaning, write only what the change made stale**. A method has meaning once it carries a key of section 12 beyond pass 1's slot descriptions. Read the whole method still, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or an `output_filename` naming a renamed or removed field or input, the subject role once another input is added, tones and labels once a verdict's options change. The change is the one the caller names. A request of the user's about meaning sets its own scope, and with neither, or on a method with no meaning yet, take the full pass.
 
 Choose for every site in scope first, and write nothing yet:
 
@@ -50,11 +50,13 @@ Choose for every site in scope first, and write nothing yet:
 
 ### 4. Ask only what changes the page
 
-Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page, never again what the user already answered or the method's meaning already says: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number. Once answered, write every choice into the bundle in one pass.
+Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page, never again what the user already answered or the method's meaning already says: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number.
+
+Once answered, **write every choice in as few calls as the files allow, never one site per call**. Gather a file's changes, then edit it once per table, with all that table's changes, or, for a short file whose tables nearly all change, write it whole, every other line kept as it was. Read the file again before each further edit: a format may have moved it.
 
 ### 5. Validate
 
-Call `mthds_validate` on the whole bundle, as in step 1. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
+Call `mthds_validate` once, on the whole bundle, as in step 1. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
 
 ### 6. Report
 
@@ -79,4 +81,4 @@ Say in a few lines what each site now carries, every default you picked, and wha
 These references name a skill by its bare `/pipelex-<name>`; to the user, write it `/pipelex:pipelex-<name>`, the only name Mistral Vibe resolves.
 
 - [writing-mthds.md, section 12](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people): before writing a meaning key.
-- [shapes.md](references/shapes.md): before choosing the meaning, for the rule of thumb of the method's shape.
+- [shapes.md](references/shapes.md): before choosing the meaning.
