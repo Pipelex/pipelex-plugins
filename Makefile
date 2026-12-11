@@ -109,7 +109,7 @@ fui: fix-unused-imports ## Shorthand -> fix-unused-imports
 
 check-shared: install ## Verify shared refs + target versions + template freshness + format + lint + typecheck
 	@$(VENV_PYTHON) scripts/check.py --scope shared
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target all --check
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all --check
 	@$(VENV_RUFF) format --check .
 	@$(VENV_RUFF) check .
 # `ignore = ["F401"]` in pyproject hides unused imports from the line above;
@@ -202,11 +202,17 @@ help: ## Show this help
 ##########################################################################################
 
 gen-skill-docs: install ## Generate SKILL.md from .j2 templates (use TARGET=name to build one target)
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target $(TARGET)
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target $(TARGET)
 
-build: install ## Build all targets (prod + codex + mistral-vibe)
-	@$(VENV_PYTHON) scripts/gen_skill_docs.py --target all
+build: install ## Build all targets (prod + codex + mistral-vibe + pipelex-build)
+	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all
 	@echo "Done: built all targets"
+
+# The chat target's zips, into dist/: the claude.ai upload and the ChatGPT workspace ZIP. With no
+# VARIANT they hold the committed packages, which name the production console; VARIANT=dev renders the
+# target's [variants.dev] into dist/ first, naming the dev console (docs/build-targets.md, "The chat target").
+chat-zips: install ## Zip the pipelex-build plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev console)
+	@$(VENV_PYTHON) -m scripts.chat_package $(if $(VARIANT),--variant $(VARIANT),)
 
 # The outside-target smoke fixture, whose rendering is committed beside its source. The render refuses an
 # output inside this repository, so the fixture is rendered in a scratch copy and the result copied back.

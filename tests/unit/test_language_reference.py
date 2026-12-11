@@ -277,7 +277,7 @@ class TestLanguageReference:
         assert "writing the template afterwards does not run the hook again" in docgen
         assert "save the `.mthds` file again once the template exists; never edit the step to get past it." in docgen
         source = (REPO_ROOT / "templates" / "skills" / "shared" / "writing-mthds.md.j2").read_text(encoding="utf-8")
-        branch = source[: source.index("**Write the template file before")]
+        branch = source[: source.index("**Write the template file before the `.mthds` file that names it.**")]
         assert branch.rstrip().endswith('{% if platform != "agent-skills" %}'), "an outside target has no hook, so it has no such block"
 
     def test_the_catalog_and_the_template_check_are_said_where_template_files_are(self) -> None:

@@ -1,6 +1,6 @@
 ---
 name: pipelex-design
-description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". A re-entry takes a bundle directory or a catalog id (mt_…).
+description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". {% if files == "workspace" and workspace.selector == "method_id" %}It works on a method's draft by its catalog id (mt_…).{% else %}A re-entry takes a bundle directory or a catalog id (mt_…).{% endif %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
   - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
@@ -20,7 +20,9 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 {% set mcp_absent_lead %}the tools are{% endset -%}
 {% set mcp_absent_suffix %} Do not write `.mthds` files without validation available.{% endset -%}
 {% set mcp_config_suffix %} Never silently skip validation.{% endset -%}
-{% include "skills/shared/mcp-requirements.md.j2" %}
+{% include "skills/shared/mcp-requirements.md.j2" %}{% if files == "workspace" %}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- endif %}
 
 ## Guards
 
@@ -76,7 +78,9 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 4. **Warn again for a `PipeFunc`**, naming its pipes: {% include "skills/shared/pipefunc-warning.md.j2" %}
 5. **Pass 2, never skipped**: {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle now.
 6. {% include "skills/pipelex-design/parts/hand-off.md.j2" %}
+{%- if files != "workspace" %}
 7. {% include "skills/shared/stale-types-notice.md.j2" %}
+{%- endif %}
 
 {% include "skills/shared/saved-copy-notice.md.j2" %}
 

@@ -26,7 +26,16 @@
    same way. It names a skill rather than invoking one, so it needs no
    platform branch.
 
+   A host without a disk (`files = "workspace"`) saves every write to the
+   method's draft as it lands, so its form says there is nothing to save and
+   keeps the one guard, never to publish: on a chat host, whose console
+   publishes, only on the user's request.
+
    Strips its own trailing newline (the closing comment below), so it can be
    included inline as well as on a line of its own. -#}
+{% if files == "workspace" -%}
+**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** {% if workspace.selector == "method_id" %}{% include "skills/shared/publish-guard.md.j2" %}{% else %}**Never publish here: publishing is the user's.**{% endif %}
+{%- else -%}
 **Save the linked method's draft.** A `pipelex-method.json` beside the root `.mthds` file links this directory to a saved method, which lacks this change. Once this skill's own final verdict has proven the change, call `{{ tools.save_method }}` with the validated `.mthds` files as `{ path }`, root first, and the link's `method_id`, and nothing else: **no `name`, no `expected_updated_at`, no `python`, no `link_dir`**, and no template file — the workshop sends the link's token itself. Report it by name and id, with what the tool says `mt_…@draft` and the bare id now run, and its words on a link it could not write. {% include "skills/shared/template-not-stored.md.j2" %} **Never publish here: a publish is `{{ skill_prefix }}pipelex-catalog`'s, on the user's request.** Leave the save to `{{ skill_prefix }}pipelex-catalog`, saying the change is not saved, when the tool is absent or refuses, a problem in the `account` domain included, when the workshop will not read the path, or when this work changed a `PipeFunc`'s Python; never retry with a token or inline. No link file means there is nothing to save to. Never write or edit `pipelex-method.json`: it is the workshop's.
+{%- endif %}
 {#- -#}

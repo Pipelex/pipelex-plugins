@@ -23,7 +23,7 @@ import pytest
 import yaml
 
 from scripts.check import check_target_platforms
-from scripts.gen_skill_docs import git_ignored, load_target_config
+from scripts.gen_skill_docs import INCLUDE_ONLY_SKILLS, git_ignored, load_target_config
 from scripts.outside_render import (
     OWNER_MARKER_NAME,
     OutsideTarget,
@@ -424,7 +424,7 @@ class TestOutsideRender:
             load_target_config(targets, "skills-only")
         assert check_target_platforms(tmp_path) == [
             "targets/skills-only.toml: platform 'agent-skills' is for outside targets only, rendered by scripts/outside_render.py; "
-            "an in-repo target renders for claude, codex or mistral-vibe"
+            "an in-repo target renders for claude, codex, mistral-vibe or chat"
         ]
 
     def test_the_target_s_name_and_layout_reach_the_templates(self, tmp_path: Path) -> None:
@@ -441,7 +441,7 @@ class TestOutsideRender:
         target = load_outside_target(_every_skill(tmp_path, layout))
         assert declaration_errors(target) == []
         files = render_outside(target)
-        upstream_skills = {path.parent.name for path in (REPO_ROOT / "templates/skills").glob("*/SKILL.md.j2")}
+        upstream_skills = {path.parent.name for path in (REPO_ROOT / "templates/skills").glob("*/SKILL.md.j2")} - set(INCLUDE_ONLY_SKILLS)
         assert {rel.split("/")[0] for rel in files if rel.endswith("/SKILL.md")} == upstream_skills
         assert link_errors(target, files) == []
 

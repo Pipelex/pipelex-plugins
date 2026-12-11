@@ -8,7 +8,7 @@ Foundational decisions are recorded in `docs/decisions.md`. The README is the fr
 
 ## Brand boundaries
 
-The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, plugin `pipelex`, outputs `pipelex/` (Claude), `pipelex-codex/`, `pipelex-vibe/`. The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
+The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, plugin `pipelex`, outputs `pipelex/` (Claude), `pipelex-codex/`, `pipelex-vibe/`, and the chat plugin `pipelex-build`, outputs `pipelex-build/` (Claude) and `pipelex-build-agent/` (Agent Plugins 1.0). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
 
 ## Repository Structure
 
@@ -20,17 +20,24 @@ The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, pl
 └── plugin-base.json           # Shared Codex plugin manifest fields
 .vibe-plugin/
 └── plugin-base.json           # Shared Mistral Vibe manifest fields (Agent Plugins 1.0 $schema, author, repo, license)
+.agent-plugin/
+└── plugin-base.json           # Shared fields of the chat target's Agent Plugins 1.0 manifest (pipelex-build-agent/plugin.json)
 .agents/plugins/
 └── marketplace.json           # Codex-discoverable copy of packaging/codex-marketplace.json (generated)
 packaging/
-└── codex-marketplace.json     # Canonical Codex marketplace packaging spec
+├── codex-marketplace.json     # Canonical Codex marketplace packaging spec
+└── claude-test-marketplace.json  # The chat plugin's test marketplace, added by its raw URL; the public marketplace lists no chat plugin until its evals pass
 targets/
 ├── defaults.toml              # Shared template variable defaults (trimmed set)
 ├── prod.toml                  # Claude prod target config (version, identity)
 ├── codex.toml                 # Codex target config (version, identity)
-└── mistral-vibe.toml          # Mistral Vibe target config (version, identity)
+├── mistral-vibe.toml          # Mistral Vibe target config (version, identity)
+└── pipelex-build.toml         # The chat target: two packages, the console's tool names, its address and dev variant, the split reference
 templates/                     # SOURCE OF TRUTH — all .j2 templates live here
+├── chat/
+│   └── README.md.j2           # The chat packages' README: install, permissions, spending, models
 ├── skills/
+│   ├── pipelex-build/SKILL.md.j2     # The chat target's entry skill: open or create a method by id, route to the others, try it in the run form, publish on request (include-only skill, rendered only where a target names it)
 │   ├── pipelex-explain/SKILL.md.j2   # Read-and-explain a bundle directory or a saved method's source; a published address at contract level; strictly read-only (workshop optional)
 │   ├── pipelex-explain/references/not-on-disk.md.j2  # A rendered reference (docs/build-targets.md, "Rendered references"): a catalog id or a published address, read before the first call on one, in its disk and workspace forms
 │   ├── pipelex-design/SKILL.md.j2    # Contract-first, complexity-adaptive top-down design (MCP-backed)
@@ -56,7 +63,8 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── methods-dir.md.j2          # An existing `methods/` directory: graded by names alone (holds methods, empty, a bundle, something else), which one a new method directory goes into, the questions, the neighbours' separator (rendered per target; read by pipelex-design, pipelex-catalog and pipelex-integrate when a `methods/` exists)
 │       ├── fit-carriers.md.j2         # fit.md from the carriers on: the carriers and usual answers, the code the agent may write around a method and the answer, plus the opening's mention of the lab and the Agent work row's sentence as the macros `also_read_when` and `agent_work`; an outside target replaces this file and pins fit.md.j2 (include-only; docs/build-targets.md, "The fit reference's carriers")
 │       ├── frontmatter.md.j2          # Common YAML frontmatter (include-only)
-│       ├── mcp-requirements.md.j2     # The MCP-backed skills' two stops, each pointing at credentials.md (include-only)
+│       ├── mcp-requirements.md.j2     # The MCP-backed skills' two stops, each pointing at credentials.md, and the chat form's connector stop (include-only)
+│       ├── workspace-files.md.j2      # The workspace forms' one bullet mapping the method's files onto the file roles, `method_id` where the selector is (include-only)
 │       ├── validate-call.md.j2        # How a bundle is submitted: by default its folder as `method_dir`, the workshop finding the .mthds and template files and listing them in `files_sent`, with the refusal of a folder outside its directory, the inline fallback (its `.mthds` files outside runs/, root first) a templated bundle never takes, and the pointer for a workshop older than the folder; `validate_call_tree_only` makes both fallbacks a stop for integrate, whose call site sends the folder's tree; `validate_call_folder = false` keeps the listing (runs/ excluded, named templates included, root first) for the catalog's save, which takes no folder and sends no template, and the reference's older-workshop fallback (include-only)
 │       ├── validate-warnings.md.j2    # Report a valid verdict's `warnings`, reading the reference's template-files section before acting on a template check: design, edit, explain, meaning and run (include-only)
 │       ├── reference-names.md.j2      # Vibe only: a reference's bare `/pipelex-<name>` is handed to the user as `/pipelex:pipelex-<name>` — run, design, lab and meaning, whose references route the user (include-only)
@@ -65,6 +73,7 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── git-ignore.md.j2           # Keeping the user's data out of git before it is written: check, `.gitignore` entry, check again, tracked-path guard — inputs, lab and run (include-only)
 │       ├── skill-dir.md.j2            # Codex and Vibe: defines the `<skill-dir>` placeholder a skill names its own files by; nothing on Claude (include-only)
 │       ├── stale-types-notice.md.j2   # A bundle change may have outdated a generated tree, in one wording (include-only)
+│       ├── publish-guard.md.j2        # A chat host's guard never to publish on the skill's own initiative: the entry skill and the workspace saved-copy notice (include-only)
 │       ├── saved-copy-notice.md.j2    # Design, edit, meaning and organize end by saving the change as the linked method's draft, never publishing; a refusal goes to `/pipelex-catalog` (include-only)
 │       ├── template-not-stored.md.j2  # The sentence a save says of a templated bundle: the catalog stores no template file yet — the catalog's save and the saved-copy notice (include-only)
 │       ├── catalog-id-pointer.md.j2   # The pointer design, edit, meaning and organize place at a catalog id, with the bridge's two guards (include-only)
@@ -95,11 +104,15 @@ skills/                        # SOURCE OF TRUTH for static (non-templated) skil
 └── pipelex-scaffold/                                   # references/: initializers.md, the ecosystem initializers and the env verdict's words; uncreated-copy.md, a method-app copy `npm run create` has not run in; version-managers.md and github.md; each read on its condition; scripts/: commit-pristine.mjs and write-env-file.mjs, the initializer branch's pristine commit and env file, read-copy-git.mjs, the uncreated copy's git reading, discard-copy.mjs, which deletes a declined preview's copy, plane.mjs, which names the plane a new method app runs against for the report, and method-app.mjs, which runs the initializer and the copy's `npm run create` from a request file the agent writes, all run by path
 pipelex/                       # Claude prod plugin (generated, checked in)
 pipelex-codex/                 # Codex plugin (generated, checked in)
+pipelex-build/                 # The chat plugin for Claude hosts (generated, checked in; .claude-plugin/plugin.json, .mcp.json naming the console's build profile)
+pipelex-build-agent/           # The chat plugin as an Agent Plugins 1.0 package for ChatGPT (generated, checked in; plugin.json, mcp.json with the OAuth extension)
 pipelex-vibe/                  # Mistral Vibe native plugin (generated, checked in; plugin.json at its root with the ai.mistral.vibe extension; its hook in ai.mistral.vibe/hooks.toml; linked into ~/.vibe/plugins/pipelex; mcp/vibe-mcp.toml appended to the user's config)
 scripts/
 ├── gen_skill_docs.py          # Template renderer (multi-target)
 ├── check.py                   # Validation / freshness / packaging checks, the hook bundle's provenance guard included
 ├── outside_render.py          # Renders the skills for an outside target: a target file and templates kept in another repository
+├── reference_split.py         # Splits a rendered reference by topic for a target's [split], and rewrites the links into it
+├── chat_package.py            # `make chat-zips`: the chat target's claude.ai zip and ChatGPT ZIP, into the ignored dist/
 ├── skill_links.py             # The link check both renderers hold their output to, with no dependency beyond the standard library
 ├── check_hook_fresh.py        # Release gate: the vendored check.mjs against npm's latest engine and a rebuild in ../pipelex-sdk/js
 ├── hook_bundle.py             # Reads the hook bundle's provenance banner and compares bundles below it
@@ -123,7 +136,8 @@ Another repository renders these skills from a target file and templates of its 
 ### Key commands
 
 ```bash
-make build           # Build all targets (prod + codex + mistral-vibe)
+make build           # Build all targets (prod + codex + mistral-vibe + pipelex-build)
+make chat-zips       # Zip the chat plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev console)
 make check-shared    # Shared checks + template freshness + lint/type checks
 make check-claude    # Claude marketplace consistency checks
 make check-codex     # Codex packaging consistency checks
@@ -162,10 +176,12 @@ Variables are defined in `targets/defaults.toml`, overridable per-target in `tar
 - `platform` — Claude / Codex / Vibe, and `agent-skills` for an outside target alone: skills and shared files, with the Codex and Vibe wording except where a template describes what a plugin carries (the workshop's connection and key in `credentials.md`, the validation hook in `writing-mthds.md`, `pipelex-edit` and `pipelex-organize`), which has an `agent-skills` branch of its own
 - `harness_name` — display name of the harness
 - `skill_dir` — where a skill's own files are, for a sentence that names one by path: `${CLAUDE_SKILL_DIR}` on Claude, which Claude Code substitutes; `<skill-dir>` on Codex, Vibe and an outside target, which substitute nothing, defined in one sentence by `templates/skills/shared/skill-dir.md.j2` before its first use. A verbatim copy is made by a script of the skill run by path from the user's project, `node "{{ skill_dir }}/scripts/copy-gate.mjs" <gate>`, never a read and a rewrite and never a `cp`, which PowerShell does not run as written; `pipelex-integrate`'s gate copy is its first user. See `docs/build-targets.md`, "The skill directory"
-- `skill_prefix` — how a skill names another as the user types it, `{{ skill_prefix }}pipelex-design`: `/` by default, and `/pipelex:` on Vibe, which namespaces a plugin's skills with the plugin's name; `scripts/check.py` holds Vibe's to the manifest name. A literal compared or written into a user's project keeps the bare `/pipelex-*` spelling, and so do the static files under `skills/`, copied verbatim; on Vibe, run, design and lab, whose references route the user, include `shared/reference-names.md.j2`, which has the agent rewrite such a name for the user
+- `skill_prefix` — how a skill names another as the user types it, `{{ skill_prefix }}pipelex-design`: `/` by default, `/pipelex:` on Vibe, which namespaces a plugin's skills with the plugin's name, and the empty string on the chat target, whose hosts each qualify a plugin's skills their own way and whose models open a skill by its bare name; `scripts/check.py` holds Vibe's to the manifest name. A literal compared or written into a user's project keeps the bare `/pipelex-*` spelling, and so do the static files under `skills/`, copied verbatim; on Vibe, run, design and lab, whose references route the user, include `shared/reference-names.md.j2`, which has the agent rewrite such a name for the user
 - `shared_dir` — where a skill's links find the shared files, `{{ shared_dir }}/<file>`: `../shared` by default, `shared` in an outside target's `in-each-skill` layout, which copies the shared files into each skill
 - `mcp_server` — a table (`[vars.mcp_server]`: `command`, `args`, `env_vars`, plus `user_config` sub-tables) describing the local workshop launcher that the Claude and Codex manifests and the Vibe `mcp/vibe-mcp.toml` entry bake; `env_vars` lists the variable *names* Codex forwards into the spawn, and `user_config` becomes the Claude manifest's `userConfig` (enable-time prompt for the API key alone, the base URL never being asked for, injected into the MCP spawn env as `PIPELEX_PLUGIN_*` — which the `launch-pipelex-mcp.mjs` launcher promotes to `PIPELEX_*` only when non-empty, so an unfilled option never shadows a shell-exported key — and delivered to the hook as `CLAUDE_PLUGIN_OPTION_*`)
-- `files` — where a method's files live: `disk` by default, a bundle directory the harness's file tools reach; `workspace` for a host without a disk, whose method's files are reached only through its tools (the Studio's build assistant). A template branches on `{% if files == "workspace" %}`, and the renderer refuses any other value. The workspace forms are `pipelex-inputs` reading only the open method's template and `pipelex-explain`'s not-on-disk reference, moved here from the build assistant's forks; see `docs/build-targets.md`, "Where a method's files live"
+- `files` — where a method's files live: `disk` by default, a bundle directory the harness's file tools reach; `workspace` for a host without a disk, whose method's files are reached only through its tools (the Studio's build assistant). A template branches on `{% if files == "workspace" %}`, and the renderer refuses any other value. The workspace forms cover the skills the chat target carries, `pipelex-inputs`, `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain` and its not-on-disk reference; see `docs/build-targets.md`, "Where a method's files live"
+- `workspace` — a table (`[vars.workspace]`) read only in the workspace forms: `selector`, how a tool names the method, `method_dir` (`"."`, the build assistant) or `method_id` (the catalog id, the chat target), and `run_form`, what the host calls its run form ("the Preview form" by default). The renderer refuses another selector
+- `console` — the chat target's table (`[vars.console]`): the console's `url` and its OAuth `authorization_server`, production in the committed packages and the dev console in `[variants.dev]`; see `docs/build-targets.md`, "The chat target"
 - `tools` — the tool vocabulary, a table (`[vars.tools]`) mapping each role to the tool name it goes by, the workshop's `mthds_*` names by default: **a template never spells a tool's name**, it writes `{{ tools.validate }}`, so a target whose server names its tools otherwise overrides the table key by key. `scripts/check.py`'s `check_tool_vocabulary` refuses a spelled `mthds_` identifier in any template and a role no template reads; a new tool gets its role in the change that first names it. The static references under `skills/` are not rendered and keep the literal names; one that must differ becomes a rendered reference, `templates/skills/<skill>/references/<name>.j2`. See `docs/build-targets.md`, "The tool vocabulary"
 - `floors` — a table (`[vars.floors]`) of the minimum versions the skills state to the user: `pipelex_sdk_js`, `pipelex_sdk_py`, `pipelex_mcp`, `node`, `python_min`, `python_max`, `pipelex`. `pipelex-integrate` and `pipelex-scaffold` read them as `{{ floors.<key> }}`, so a bump is one edit. **`pipelex_mcp` is a ceiling, not a floor** — it names the last workshop release that *predates* the main-pipe signature, so bumping it means re-reading the sentence rather than renumbering it. The static references under `skills/` are copied verbatim and keep their literals; `scripts/check.py`'s `check_version_floors` holds them to the table, and **every static occurrence needs its own entry in `VERSION_FLOOR_STATIC_REFS`** — one left off the list drifts silently on the next bump, which `tests/unit/test_check.py` sweeps for. A misspelled key is the renderer's to catch: the build runs under `StrictUndefined` and fails naming the template and the attribute, rather than rendering the empty string with every gate green. **A template never spells a floor** — the check refuses a floor's literal value anywhere under `templates/`, because a hardcoded number renders right today and drifts at the next bump. Bump the table, `make build`, `make check`, and the check names what still says the old number.
 
