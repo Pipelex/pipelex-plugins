@@ -1,0 +1,18 @@
+{#- How a host without a disk replaces the open method's draft with another
+   method's files, read through the `get_method` role: the build assistant's
+   (`method_dir`) form, where starting from version n of the open method, or
+   bringing another method into the workspace, writes over the draft. Included
+   by the catalog-id pointer (design, edit, meaning, organize) and by
+   pipelex-inputs' step 1, which reads another method the same way, so the two
+   say it in one wording.
+
+   A host's get answer can be bounded, naming a file it does not return or
+   cutting the answer short, and a draft overwritten from such a read can be
+   neither kept nor rebuilt; and a complete read can still meet a write the
+   host refuses midway, such as one past the workspace's text budget, so the
+   draft's own files are deleted only once every write has landed.
+
+   Strips its own trailing newline (the closing comment below), so the
+   including template supplies the paragraph break. -#}
+**Replace the draft only from a read that holds all of the method**: every `.mthds` file and Python module returned whole, and every other file returned or named so the host's tools can place it as it is. An answer cut short, or one naming a `.mthds` file or a module without its content, cannot rebuild that method: leave the draft untouched and say why. Then write or place each of its files, modules and templates included, checking each write's answer, and only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold. **A write that fails stops the replacement before any delete**: tell the user which files now hold the method read and which still hold the draft's, and ask whether to finish or to write the draft's own files back.
+{#- -#}

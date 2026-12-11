@@ -1115,6 +1115,7 @@ class TestSharedSkillIncludes:
         "State the limit once, as a property of the product": "skills/shared/fit-carriers.md.j2",
         "**What gets decided or written?**": "skills/shared/framing.md.j2",
         "Whatever a reviewer compares against": "skills/shared/framing.md.j2",
+        "**Replace the draft only from a read that holds all of the method**": "skills/shared/workspace-replace.md.j2",
     }
 
     @pytest.mark.parametrize("sentence, owner", sorted(SHARED_BLOCK_OWNERS.items()))

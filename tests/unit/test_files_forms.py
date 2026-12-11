@@ -23,6 +23,10 @@ NOT_ON_DISK = Path("skills/pipelex-explain/references/not-on-disk.md")
 
 
 SELECTORS = ("method_dir", "method_id")
+REPLACE_GUARD = (
+    "**Replace the draft only from a read that holds all of the method**: every `.mthds` file and Python module returned whole, "
+    "and every other file returned or named so the host's tools can place it as it is."
+)
 
 
 def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict[Path, str]:
@@ -223,14 +227,12 @@ class TestFilesForms:
         if selector == "method_dir":
             assert "losing every change the draft holds beyond version n: say so in the question" in body
             assert "ask the user before writing its files into the workspace, saying that they replace the draft's" in body
-            assert (
-                "**Either way, write nothing until the read holds all of the method it names**: every `.mthds` file and Python module returned whole"
-                in body
-            )
+            assert REPLACE_GUARD in body
             assert "cannot rebuild that method: leave the draft untouched and say why" in body
-            assert "delete each `.mthds` file and Python module of the draft that it does not hold" in body
+            assert "only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold" in body
+            assert "**A write that fails stops the replacement before any delete**" in body
         else:
-            assert "write nothing until the read holds all of the method it names" not in body
+            assert REPLACE_GUARD not in body
         description = body.split("\n---\n", 1)[0]
         assert "bundle directory" not in description and "pulls to disk" not in description
 
@@ -352,7 +354,10 @@ class TestFilesForms:
         assert "takes the template's placeholder only where it holds none" in save_step
         target = _section(body, "### 1. The target")
         assert "saying that its files replace the draft's" in target
-        assert "**Bring it only from a read that holds all of it**, every `.mthds` file and Python module returned whole" in target
+        assert REPLACE_GUARD in target
+        assert "**An earlier value is kept only while it fits the shape the step 2 template gives that input**" in save_step
+        offer_step = _section(body, "### 6. Offer the run")
+        assert "none holds an earlier one kept because the upload of a file the user gave in this run failed" in offer_step
         assert "left as the template's placeholder until it has one" not in body
         assert "from the host's upload, as step 4 says" in body
         disk = _render("disk", ["pipelex-inputs"])[Path("skills/pipelex-inputs/SKILL.md")]
