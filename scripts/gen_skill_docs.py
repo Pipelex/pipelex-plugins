@@ -31,6 +31,7 @@ import copy
 import dataclasses
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -354,6 +355,8 @@ CHAT_AGENT_MCP_PATH = "mcp.json"
 AGENT_PLUGIN_BASE_PATH = Path(".agent-plugin/plugin-base.json")
 AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 AGENT_PACKAGE_PREFIX = "agent:"
+# A variant's name, which a zip's file name carries (scripts/chat_package.py).
+VARIANT_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
 @dataclass
@@ -532,10 +535,18 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     if agent_source is not None and (not isinstance(agent_source, str) or agent_source in {"./", plugin.get("source", "./")}):
         msg = f"{target_path.name}: [plugin].agent_source must be a directory of its own, apart from [plugin].source"
         raise SystemExit(msg)
+    if platform.renders_agent_package and plugin.get("source", "./") == "./":
+        # The root-output branch writes no manifest, so a chat target there would write its README and
+        # skills over the repository's own and render no package at all.
+        msg = f"{target_path.name}: a chat target's [plugin].source must be a directory of its own, never the repository root"
+        raise SystemExit(msg)
 
     variants: dict[str, dict[str, object]] = {}
     raw_variants = cast("dict[str, object]", raw.get("variants", {}))
     for variant_name, variant in raw_variants.items():
+        if not VARIANT_NAME_PATTERN.fullmatch(variant_name):
+            msg = f"{target_path.name}: variant {variant_name!r} must be a lower-case hyphenated name, which the zips' names carry"
+            raise SystemExit(msg)
         variant_table = cast("dict[str, object]", variant) if isinstance(variant, dict) else {}
         variant_vars = variant_table.get("vars")
         if set(variant_table) != {"vars"} or not isinstance(variant_vars, dict):
@@ -1379,7 +1390,12 @@ def with_static_references(base_dir: Path, rendered: Mapping[Path, str], templat
             asset_src = base_dir / "skills" / skill_name / asset_dir
             if not asset_src.is_dir():
                 continue
-            for source in sorted(path for path in asset_src.rglob("*") if path.is_file()):
+            sources = sorted(path for path in asset_src.rglob("*") if path.is_file())
+            # A file git ignores, such as a Finder `.DS_Store`, is not the skill's, as the pruning holds too.
+            ignored = git_ignored(base_dir, sources)
+            for source in sources:
+                if source in ignored:
+                    continue
                 if source.suffix != ".md":
                     msg = (
                         f"{source.relative_to(base_dir)}: a target that ships only linked references carries no script; "

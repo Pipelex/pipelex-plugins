@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.chat_package import CHAT_TARGET, package, zip_directory
+from scripts.chat_package import CHAT_TARGET, package, zip_package
 from scripts.check import (
     TEMPLATE_TOOL_LOOKALIKES,
     TOOL_NAME_PATTERN,
@@ -172,6 +172,29 @@ class TestChatTarget:
         with pytest.raises(SystemExit, match=r"\[variants\.qa\] holds a `vars` table and nothing else"):
             load_target_config(targets, CHAT_TARGET)
 
+    @pytest.mark.parametrize(
+        ("addition", "message"),
+        [
+            ('\n[variants."../x".vars]\nharness_name = "x"\n', "must be a lower-case hyphenated name"),
+        ],
+    )
+    def test_a_variant_name_is_a_plain_name(self, tmp_path: Path, addition: str, message: str) -> None:
+        targets = tmp_path / "targets"
+        shutil.copytree(REPO_ROOT / "targets", targets)
+        chat = targets / f"{CHAT_TARGET}.toml"
+        chat.write_text(chat.read_text(encoding="utf-8") + addition, encoding="utf-8")
+        with pytest.raises(SystemExit, match=re.escape(message)):
+            load_target_config(targets, CHAT_TARGET)
+
+    def test_a_chat_target_at_the_repository_root_is_refused(self, tmp_path: Path) -> None:
+        """The root-output branch writes no manifest, so a chat target there would write over the repository's own README."""
+        targets = tmp_path / "targets"
+        shutil.copytree(REPO_ROOT / "targets", targets)
+        chat = targets / f"{CHAT_TARGET}.toml"
+        chat.write_text(re.sub(r'(?m)^source = "pipelex-build/"\n', "", chat.read_text(encoding="utf-8")), encoding="utf-8")
+        with pytest.raises(SystemExit, match="never the repository root"):
+            load_target_config(targets, CHAT_TARGET)
+
     def test_an_unknown_workspace_selector_is_refused(self) -> None:
         config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
         template_vars: dict[str, TemplateVarValue] = {**config.template_vars, "workspace": {"selector": "method_path", "run_form": "the run form"}}
@@ -263,6 +286,21 @@ class TestChatTarget:
         assert 'extensions["com.openai"].auth' in errors
         assert "pipelex-build/hooks" in errors
 
+    def test_the_oauth_must_sit_on_the_target_s_authorization_server(self, tmp_path: Path) -> None:
+        base = _chat_copy(tmp_path)
+        agent_mcp = base / "pipelex-build-agent" / "mcp.json"
+        document = json.loads(agent_mcp.read_text(encoding="utf-8"))
+        auth = document["mcpServers"]["pipelex"]["extensions"]["com.openai"]["auth"]
+        auth["tokenUrl"] = "https://elsewhere.example/oauth2/token"
+        del auth["registrationUrl"]
+        agent_mcp.write_text(json.dumps(document), encoding="utf-8")
+        errors = "\n".join(check_chat_packages(base))
+        assert "https authorizationUrl, tokenUrl, registrationUrl" in errors
+        del auth["client"]
+        agent_mcp.write_text(json.dumps(document), encoding="utf-8")
+        errors = "\n".join(check_chat_packages(base))
+        assert "tokenUrl 'https://elsewhere.example/oauth2/token' is not on the target's authorization server" in errors
+
     def test_the_packages_skills_must_match(self, tmp_path: Path) -> None:
         base = _chat_copy(tmp_path)
         (base / "pipelex-build-agent" / "skills" / "pipelex-inputs" / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
@@ -285,9 +323,11 @@ class TestChatTarget:
         assert check_chat_test_marketplace(base) == ["packaging/claude-test-marketplace.json does not list the chat plugin 'pipelex-build'"]
 
     def test_a_zip_is_deterministic_and_rooted_at_its_package(self, tmp_path: Path) -> None:
+        config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+        files = build_target(REPO_ROOT, config, dry_run=True).files
         first, second = tmp_path / "a.zip", tmp_path / "b.zip"
-        zip_directory(REPO_ROOT / "pipelex-build", first)
-        zip_directory(REPO_ROOT / "pipelex-build", second)
+        zip_package(files, REPO_ROOT / "pipelex-build", first)
+        zip_package(files, REPO_ROOT / "pipelex-build", second)
         assert first.read_bytes() == second.read_bytes()
         with zipfile.ZipFile(first) as archive:
             names = archive.namelist()
@@ -295,14 +335,35 @@ class TestChatTarget:
         assert names == sorted(names)
         assert not any(name.startswith("bin/") for name in names)
 
-    def test_packaging_writes_both_zips_from_the_committed_packages(self, tmp_path: Path) -> None:
+    def test_packaging_zips_what_the_build_renders_and_nothing_else(self, tmp_path: Path) -> None:
+        """A stray file in a package directory, such as a Finder `.DS_Store` or an orphan not pruned yet, never ships."""
         for name in ("targets", "templates", "skills", "pipelex-build", "pipelex-build-agent", ".claude-plugin", ".agent-plugin"):
             shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        (tmp_path / "pipelex-build" / ".DS_Store").write_bytes(b"\x00\x01")
+        (tmp_path / "pipelex-build-agent" / "skills" / "retired.md").write_text("an orphan\n", encoding="utf-8")
         zips = package(tmp_path)
+        rendered = build_target(tmp_path, load_target_config(tmp_path / "targets", CHAT_TARGET), dry_run=True).files
         with zipfile.ZipFile(zips.agent) as archive:
             assert {"plugin.json", "mcp.json"} <= set(archive.namelist())
+            assert set(archive.namelist()) == {
+                path.relative_to(tmp_path / "pipelex-build-agent").as_posix()
+                for path in rendered
+                if path.is_relative_to(tmp_path / "pipelex-build-agent")
+            }
         with zipfile.ZipFile(zips.claude) as archive:
             assert {".claude-plugin/plugin.json", ".mcp.json"} <= set(archive.namelist())
+            assert ".DS_Store" not in archive.namelist()
+
+    def test_the_dev_variant_is_zipped_from_memory(self, tmp_path: Path) -> None:
+        """A variant's rendering never touches the repository: nothing is written under dist/ but the zips."""
+        for name in ("targets", "templates", "skills", "pipelex-build", "pipelex-build-agent", ".claude-plugin", ".agent-plugin"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        zips = package(tmp_path, variant="dev")
+        assert sorted(path.name for path in (tmp_path / "dist").iterdir()) == sorted([zips.claude.name, zips.agent.name])
+        with zipfile.ZipFile(zips.claude) as archive:
+            assert "mcp-dev.pipelex.com" in archive.read(".mcp.json").decode()
+        with pytest.raises(SystemExit, match="no variant 'qa'"):
+            package(tmp_path, variant="qa")
 
     def test_a_stale_package_is_refused(self, tmp_path: Path) -> None:
         for name in ("targets", "templates", "skills", "pipelex-build", "pipelex-build-agent", ".claude-plugin", ".agent-plugin"):

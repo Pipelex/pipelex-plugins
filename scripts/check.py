@@ -1674,6 +1674,13 @@ def _chat_console_url(config: dict[str, Any]) -> str:
     return url if isinstance(url, str) else ""
 
 
+def _chat_authorization_server(config: dict[str, Any]) -> str:
+    """The OAuth authorization server a chat target names, from its `[vars.console]`, or the empty string."""
+    console: object = config.get("vars", {}).get("console", {})
+    server = cast(dict[str, object], console).get("authorization_server") if isinstance(console, dict) else None
+    return server if isinstance(server, str) else ""
+
+
 def _single_server(label: str, document: dict[str, Any] | None) -> tuple[list[str], dict[str, Any]]:
     """The one server an MCP file declares, or the errors saying why there is not exactly one."""
     if document is None:
@@ -1754,12 +1761,21 @@ def check_chat_packages(base_dir: Path) -> list[str]:
             openai: object = cast(dict[str, object], extensions).get("com.openai") if isinstance(extensions, dict) else None
             auth: object = cast(dict[str, object], openai).get("auth") if isinstance(openai, dict) else None
             auth_entry = cast(dict[str, object], auth) if isinstance(auth, dict) else {}
-            if auth_entry.get("type") != "oauth" or not all(
-                str(auth_entry.get(key, "")).startswith("https://") for key in ("authorizationUrl", "tokenUrl")
-            ):
+            client: object = auth_entry.get("client")
+            dynamic = isinstance(client, dict) and cast(dict[str, object], client).get("mode") == "dcr"
+            url_keys = ("authorizationUrl", "tokenUrl", "registrationUrl") if dynamic else ("authorizationUrl", "tokenUrl")
+            authorization_server = _chat_authorization_server(config)
+            if auth_entry.get("type") != "oauth" or not all(str(auth_entry.get(key, "")).startswith("https://") for key in url_keys):
                 errors.append(
                     f'{label} {agent_dir.name}/mcp.json: the server needs extensions["com.openai"].auth, '
-                    "an oauth entry with https authorizationUrl and tokenUrl"
+                    f"an oauth entry with https {', '.join(url_keys)}"
+                )
+            elif authorization_server:
+                errors.extend(
+                    f"{label} {agent_dir.name}/mcp.json: {key} {auth_entry.get(key)!r} is not on the target's "
+                    f"authorization server {authorization_server!r}"
+                    for key in url_keys
+                    if not str(auth_entry.get(key, "")).startswith(f"{authorization_server.rstrip('/')}/")
                 )
 
         for package_dir, others in ((claude_dir, (".codex-plugin", "plugin.json", "mcp.json")), (agent_dir, (".claude-plugin", ".mcp.json"))):
