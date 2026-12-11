@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The build assistant's replacement of its draft can put the draft back and goes on past an expected failing verdict**: the catalog-id pointer's `method_dir` form, in design, edit, meaning and organize, and `/pipelex-inputs`' target step now read each draft file a write or a placement will overwrite before the first write and note each path the replacement adds, so the restore they offer after a failure deletes the paths added, then writes back the texts read, `inputs.json` last, leaving to the user any file that no longer holds what its write's answer said and naming any stored file that is not text it placed over. A write or a placement counts as failed only when its answer says nothing was written or placed, since the method is expected to be invalid until the draft's leftovers are deleted, so a landed write with a failing verdict no longer stops the replacement halfway; the method is validated once the deletes are done. The disk and chat targets render as before.
+
 ## [0.28.2] - 2026-12-11
 
 ### Fixed
