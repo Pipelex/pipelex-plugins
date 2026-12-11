@@ -28,6 +28,17 @@ REPLACE_GUARD = (
     "and every other file returned or named so the host's tools can place it as it is."
 )
 
+# The replacement guard's recovery (L-261211-352e81): the draft's files a write overwrites are read before the
+# first write and the paths it adds are kept, so a restore can put back and delete; a write fails only when its
+# answer says nothing was written, since a failing verdict is expected until every file is in place.
+REPLACE_RECOVERY = (
+    "**First read with `workspace_read` each draft file a write will overwrite, and note each path the replacement adds.**",
+    "**A write fails only when its answer says nothing was written**: a failing verdict is expected until every file is in place, "
+    "so go on, and validate once all have landed.",
+    "An unknown outcome is settled by reading the file.",
+    "ask whether to finish or to restore the draft, writing back the texts read and deleting the paths added.",
+)
+
 
 def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict[Path, str]:
     config = load_target_config(REPO_ROOT / "targets", "prod")
@@ -231,10 +242,28 @@ class TestFilesForms:
             assert "cannot rebuild that method: leave the draft untouched and say why" in body
             assert "only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold" in body
             assert "**A write that fails stops the replacement before any delete**" in body
+            for guard in REPLACE_RECOVERY:
+                assert guard in body, guard
         else:
             assert REPLACE_GUARD not in body
         description = body.split("\n---\n", 1)[0]
         assert "bundle directory" not in description and "pulls to disk" not in description
+
+    @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize", "pipelex-inputs"])
+    def test_the_replacement_reads_what_it_overwrites_before_its_first_write(self, skill: str) -> None:
+        """A restore can put the draft back only from what was read before the first write, and a landed write whose
+        verdict fails mid-replacement is not taken for a failed one; neither guard reaches the chat target's form,
+        which replaces no draft."""
+        body = _skill(skill, "method_dir")
+        read, write, failed = (
+            body.index(REPLACE_RECOVERY[0]),
+            body.index("Then write or place each of its files"),
+            body.index(REPLACE_RECOVERY[1]),
+        )
+        assert read < write < failed
+        assert "write the draft's own files back" not in body
+        chat = _skill(skill, "method_id")
+        assert all(guard not in chat for guard in REPLACE_RECOVERY)
 
     def test_inputs_in_the_workspace_has_no_prepare_path_git_or_run_skill(self) -> None:
         """The build assistant's file inputs reach `inputs.json` by the address its own upload returns: no workshop
@@ -355,6 +384,8 @@ class TestFilesForms:
         target = _section(body, "### 1. The target")
         assert "saying that its files replace the draft's" in target
         assert REPLACE_GUARD in target
+        for guard in REPLACE_RECOVERY:
+            assert guard in target, guard
         assert "**An earlier value is kept only while it fits the shape the step 2 template gives that input**" in save_step
         offer_step = _section(body, "### 6. Offer the run")
         assert "none holds an earlier one kept because the upload of a file the user gave in this run failed" in offer_step
