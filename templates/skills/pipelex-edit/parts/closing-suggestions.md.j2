@@ -6,7 +6,7 @@
    newline (the closing comment below), so the including template supplies the
    line break. -#}
 {% if files == "workspace" -%}
-Suggest `{{ skill_prefix }}pipelex-inputs` when the user wants sample inputs, and trying the method in {{ workspace.run_form }}.
+Suggest `{{ skill_prefix }}pipelex-inputs` when the user wants sample inputs{% if workspace.selector != "method_id" %}, and trying the method in {{ workspace.run_form }}{% endif %}.
 {%- else -%}
 Suggest `{{ skill_prefix }}pipelex-inputs` when the user wants to prepare inputs, `{{ skill_prefix }}pipelex-run` when they want to run the method, and `{{ skill_prefix }}pipelex-catalog` to publish the draft once the closing save went through, when the user wants it published, or to save a directory with no link as a new method.
 {%- endif %}

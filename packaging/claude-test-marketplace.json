@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Test accounts only: the pipelex-build plugin for building AI methods from a chat, before it is listed in the public pipelex-plugins marketplace.",
-    "version": "0.28.4"
+    "version": "0.28.5"
   },
   "plugins": [
     {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.28.5] - 2026-12-11
+
+### Fixed
+
+- **The chat plugin's build ends with the run form, asked or not**: in `pipelex-build`, design's hand-off, edit's report and a meaning pass the user asked for now end, once the verdict is runnable and the meaning pass is done, by calling `pipelex_show_method` on `mt_…@draft`, which draws the method's graph and its run form, then point the user to the form and stop, never starting a run or asking for the inputs; before, a build the user had not asked to test ended with the flow as text and a mention of a form that was never shown. A publish asked for in the same request happens before the show, and `pipelex-inputs` shows the draft again once it saves `inputs.json`, since a form drawn before the save is not prefilled. The entry skill's "Try it" step says every finished build or change ends there, and the chat form's graph-page sentence says the show draws the graph. The coding plugins and the build assistant render as before.
+
 ## [0.28.4] - 2026-12-11
 
 ### Changed

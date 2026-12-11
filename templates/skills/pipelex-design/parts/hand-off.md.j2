@@ -8,9 +8,13 @@
    line break.
 
    A host without a disk carries none of the skills that run, save, wire or
-   scaffold a method: the person tries it in the host's run form. -#}
-{% if files == "workspace" -%}
-**Hand off**: `{{ skill_prefix }}pipelex-inputs` writes sample inputs into `inputs.json`, and the user tries the method in {{ workspace.run_form }}{% if workspace.selector == "method_id" %}, which `{{ skill_prefix }}pipelex-build` shows for the draft{% endif %}.
+   scaffold a method: the person tries it in the host's run form. The chat
+   target (`method_id`) draws that form only when the draft is shown, so its
+   hand-off shows it, after the meaning pass (shared/show-draft.md.j2). -#}
+{% if files == "workspace" and workspace.selector == "method_id" -%}
+**Hand off to the run form**: when the user wants sample inputs, `{{ skill_prefix }}pipelex-inputs` writes them into `inputs.json` first, which prefills the form. {% include "skills/shared/show-draft.md.j2" %}
+{%- elif files == "workspace" -%}
+**Hand off**: `{{ skill_prefix }}pipelex-inputs` writes sample inputs into `inputs.json`, and the user tries the method in {{ workspace.run_form }}.
 {%- else -%}
 **Hand off**: `{{ skill_prefix }}pipelex-inputs` prepares sample inputs, or test files with planted facts, then `{{ skill_prefix }}pipelex-run` runs the method, and `{{ skill_prefix }}pipelex-lab` writes answer keys and scores the runs; `{{ skill_prefix }}pipelex-catalog` saves it under an `mt_…` id; `{{ skill_prefix }}pipelex-integrate` wires it into a codebase (a `package.json` or a `pyproject.toml`), and with neither, `{{ skill_prefix }}pipelex-scaffold` creates an app around it.
 {%- endif %}
