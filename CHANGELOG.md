@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The build assistant starts from version n only on a complete read**: the catalog-id pointer's `method_dir` form, in design, edit, meaning and organize, now writes nothing until the `get_method` read holds every `.mthds` file and Python module of version n whole, and every other file returned or named so the host can place it; an answer cut short, or one naming a bundle or a module without its content, leaves the draft untouched. The replacement also deletes the draft's `.mthds` files and modules version n does not hold.
+- **`/pipelex-organize`'s workspace rollback keeps the write's own answer as what the swap wrote**: the text sent with the formatter's reported changes, where a read-back made after the write was taken as that baseline and a person's edit saved in between could then be overwritten or deleted by a failed confirmation. A read-back that differs from the write's answer now stops the swap as someone else's change.
+- **The build assistant's `/pipelex-inputs` saves `inputs.json` once every file input has its address**: in the `method_dir` form, the host's upload is now step 4 and the save step 5, and a file input's placeholder is saved only under the Template strategy or in a set the hand-over says is partial, so a failed upload or a stopped turn no longer replaces a method's working example with placeholders. Its `synthetic.md` and `user-data.md` references follow the new step numbers; the disk form keeps its order.
+- **The build assistant's `/pipelex-explain` explains a catalog id from its read**: a validation by `method_id` lists no `files_sent`, so the files explained for an id are those `get_method` returned, any it named without content said apart; the not-on-disk reference and the stop table no longer name a `truncated` field the host's answer does not carry.
+- **`/pipelex-synthetic-inputs`' hand-back names no prepare step in the workspace form**: called from `/pipelex-inputs` on a host without a disk, it says the file is uploaded through the host's upload and its address written into `inputs.json`, where it named the workshop's `mthds_prepare_inputs`.
+
 ## [0.28.1] - 2026-12-11
 
 ### Fixed

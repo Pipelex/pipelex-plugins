@@ -9,9 +9,14 @@
    `inputs.prepared.json`, no local path, no git and no `pipelex-run` or
    `pipelex-integrate`: a file reaches `inputs.json` by the address the
    host's own upload returns, and the run starts from the host's run form.
-   `workspace_form` holds what both forms without a disk share. -#}
+   `workspace_form` holds what both forms without a disk share. That form
+   gives each file input its address before it saves anything (`address_first`):
+   a host may keep every write of `inputs.json` as the method's example, so a
+   save holding placeholders, followed by an upload that fails or a turn the
+   user stops, would replace an example that ran. -#}
 {% set chat_form = files == "workspace" and workspace.selector == "method_id" -%}
 {% set workspace_form = files == "workspace" -%}
+{% set address_first = workspace_form and not chat_form -%}
 ---
 name: pipelex-inputs
 description: {% if workspace_form %}Prepare a method's test inputs, the inputs.json of its draft. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "make sample data", or wants inputs for trying a method — also when the user names one, e.g. "prepare inputs for mt_abc123".{% else %}Prepare inputs for MTHDS methods. Use when user says "prepare inputs", "create inputs", "use my files", "generate test data", "synthesize inputs", "mock inputs", "I have a PDF/image/recording to use", "make sample data", or wants to create inputs.json for running a .mthds pipeline. Works from a local .mthds bundle, from a registered method's catalog id (mt_…), or from a published method's address (github.com/owner/repo, optional /selector and @tag) — also when the user names one, e.g. "prepare inputs for mt_abc123".{% endif %}
@@ -50,7 +55,7 @@ The one entry point for a method's inputs, through to run-ready inputs.
 {% if chat_form -%}
 - **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through {{ workspace.run_form }}, or the route the console's show of the method names where the host shows no form.
 {% elif workspace_form -%}
-- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only from the host's upload, as step 5 says, or through {{ workspace.run_form }}.
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only from the host's upload, as step 4 says, or through {{ workspace.run_form }}.
 {% else -%}
 - **A path in `inputs.json` resolves relative to `inputs.json` itself, never to the working directory**: write a local file's absolute path, a case's copy as `inputs/the_doc.pdf`, or a URL.
 {% endif -%}
@@ -114,9 +119,17 @@ Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`
 {%- endif %}
 - **The team's files**: read [team-files.md]({{ shared_dir }}/team-files.md) before asking for a file, or for one named but not {% if files == "workspace" %}at hand{% else %}on disk{% endif %}.
 
-### 4. Save
+{% if address_first -%}
+### 4. A file input takes its address
 
-Fill the step 2 template in place, a composite native's fields included ([natives]({{ shared_dir }}/native-content-types.md), [concepts]({{ shared_dir }}/writing-mthds.md)), and save **that `inputs` object itself** as {% if chat_form %}`inputs.json` at the method's root, once the user wants inputs saved{% elif workspace_form %}`inputs.json` at the method's root, each file input holding its address from step 5 or left as the template's placeholder until it has one{% else %}`<output_dir>/inputs.json`{% endif %}, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
+**Every file input gets its address here, before step 5 saves anything.** Nothing here uploads a path. **A file reaches `inputs.json` as `{"url": "…"}`**, an `http(s)` URL or the `pipelex-storage://` address the host's upload returns for it, a file the user attached to the conversation bringing its own: write that address into the filled template, and never "simplify" it back to a string. Skip this step for the Template strategy.
+
+**Upload the exact file that was selected, generated or referenced for an input — never a derived one**: never compress, re-encode, resize, split or truncate it, extract part of it, or substitute another file, to get past a limit or after a failed upload. **A copy converted at matching, as user-data.md says, is the one exception**: it is the selected file from then on. A file input with no address yet waits for {{ workspace.run_form }}: say which.
+
+{% endif -%}
+### {% if address_first %}5{% else %}4{% endif %}. Save
+
+Fill the step 2 template in place, a composite native's fields included ([natives]({{ shared_dir }}/native-content-types.md), [concepts]({{ shared_dir }}/writing-mthds.md)), and save **that `inputs` object itself** as {% if chat_form %}`inputs.json` at the method's root, once the user wants inputs saved{% elif workspace_form %}`inputs.json` at the method's root, once step 4 has given every file input it can its address{% else %}`<output_dir>/inputs.json`{% endif %}, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
 
 {% if chat_form -%}
 **Never overwrite the values of an existing `inputs.json` unless the user asked to replace them**: it prefills the run form, so read it first, keep its value for every input the template still declares, and fill only what it lacks. A key the template no longer declares is not carried over: name it in the hand-over.
@@ -133,11 +146,7 @@ Say what is ready, which placeholders are left, and which file inputs wait for {
 | template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
 {%- elif workspace_form -%}
-### 5. A file input takes its address
-
-Nothing here uploads a path. **A file reaches `inputs.json` as `{"url": "…"}`**, an `http(s)` URL or the `pipelex-storage://` address the host's upload returns for it, a file the user attached to the conversation bringing its own: write that address in, and never "simplify" it back to a string. Skip this step for the Template strategy.
-
-**Upload the exact file that was selected, generated or referenced for an input — never a derived one**: never compress, re-encode, resize, split or truncate it, extract part of it, or substitute another file, to get past a limit or after a failed upload. **A copy converted at matching, as user-data.md says, is the one exception**: it is the selected file from then on. A file input with no address yet waits for {{ workspace.run_form }}: say which.
+**Save no file input as the template's placeholder unless the strategy is Template, or the set is partial and step 6 says so**, naming each input that waits for {{ workspace.run_form }} and why: a host may keep `inputs.json` as the method's example, so a placeholder saved there replaces a value that ran.
 
 ### 6. Offer the run
 

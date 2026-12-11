@@ -162,11 +162,24 @@ class TestFilesForms:
         rollback = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")[-1]
         assert rollback.startswith("4. **If that confirmation fails, restore the original layout")
         assert "which is nothing for a `.mthds` file the swap deleted, so write its Step 1 content back" in rollback
-        assert "for a file the swap wrote, what item 1 read back, never the text sent" in rollback
-        write = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")[2]
-        assert write.startswith("1. Write every file of the new layout, and read each back once written, keeping what it holds")
         assert "Step 1's content for one the swap had not reached yet" in rollback
         assert "Step 1's content for a file it never wrote" not in rollback
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_organize_takes_the_write_s_answer_as_what_the_swap_wrote(self, selector: str) -> None:
+        """A read-back made after the write can hold a person's edit autosaved in between, which a failed
+        confirmation would then overwrite or delete as the swap's own text. The write's own answer, the text sent
+        with the formatter's reported changes, is a baseline no later edit enters; the read-back only detects a
+        change against it, which stops the swap."""
+        swap = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")
+        write, rollback = swap[2], swap[-1]
+        assert write.startswith(
+            "1. Write every file of the new layout, keeping for each what the write's own answer says it now holds, "
+            "the text sent with any change the host's formatter reports: that is what the swap wrote, and no later edit enters it."
+        )
+        assert "Read each back once written: one that holds anything else was changed by someone else since, so stop" in write
+        assert "for a file the swap wrote, what item 1 kept from the write's answer, never the text sent nor what a later read found" in rollback
+        assert "what item 1 read back" not in rollback
 
     @pytest.mark.parametrize("selector", SELECTORS)
     def test_a_template_write_rechecks_its_step(self, selector: str) -> None:
@@ -203,6 +216,11 @@ class TestFilesForms:
         assert guard in body
         if selector == "method_dir":
             assert "losing every change the draft holds beyond version n: say so in the question" in body
+            assert "**Write nothing until that read holds all of version n**: every `.mthds` file and Python module returned whole" in body
+            assert "cannot rebuild version n: leave the draft untouched and say why" in body
+            assert "delete each `.mthds` file and Python module of the draft that version n does not hold" in body
+        else:
+            assert "Write nothing until that read holds all of version n" not in body
             description = body.split("\n---\n", 1)[0]
             assert "bundle directory" not in description and "pulls to disk" not in description
 
@@ -224,7 +242,7 @@ class TestFilesForms:
         ):
             assert leftover not in body, leftover
         assert "**A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**" in body
-        assert "### 5. A file input takes its address" in body
+        assert "### 4. A file input takes its address" in body
         assert "**Upload the exact file that was selected, generated or referenced for an input — never a derived one**" in body
         assert (
             "**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and the user starts it from the Preview form."
@@ -303,3 +321,66 @@ class TestFilesForms:
         assert "mthds_prepare_inputs" in disk
         for text in (workspace, disk):
             assert "\n\n\n" not in text and "{%" not in text and "{#" not in text
+
+    def test_inputs_in_the_workspace_saves_once_every_file_has_its_address(self) -> None:
+        """A host may keep each write of `inputs.json` as the method's example, so a save of placeholders followed
+        by a failed upload or a stopped turn would replace an example that ran: the build assistant's form gives
+        each file input its address at step 4, saves at step 5, and saves a placeholder only for the Template
+        strategy or a set it says is partial. Its references count the steps the same way; the disk form keeps
+        its order."""
+        body = _skill("pipelex-inputs", "method_dir")
+        address, save, offer = body.index("### 4. A file input takes its address"), body.index("### 5. Save"), body.index("### 6. Offer the run")
+        assert address < save < offer
+        assert "**Every file input gets its address here, before step 5 saves anything.**" in body
+        assert "once step 4 has given every file input it can its address" in body
+        assert (
+            "**Save no file input as the template's placeholder unless the strategy is Template, or the set is partial and step 6 says so**"
+            in _section(body, "### 5. Save")
+        )
+        assert "left as the template's placeholder until it has one" not in body
+        assert "from the host's upload, as step 4 says" in body
+        disk = _render("disk", ["pipelex-inputs"])[Path("skills/pipelex-inputs/SKILL.md")]
+        assert disk.index("### 4. Save") < disk.index("### 5. Prepare the inputs for a run")
+        references = _render("workspace", ["pipelex-inputs"], "method_dir")
+        synthetic = references[Path("skills/pipelex-inputs/references/synthetic.md")]
+        user_data = references[Path("skills/pipelex-inputs/references/user-data.md")]
+        for text in (synthetic, user_data):
+            for upload_at_five in ("upload, as the skill's step 5", "upload returns, as the skill's step 5", "step 5 of the skill", "step 5 passes"):
+                assert upload_at_five not in text, upload_at_five
+        assert "how step 4 uploads the factory's files" in synthetic
+        assert "save it as `inputs.json` at the method's root (step 5)" in synthetic
+        assert "save it as `inputs.json` at the method's root (the skill's step 5)" in user_data
+        assert "which step 4 passes through" in user_data
+
+    def test_explain_explains_a_catalog_id_from_its_read_in_the_workspace(self) -> None:
+        """A validation by `method_id` carries no `files_sent` on the build assistant's host, so the `files_sent`
+        rule holds for the workspace's validation alone, and an id's files are those its read returned. The host's
+        answer carries no `truncated` field: a partial read is one that names a bundle or a module without its
+        content, or is cut short. The disk form keeps the field."""
+        body = _skill("pipelex-explain", "method_dir")
+        verdict = _section(body, "### 3. The verdict")
+        assert "**Explain the workspace's `.mthds` files in `files_sent`, naming any you read that it leaves out.**" in verdict
+        assert "A catalog id's validation lists no `files_sent`, so for one **explain the `.mthds` files its read returned" in verdict
+        reference = _render("workspace", ["pipelex-explain"])[NOT_ON_DISK]
+        for text in (body, reference):
+            assert "`truncated`" not in text
+        assert "| an id's read names a `.mthds` file or a Python module without its content, or is cut short |" in body
+        assert "A `.mthds` file or a Python module named that way, or a cut answer" in reference
+        chat = _skill("pipelex-explain", "method_id")
+        assert "**Explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.**" in chat
+        assert "its read returned" not in chat
+        disk = _render("disk", ["pipelex-explain"])
+        assert "`truncated`" in disk[Path("skills/pipelex-explain/SKILL.md")]
+        assert "When `truncated` is true" in disk[NOT_ON_DISK]
+
+    def test_the_synthetic_hand_back_names_no_prepare_in_the_workspace(self) -> None:
+        """The workspace form of `pipelex-inputs` has no prepare step, so the factory's hand-back says the host's
+        upload gives the file's address; the disk form keeps the workshop's prepare."""
+        workspace = _skill("pipelex-synthetic-inputs", "method_dir")
+        disk = _render("disk", ["pipelex-synthetic-inputs"])[Path("skills/pipelex-synthetic-inputs/SKILL.md")]
+        assert "mthds_prepare_inputs" not in workspace
+        assert (
+            "that skill has the file uploaded through the host's upload, writes the address it returns into `inputs.json`, and offers the run"
+            in workspace
+        )
+        assert "uploads the file with `mthds_prepare_inputs` as the method's test file, and offers the run" in disk
