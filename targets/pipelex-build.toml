@@ -7,7 +7,7 @@
 # serves it to test accounts.
 [plugin]
 name = "pipelex-build"
-version = "0.27.0"
+version = "0.28.0"
 description = "Build AI methods with Pipelex from a chat: skills that design, write, check and explain a method's draft through the Pipelex console, which you try in its run form and open in the Pipelex Studio. Recommended: Sonnet 5.5 or Opus 5.5 with extended thinking on Claude, GPT-6.2 Sol at medium or high reasoning on ChatGPT."
 source = "pipelex-build/"
 agent_source = "pipelex-build-agent/"
