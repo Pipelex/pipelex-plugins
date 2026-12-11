@@ -119,7 +119,7 @@ class TestFilesForms:
         """An outside template rendering a reference at an upstream static file's path is refused rather than
         silently replaced by the static file, which would ship with every check green."""
         source = tmp_path / "src"
-        template = source / "templates/skills/pipelex-inputs/references/synthetic.md.j2"
+        template = source / "templates/skills/pipelex-inputs/references/prepare-errors.md.j2"
         template.parent.mkdir(parents=True)
         template.write_text("# Ours\n", encoding="utf-8")
         target_file = source / "outside-forms.toml"
@@ -129,7 +129,7 @@ class TestFilesForms:
             encoding="utf-8",
         )
         target = load_outside_target(target_file)
-        with pytest.raises(SystemExit, match=r"pipelex-inputs/references/synthetic\.md: produced both by a rendered reference"):
+        with pytest.raises(SystemExit, match=r"pipelex-inputs/references/prepare-errors\.md: produced both by a rendered reference"):
             render_outside(target)
 
     @pytest.mark.parametrize("selector", SELECTORS)
@@ -231,7 +231,6 @@ class TestFilesForms:
             in body
         )
         assert "**The method's files live in its workspace, not on a disk**" in body
-        assert "give the file its address first, as step 5 says, and write that address**: no path is ever saved here." in body
         description = _skill("pipelex-inputs", "method_dir").split("\n---\n", 1)[0]
         assert "published method's address" not in description and "local .mthds bundle" not in description
 
@@ -250,3 +249,26 @@ class TestFilesForms:
         assert "pipelex-catalog" not in body
         assert "An id's source comes from `mthds_get_method` with the `method_id`." in body
         assert "**A catalog id read through `mthds_get_method` is validated by the same `method_id` instead**" in _section(body, "### 3. The verdict")
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    @pytest.mark.parametrize("name", ["synthetic.md", "user-data.md"])
+    def test_the_inputs_references_reach_a_file_by_its_address_in_the_workspace(self, selector: str, name: str) -> None:
+        """The inputs references are rendered, so their workspace form writes a file's address, never its path, and
+        names no workshop prepare, no `inputs.prepared.json` and no case's copies; the disk form keeps them."""
+        reference = Path(f"skills/pipelex-inputs/references/{name}")
+        workspace = _render("workspace", ["pipelex-inputs"], selector)[reference]
+        disk = _render("disk", ["pipelex-inputs"])[reference]
+        for leftover in (
+            "mthds_prepare_inputs",
+            "inputs.prepared.json",
+            "<output_dir>",
+            "as a bare string, absolute",
+            "the file's absolute path",
+            'kind: "test"',
+        ):
+            assert leftover not in workspace, leftover
+        assert '{"url": "pipelex-storage://…"}' in workspace
+        assert "the host's upload" in workspace
+        assert "mthds_prepare_inputs" in disk
+        for text in (workspace, disk):
+            assert "\n\n\n" not in text and "{%" not in text and "{#" not in text

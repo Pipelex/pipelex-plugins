@@ -1584,7 +1584,7 @@ class TestPipelexRunSkill:
         only a lab case keeps `inputs.json` naming its copies with the prepared values
         beside it. An example still writing a prepared file beside a method, or still
         saying that preparation never rewrites `inputs.json`, teaches the retired layout."""
-        references = self.REPO_ROOT / "skills" / "pipelex-inputs" / "references"
+        references = self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references"
         texts = {"SKILL.md.j2": self.inputs_skill} | {path.name: path.read_text(encoding="utf-8") for path in sorted(references.glob("*.md"))}
         for name, text in texts.items():
             for retired in (
@@ -1622,7 +1622,9 @@ class TestPipelexRunSkill:
         assert body.index("Skip the call for the Template strategy") < delete
         assert delete < body.index("Skip the call too **when every file-ish value is already")
         assert delete < body.index("If the user declines, stop before the call")
-        errors = (Path(__file__).parents[2] / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(encoding="utf-8")
+        errors = (Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(
+            encoding="utf-8"
+        )
         assert "the skill's step 5 deleted any earlier one before the call" in errors
 
     def test_a_list_input_keeps_its_files_in_a_directory_of_its_own(self) -> None:
@@ -1633,7 +1635,7 @@ class TestPipelexRunSkill:
         upload the same bytes. A directory per list input, its files named by position,
         leaves no name two values can share — and a worked example is what a model
         copies, so none of them may show a list flat under `inputs/`."""
-        references = Path(__file__).parents[2] / "skills" / "pipelex-inputs" / "references"
+        references = Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references"
         user_data = (references / "user-data.md").read_text(encoding="utf-8")
         synthetic = (references / "synthetic.md").read_text(encoding="utf-8")
         assert "A list input's files go in a directory named after the input, each named by its position" in user_data
@@ -1648,7 +1650,7 @@ class TestPipelexRunSkill:
         `L-260924-208499` only a lab case gets copies, and a link there names a path on this machine,
         so the case would not run from another clone. A link an earlier preparation left behind is
         replaced by a copy of its target."""
-        user_data = (Path(__file__).parents[2] / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
+        user_data = (Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
         assert "or symlink" not in user_data
         assert "**Never link it there**: a link names a path on this machine, which no other clone holds." in user_data
         assert "A link an earlier preparation left in `inputs/` is replaced by a copy of the file it points to, under the same name" in user_data
@@ -2250,7 +2252,7 @@ class TestPipelexInputsSizeLimitDiscipline:
 
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATE = REPO_ROOT / "templates" / "skills" / "pipelex-inputs" / "SKILL.md.j2"
-    REFERENCE = REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
+    REFERENCE = REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
     SIZE_BRANCH = "## `upload_too_large`: a file over the storage size limit"
     NON_SIZE_BRANCH = "## A file the walk could not read or take"
     GUARDRAILS = (
@@ -2538,7 +2540,7 @@ class TestSyntheticInputsSkill:
         assert "leave that one input unfilled, carry on with the others" in inputs
         # The inline recipes moved out wholesale — no second home for "make a file",
         # the synthetic strategy's reference included.
-        synthetic = (self.REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         for text in (inputs, synthetic):
             assert "### PDF Documents" not in text
             assert "## Document Generation" not in text
@@ -3275,7 +3277,7 @@ class TestPublishedAddressTarget:
     @property
     def inputs_address_reference(self) -> str:
         """`pipelex-inputs`' address branch, read at step 1 when the target is a `method_ref` (size diet, phase 3)."""
-        return (self.REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(encoding="utf-8")
+        return (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(encoding="utf-8")
 
     @property
     def run_address_reference(self) -> str:
