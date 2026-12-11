@@ -1,8 +1,9 @@
 {#- pipelex-inputs' user-data strategy. Rendered per target (docs/build-targets.md, "Rendered references"): the disk form is the text it had as a static file, and the workspace form (`files = "workspace"`) has a file reach `inputs.json` only by the address the host's upload returns, with no workshop prepare, no local path and no case's copies. -#}
 # The User data strategy
 
-Read this at step 3 when the strategy is User data, or Mixed, before matching any file to an input. It covers finding the user's files, matching them to the template's inputs and filling their values with the files where they lie, and the copies a case of `pipelex-lab` asks for; the skill's guards hold throughout, the path rule of `inputs.json` included.
-
+Read this at step 3 when the strategy is User data, or Mixed, before matching any file to an input. It covers finding the user's files, matching them to the template's inputs and filling their values with {% if files == "workspace" %}each file's address; the skill's guards hold throughout.
+{% else %}the files where they lie, and the copies a case of `pipelex-lab` asks for; the skill's guards hold throughout, the path rule of `inputs.json` included.
+{% endif %}
 In interactive mode, ask which of the user's files goes to which input wherever that is ambiguous, and any specific values or constraints the user wants on a field.
 
 ## Inventory
