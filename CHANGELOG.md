@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **The README's quick start saves the key with the login and installs in Mistral Vibe too**: the onboarding region now opens the install with `npx -y @pipelex/mcp@latest login`, installs the plugin in Codex with `codex plugin add pipelex@pipelex-plugins` where it said to export a key and run `/plugins`, gives Mistral Vibe its own install block, and says that a key given to Claude Code or Codex replaces the login's for the Pipelex tools too. The README names Mistral Vibe beside Claude Code and Codex in its opening line, and its "Other agents" section, which gave the Vibe install a second time, is now "Other places it runs": the desktop apps and Windows.
+- **The README's quick start saves the key with the login and installs in Mistral Vibe too**: the onboarding region now opens the install with `npx -y @pipelex/mcp@latest login`, installs the plugin in Codex with `codex plugin add pipelex@pipelex-plugins` where it said to export a key and run `/plugins`, gives Mistral Vibe its own install block, which says before its command to add `--env PIPELEX_HOME=<folder>` to `vibe mcp add` when you set `PIPELEX_HOME`, and says that a key given to Claude Code or Codex replaces the login's for the Pipelex tools too. The README names Mistral Vibe beside Claude Code and Codex in its opening line, and its "Other agents" section, which gave the Vibe install a second time, is now "Other places it runs": the desktop apps and Windows.
 
 ## [0.28.3] - 2026-12-11
 
