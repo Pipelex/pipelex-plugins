@@ -60,7 +60,7 @@ Fill the step 2 template in place, a composite native's fields included ([native
 
 ### 5. Hand over
 
-Say what is ready, which placeholders are left, and which file inputs wait for the run form. **Never start a run here**: a run spends inference credit, and the user starts it from the run form, which `pipelex-build` shows for the draft.
+Say what is ready, which placeholders are left, and which file inputs wait for the run form. **Never start a run here**: a run spends inference credit, and the user starts it from the run form. **Once `inputs.json` is saved, show the draft again**, even when its form is already on screen, since a form drawn before the save is not prefilled: call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there.
 
 ## Stops
 
