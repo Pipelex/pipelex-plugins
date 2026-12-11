@@ -177,8 +177,14 @@ class TestFilesForms:
             "1. Write every file of the new layout, keeping for each what the write's own answer says it now holds, "
             "the text sent with any change the host's formatter reports: that is what the swap wrote, and no later edit enters it."
         )
-        assert "Read each back once written: one that holds anything else was changed by someone else since, so stop" in write
-        assert "for a file the swap wrote, what item 1 kept from the write's answer, never the text sent nor what a later read found" in rollback
+        assert (
+            "Read each back once written: one that holds anything else, beyond a final line break the formatter may add or drop "
+            "without reporting it, was changed by someone else since, so stop" in write
+        )
+        assert (
+            "for a file the swap wrote, what item 1 kept from the write's answer, a final line break aside, "
+            "never the text sent nor what a later read found" in rollback
+        )
         assert "what item 1 read back" not in rollback
 
     @pytest.mark.parametrize("selector", SELECTORS)
@@ -216,13 +222,17 @@ class TestFilesForms:
         assert guard in body
         if selector == "method_dir":
             assert "losing every change the draft holds beyond version n: say so in the question" in body
-            assert "**Write nothing until that read holds all of version n**: every `.mthds` file and Python module returned whole" in body
-            assert "cannot rebuild version n: leave the draft untouched and say why" in body
-            assert "delete each `.mthds` file and Python module of the draft that version n does not hold" in body
+            assert "ask the user before writing its files into the workspace, saying that they replace the draft's" in body
+            assert (
+                "**Either way, write nothing until the read holds all of the method it names**: every `.mthds` file and Python module returned whole"
+                in body
+            )
+            assert "cannot rebuild that method: leave the draft untouched and say why" in body
+            assert "delete each `.mthds` file and Python module of the draft that it does not hold" in body
         else:
-            assert "Write nothing until that read holds all of version n" not in body
-            description = body.split("\n---\n", 1)[0]
-            assert "bundle directory" not in description and "pulls to disk" not in description
+            assert "write nothing until the read holds all of the method it names" not in body
+        description = body.split("\n---\n", 1)[0]
+        assert "bundle directory" not in description and "pulls to disk" not in description
 
     def test_inputs_in_the_workspace_has_no_prepare_path_git_or_run_skill(self) -> None:
         """The build assistant's file inputs reach `inputs.json` by the address its own upload returns: no workshop
@@ -325,18 +335,24 @@ class TestFilesForms:
     def test_inputs_in_the_workspace_saves_once_every_file_has_its_address(self) -> None:
         """A host may keep each write of `inputs.json` as the method's example, so a save of placeholders followed
         by a failed upload or a stopped turn would replace an example that ran: the build assistant's form gives
-        each file input its address at step 4, saves at step 5, and saves a placeholder only for the Template
-        strategy or a set it says is partial. Its references count the steps the same way; the disk form keeps
-        its order."""
+        each file input its address at step 4, saves at step 5, and never saves a placeholder over a value an
+        existing `inputs.json` holds. Another method is brought into the workspace only from a complete read. Its
+        references count the steps the same way; the disk form keeps its order."""
         body = _skill("pipelex-inputs", "method_dir")
         address, save, offer = body.index("### 4. A file input takes its address"), body.index("### 5. Save"), body.index("### 6. Offer the run")
         assert address < save < offer
         assert "**Every file input gets its address here, before step 5 saves anything.**" in body
         assert "once step 4 has given every file input it can its address" in body
+        save_step = _section(body, "### 5. Save")
+        assert "**Read an existing `inputs.json` before saving, and never replace one of its values with a placeholder**" in save_step
         assert (
-            "**Save no file input as the template's placeholder unless the strategy is Template, or the set is partial and step 6 says so**"
-            in _section(body, "### 5. Save")
+            "a file whose upload failed, an `Audio` input left for the user, or any input under the Template strategy, keeps the value it holds there"
+            in save_step
         )
+        assert "takes the template's placeholder only where it holds none" in save_step
+        target = _section(body, "### 1. The target")
+        assert "saying that its files replace the draft's" in target
+        assert "**Bring it only from a read that holds all of it**, every `.mthds` file and Python module returned whole" in target
         assert "left as the template's placeholder until it has one" not in body
         assert "from the host's upload, as step 4 says" in body
         disk = _render("disk", ["pipelex-inputs"])[Path("skills/pipelex-inputs/SKILL.md")]

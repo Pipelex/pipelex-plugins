@@ -13,7 +13,8 @@
    gives each file input its address before it saves anything (`address_first`):
    a host may keep every write of `inputs.json` as the method's example, so a
    save holding placeholders, followed by an upload that fails or a turn the
-   user stops, would replace an example that ran. -#}
+   user stops, would replace an example that ran; and its save keeps an
+   existing value wherever this run has none. -#}
 {% set chat_form = files == "workspace" and workspace.selector == "method_id" -%}
 {% set workspace_form = files == "workspace" -%}
 {% set address_first = workspace_form and not chat_form -%}
@@ -83,7 +84,7 @@ The template reads only the method's workspace, the method open here: `{{ tools.
 - **A local bundle**: `<output_dir>` is its directory, usually the one holding `main.mthds`, unless the caller names another. {% include "skills/shared/validate-call.md.j2" %}
 {% endif -%}
 {% if workspace_form -%}
-- **A registered method** that is not the one open here, an `mt_…` id: the template cannot read it, so tell the user so, and never template the workspace in its place, since its template would be the open method's. Read the method with `{{ tools.get_method }}`, and ask the user before bringing it into the workspace: only once they agree and its bundles are written there is it the target, as the method open here.
+- **A registered method** that is not the one open here, an `mt_…` id: the template cannot read it, so tell the user so, and never template the workspace in its place, since its template would be the open method's. Read the method with `{{ tools.get_method }}`, and ask the user before bringing it into the workspace, saying that its files replace the draft's: only once they agree and its bundles are written there is it the target, as the method open here. **Bring it only from a read that holds all of it**, every `.mthds` file and Python module returned whole: an answer cut short, or one naming a `.mthds` file or a module without its content, leaves the draft untouched, and say why. Bringing it in deletes each `.mthds` file and Python module of the draft that it does not hold.
 - **A published method**, an address `github.com/<owner>/<repo>[/<selector>][@<tag>]`: nothing here reads it, neither its source nor its contract. Tell the user in one line that a published address cannot be read here, and never template the workspace in its place.
 {%- else -%}
 - **A registered method**, an `mt_…` id with no local bundle in play, as `method_id`: bare, the latest published version; `@draft`, the draft; `@<n>`, version n. **Say which one the template came from** (`method_version`) and offer the run on that same form; a bare id never published is refused as `pipelex.catalog.not_published`, and `mt_…@draft` is then the target. `<output_dir>` is a directory the user names, by default a new `./<method_id>/` without the suffix.
@@ -146,7 +147,7 @@ Say what is ready, which placeholders are left, and which file inputs wait for {
 | template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
 {%- elif workspace_form -%}
-**Save no file input as the template's placeholder unless the strategy is Template, or the set is partial and step 6 says so**, naming each input that waits for {{ workspace.run_form }} and why: a host may keep `inputs.json` as the method's example, so a placeholder saved there replaces a value that ran.
+**Read an existing `inputs.json` before saving, and never replace one of its values with a placeholder**: an input this run leaves without a value, a file whose upload failed, an `Audio` input left for the user, or any input under the Template strategy, keeps the value it holds there unless the user asked to replace it, and takes the template's placeholder only where it holds none. A host may keep `inputs.json` as the method's example, so a placeholder saved over a value replaces one that ran. Step 6 names each input that waits for {{ workspace.run_form }}, and each that kept an earlier value.
 
 ### 6. Offer the run
 
