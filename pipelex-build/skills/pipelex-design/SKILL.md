@@ -64,10 +64,10 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 
 1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally opens `../pipelex-organize/SKILL.md` and follows it; a result already coherent in either mode skips it.
 2. **Project the input schema**: `pipelex_draft_inputs_template` with the gate's source and `explicit: false`; show the compact template.
-3. **Present the flow** as concise text. **There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text.
+3. **Present the flow** as concise text. **There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text; `pipelex_show_method` draws the graph beside the run form when it shows the draft.
 4. **Warn again for a `PipeFunc`**, naming its pipes: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
 5. **Pass 2, never skipped**: open `../pipelex-meaning/SKILL.md` and follow it on the bundle now.
-6. **Hand off**: `pipelex-inputs` writes sample inputs into `inputs.json`, and the user tries the method in the run form, which `pipelex-build` shows for the draft.
+6. **Hand off to the run form**: when the user wants sample inputs, `pipelex-inputs` writes them into `inputs.json` first, which prefills the form. **Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws the method's graph and the run form, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `pipelex-build`'s step 3 says.
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 

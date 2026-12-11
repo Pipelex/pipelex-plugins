@@ -131,6 +131,22 @@ class TestChatTarget:
         shared = [rel for rel in files if rel.startswith("pipelex-build/skills/shared/") and guard in files[rel]]
         assert shared == []
 
+    @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning"])
+    def test_a_finished_build_ends_by_showing_the_draft(self, skill: str) -> None:
+        """A build the user did not ask to test still ends with the run form (L-261211-c6d438): design's hand-off, edit's
+        report and a meaning pass neither of them invoked each call the show on the draft, once, and never start a run."""
+        text = _rendered()[f"pipelex-build/skills/{skill}/SKILL.md"]
+        show = "**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: call `pipelex_show_method`"
+        assert text.count(show) == 1
+        assert '`method_id: "mt_…@draft"`' in text
+        assert "never start one yourself, and never list or ask for the inputs" in text
+        assert "which `pipelex-build` shows for the draft" not in text
+
+    def test_the_entry_skill_shows_the_draft_unasked(self) -> None:
+        text = _rendered()["pipelex-build/skills/pipelex-build/SKILL.md"]
+        assert "Every finished build or change ends here." in text
+        assert "whether or not the user asked to try it" in text
+
     def test_the_reference_is_split_into_parts_under_the_limit(self) -> None:
         files = _rendered()
         parts = [rel for rel in files if re.fullmatch(r"pipelex-build/skills/shared/writing-mthds-[a-z-]+\.md", rel)]

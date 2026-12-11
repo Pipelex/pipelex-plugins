@@ -43,7 +43,7 @@ Say first whether it is **complete** or a **scaffold with a backlog**, from step
 
 ### 5. The flow: the root first, then one passage per module
 
-**There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text.
+**There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text; `pipelex_show_method` draws the graph beside the run form when it shows the draft.
 
 **The root file gives the contract and the top-level flow**, then **one passage per module file**, each named by its file; a one-file method gets one passage, the simple case and not a missing structure. Trace the flow from the main pipe, reading the controllers in their own terms:
 

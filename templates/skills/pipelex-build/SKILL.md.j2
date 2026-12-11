@@ -63,7 +63,7 @@ Read the verdict each write returns and fix the method before going on; `{{ tool
 
 ### 3. Try it
 
-Once the verdict is valid and runnable, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
+Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
 
 Where the host shows no form, its summary says what to ask and how each file comes in, an attached one included: follow it, and call `{{ tools.run }}` on `mt_…@draft` only on the user's go-ahead in the conversation, then `{{ tools.run_status }}` and `{{ tools.run_results }}` with the run id.
 

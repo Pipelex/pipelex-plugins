@@ -1,0 +1,15 @@
+{#- The chat target's last gesture after a finished build or change: show the
+   draft, which draws the method's graph and the run form, whether or not the
+   user asked to try it (L-261211-c6d438). Worded passively, the hand-off left
+   the show to `pipelex-build`'s step 3, which the model reached only when the
+   request asked for a test, so a build ended with the flow as text and no form.
+
+   Included where design's hand-off, edit's report and meaning's own report
+   end, and only in the chat target's form (`files = "workspace"` with the
+   `method_id` selector); meaning shows the draft only when design or edit did
+   not invoke it, since theirs show it after the pass.
+
+   Strips its own trailing newline (the closing comment below), so it can be
+   included mid-paragraph. -#}
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, which draws the method's graph and {{ workspace.run_form }}, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `{{ skill_prefix }}pipelex-build`'s step 3 says.
+{#- -#}

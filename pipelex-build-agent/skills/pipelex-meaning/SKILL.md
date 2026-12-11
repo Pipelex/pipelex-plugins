@@ -63,9 +63,11 @@ Call `pipelex_draft_validate` once, on the whole bundle, as in step 1. The bar i
 
 Say in a few lines what each site now carries and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
 
-**Unless `pipelex-design` or `pipelex-edit` invoked this pass after their own verdict** (their reports give the notice after it), end with it:
+**Unless `pipelex-design` or `pipelex-edit` invoked this pass after their own verdict** (their reports give the notice after it and show the draft), end with it, then show the draft:
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
+
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws the method's graph and the run form, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `pipelex-build`'s step 3 says.
 
 ## Stops
 
