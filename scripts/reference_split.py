@@ -19,7 +19,7 @@ import re
 from collections.abc import Mapping
 from typing import NamedTuple, cast
 
-from scripts.skill_links import MARKDOWN_LINK_PATTERN, heading_anchors, without_fenced_blocks
+from scripts.skill_links import FENCED_BLOCK_PATTERN, MARKDOWN_LINK_PATTERN, heading_anchors, without_fenced_blocks
 
 # A part is read whole by a host's model: "well under" the 100 KB a scan for Skills over MCP
 # refuses (the workspace's research/cloud-agents/skills-over-mcp.md), with room for the part to grow.
@@ -160,21 +160,39 @@ def rewrite_reference_links(text: str, file_rel: str, split: ReferenceSplit, anc
 
     `file_rel` is the file's path in the output, beside `split.reference`. A link to the reference with no
     anchor reaches the index and is left as written, and so is an anchor the reference does not have, which
-    the link check then reports.
+    the link check then reports. In the index and the parts, which are the reference's own text, a link to
+    an anchor alone was a link within the whole reference, so it is pointed at the part holding the heading,
+    and stays a link within the file when that part is this one: the link check reads no anchor-only link,
+    so a break there would pass unseen. Fenced code is example text and is never rewritten.
     """
     reference_name = posixpath.basename(split.reference)
+    file_name = posixpath.basename(file_rel)
+    in_split = posixpath.dirname(file_rel) == posixpath.dirname(split.reference) and (
+        file_name == reference_name or any(part.file == file_name for part in split.parts)
+    )
 
     def repoint(match: re.Match[str]) -> str:
         target = match.group(1)
         path_part, _, anchor = target.partition("#")
-        if not anchor or posixpath.basename(path_part) != reference_name:
+        if not anchor or anchor not in anchors:
+            return match.group(0)
+        part_file, part_anchor = anchors[anchor]
+        if not path_part:
+            if not in_split:
+                return match.group(0)
+            return f"](#{part_anchor})" if part_file == file_name else f"]({part_file}#{part_anchor})"
+        if posixpath.basename(path_part) != reference_name:
             return match.group(0)
         if posixpath.normpath(posixpath.join(posixpath.dirname(file_rel), path_part)) != split.reference:
             return match.group(0)
-        if anchor not in anchors:
-            return match.group(0)
-        part_file, part_anchor = anchors[anchor]
         prefix = path_part[: len(path_part) - len(reference_name)]
         return f"]({prefix}{part_file}#{part_anchor})"
 
-    return MARKDOWN_LINK_PATTERN.sub(repoint, text)
+    pieces: list[str] = []
+    cursor = 0
+    for fence in FENCED_BLOCK_PATTERN.finditer(text):
+        pieces.append(MARKDOWN_LINK_PATTERN.sub(repoint, text[cursor : fence.start()]))
+        pieces.append(fence.group(0))
+        cursor = fence.end()
+    pieces.append(MARKDOWN_LINK_PATTERN.sub(repoint, text[cursor:]))
+    return "".join(pieces)

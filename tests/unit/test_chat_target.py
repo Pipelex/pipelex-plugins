@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 
@@ -153,6 +154,32 @@ class TestChatTarget:
         with pytest.raises(SystemExit, match="would replace another file this target renders"):
             build_target(REPO_ROOT, config, dry_run=True)
 
+    def test_a_chat_skill_names_another_by_its_bare_name(self) -> None:
+        """Each chat host qualifies a plugin's skills its own way, so no rendered skill hands the user a slash name."""
+        files = _rendered()
+        for rel, content in files.items():
+            if rel.endswith(".md") and "/references/" not in rel:
+                assert not re.search(r"(?<![.\w])/pipelex-[a-z]", content), rel
+
+    def test_the_chat_skills_name_no_skill_the_packages_leave_out(self) -> None:
+        files = _rendered()
+        for rel, content in files.items():
+            if rel.startswith("pipelex-build/") and rel.endswith(".md"):
+                for skill in LEFT_OUT:
+                    assert f"`{skill}`" not in content and f"/{skill}`" not in content, (rel, skill)
+
+    def test_an_attached_file_follows_the_console_s_route_where_no_form_shows(self) -> None:
+        files = _rendered()
+        entry = files["pipelex-build/skills/pipelex-build/SKILL.md"]
+        assert "its summary says what to ask and how each file comes in, an attached one included: follow it" in entry
+        inputs = files["pipelex-build/skills/pipelex-inputs/SKILL.md"]
+        assert "nothing here uploads a file" not in inputs and "never reaches a run" not in inputs
+
+    def test_a_published_contract_is_shown_never_refused(self) -> None:
+        reference = _rendered()["pipelex-build/skills/pipelex-explain/references/not-on-disk.md"]
+        assert "`pipelex_show_method` takes a published version as `method_id`" in reference
+        assert "neither its source nor its contract" not in reference
+
     def test_the_mcp_entries_name_the_build_profile(self) -> None:
         files = _rendered()
         claude = json.loads(files["pipelex-build/.mcp.json"])["mcpServers"]["pipelex"]
@@ -243,6 +270,19 @@ class TestChatTarget:
         skill = "Read [B](../shared/ref.md#b) and [the index](../shared/ref.md)."
         rewritten = rewrite_reference_links(skill, "skills/pipelex-x/SKILL.md", split, anchors)
         assert rewritten == "Read [B](../shared/ref-b.md#b) and [the index](../shared/ref.md)."
+
+    def test_a_link_within_the_reference_follows_its_heading_into_another_part(self) -> None:
+        """The link check reads no anchor-only link, so the split itself keeps them whole; fenced code is left alone."""
+        text = SPLIT_TEXT.replace("## A\n\nSee", "## Start\n\nSee").replace("Body.", "Body, [start](#start).\n\n```\n[b](#b)\n```")
+        split = SPLIT._replace(parts=(SPLIT.parts[0]._replace(starts="## Start"), SPLIT.parts[1]))
+        files, anchors = split_reference(text, split)
+        part_a = rewrite_reference_links(files["ref-a.md"], "skills/shared/ref-a.md", split, anchors)
+        part_b = rewrite_reference_links(files["ref-b.md"], "skills/shared/ref-b.md", split, anchors)
+        assert "See [b](ref-b.md#b)." in part_a
+        assert "Body, [start](ref-a.md#start)." in part_b
+        assert "```\n[b](#b)\n```" in part_b
+        elsewhere = rewrite_reference_links("Its own [b](#b).", "skills/pipelex-x/SKILL.md", split, anchors)
+        assert elsewhere == "Its own [b](#b)."
 
     def test_parts_out_of_order_are_refused(self) -> None:
         text = SPLIT_TEXT.replace("## A\n\nSee", "## Start\n\nSee")
@@ -346,6 +386,17 @@ class TestChatTarget:
         assert ".claude-plugin/plugin.json" in names
         assert names == sorted(names)
         assert not any(name.startswith("bin/") for name in names)
+
+    def test_a_zip_built_on_windows_is_the_same_bytes(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A zip entry records the system that wrote it, which Python reads off `sys.platform`."""
+        config = load_target_config(REPO_ROOT / "targets", CHAT_TARGET)
+        files = build_target(REPO_ROOT, config, dry_run=True).files
+        here, windows = tmp_path / "here.zip", tmp_path / "windows.zip"
+        zip_package(files, REPO_ROOT / "pipelex-build", here)
+        monkeypatch.setattr(sys, "platform", "win32")
+        zip_package(files, REPO_ROOT / "pipelex-build", windows)
+        monkeypatch.undo()
+        assert here.read_bytes() == windows.read_bytes()
 
     def test_packaging_zips_what_the_build_renders_and_nothing_else(self, tmp_path: Path) -> None:
         """A stray file in a package directory, such as a Finder `.DS_Store` or an orphan not pruned yet, never ships."""

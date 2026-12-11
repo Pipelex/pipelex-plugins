@@ -40,6 +40,8 @@ DIST_DIR_NAME = "dist"
 # The earliest time a zip entry can carry, so that an entry's bytes never depend on when it was written.
 ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
 ZIP_FILE_MODE = 0o644
+# Unix, whose mode bits `external_attr` carries; Python records 0 on Windows and 3 elsewhere.
+ZIP_CREATE_SYSTEM = 3
 
 
 class ChatZips(NamedTuple):
@@ -60,6 +62,8 @@ def zip_package(files: Mapping[Path, str], package_dir: Path, zip_path: Path) ->
         for name, content in entries:
             info = zipfile.ZipInfo(name, date_time=ZIP_EPOCH)
             info.external_attr = ZIP_FILE_MODE << 16
+            # The host system is recorded in every entry, so it is pinned for the same bytes on every machine.
+            info.create_system = ZIP_CREATE_SYSTEM
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, content.encode("utf-8"))
 
