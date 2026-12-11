@@ -250,6 +250,29 @@ class TestFilesForms:
         assert "An id's source comes from `mthds_get_method` with the `method_id`." in body
         assert "**A catalog id read through `mthds_get_method` is validated by the same `method_id` instead**" in _section(body, "### 3. The verdict")
 
+    def test_the_not_on_disk_verdicts_name_no_disk_skill_in_the_workspace(self) -> None:
+        """The build assistant has no `/pipelex-catalog`, no `/pipelex-integrate` and no workshop: an invalid stored
+        method other than the open one is fixed in its own workspace, and a positive verdict without `main_pipe` has
+        two causes, not the workshop's three. The disk form keeps both sentences."""
+        workspace = _render("workspace", ["pipelex-explain"])[NOT_ON_DISK]
+        disk = _render("disk", ["pipelex-explain"])[NOT_ON_DISK]
+        verdicts = _section(workspace, "## Verdicts that leave nothing to explain")
+        for leftover in ("pipelex-catalog", "pipelex-integrate", "workshop", "to disk"):
+            assert leftover not in workspace, leftover
+        assert "**Do not route another method's id to `/pipelex-edit` or `/pipelex-design`**: they change only the method open here" in verdicts
+        assert "name which of the two the tool's own message points to" in verdicts
+        assert "`/pipelex-catalog` is what brings it to disk first" in disk
+        assert "the same three causes `/pipelex-integrate` names" in disk
+        for text in (workspace, disk):
+            assert "\n\n\n" not in text and "{%" not in text
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_explain_names_no_workshop_cause_in_the_workspace(self, selector: str) -> None:
+        """A verdict without `main_pipe` has the two causes the host's tools can give in the stop table, as in the
+        not-on-disk reference; the disk form keeps the workshop's third."""
+        assert "predates the field" not in _skill("pipelex-explain", selector)
+        assert "or the workshop predates the field" in _render("disk", ["pipelex-explain"])[Path("skills/pipelex-explain/SKILL.md")]
+
     @pytest.mark.parametrize("selector", SELECTORS)
     @pytest.mark.parametrize("name", ["synthetic.md", "user-data.md"])
     def test_the_inputs_references_reach_a_file_by_its_address_in_the_workspace(self, selector: str, name: str) -> None:
@@ -265,6 +288,14 @@ class TestFilesForms:
             "as a bare string, absolute",
             "the file's absolute path",
             'kind: "test"',
+            "pipelex-lab",
+            "a local bundle",
+            "a workshop without",
+            "a case's cop",
+            "/Users/jane",
+            "in its temporary directory",
+            "the converted file's path",
+            "the run skill",
         ):
             assert leftover not in workspace, leftover
         assert '{"url": "pipelex-storage://…"}' in workspace
