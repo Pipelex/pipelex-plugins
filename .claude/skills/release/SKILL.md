@@ -59,7 +59,7 @@ Run inside the worktree, in this order, before the commit. Every one is blocking
 
 ## The release commit
 
-Every `targets/*.toml` the enumeration turned up — `prod.toml`, `codex.toml`, `mistral-vibe.toml` and `pipelex-build.toml` today — plus `.claude-plugin/marketplace.json`, `packaging/claude-test-marketplace.json`, `CHANGELOG.md`, the generated manifests `pipelex/.claude-plugin/plugin.json`, `pipelex-codex/.codex-plugin/plugin.json`, `pipelex-vibe/plugin.json`, `pipelex-build/.claude-plugin/plugin.json` and `pipelex-build-agent/plugin.json`, and anything else `make build` or `make agent-check` rewrote. Staged by name. A version-only release usually rewrites just those three manifests, which is exactly what the previous release commits carried, but stage what the build actually changed rather than that expectation.
+Every `targets/*.toml` the enumeration turned up — `prod.toml`, `codex.toml`, `mistral-vibe.toml` and `pipelex-build.toml` today — plus `.claude-plugin/marketplace.json`, `packaging/claude-test-marketplace.json`, `CHANGELOG.md`, the generated manifests `pipelex/.claude-plugin/plugin.json`, `pipelex-codex/.codex-plugin/plugin.json`, `pipelex-vibe/plugin.json`, `pipelex-build/.claude-plugin/plugin.json` and `pipelex-build-agent/plugin.json`, and anything else `make build` or `make agent-check` rewrote. Staged by name. A version-only release usually rewrites just those manifests, which is exactly what the previous release commits carried, but stage what the build actually changed rather than that expectation.
 
 ## CI on the release pull request
 

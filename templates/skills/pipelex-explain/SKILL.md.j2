@@ -16,11 +16,11 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 
 {% if files == "workspace" and workspace.selector == "method_id" -%}
 - **A method's catalog id** (`mt_…`), the one this conversation opened or any other of the user's organization: its draft, every `.mthds` file of its tree outside `runs/`, read as one library.
-- **A published version** (`mt_…@<n>`) **or a published address** (`github.com/…`): nothing here reads it, as [not-on-disk.md](references/not-on-disk.md) says.
+- **A published version** (`mt_…@<n>`) **or a published address** (`github.com/…`): its contract alone, never its source, as [not-on-disk.md](references/not-on-disk.md) says.
 
 ## Requirements
 
-- **`{{ tools.validate }}`** adds the verdict line.
+- **`{{ tools.validate }}`** adds the verdict line, and **`{{ tools.show_method }}`** shows a published version's or address's contract.
 {% include "skills/shared/mcp-requirements.md.j2" %}
 {% set workspace_files_read_only = true -%}
 {% include "skills/shared/workspace-files.md.j2" %}

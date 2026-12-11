@@ -73,7 +73,7 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. Suggest `/pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
 
-**Then pass 2, never skipped**: once the edit's verdict holds, open `../pipelex-meaning/SKILL.md` and follow it on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give these two notices after it.
+**Then pass 2, never skipped**: once the edit's verdict holds, open `../pipelex-meaning/SKILL.md` and follow it on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give this notice after it.
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
 

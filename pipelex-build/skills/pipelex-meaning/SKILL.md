@@ -61,7 +61,7 @@ Call `pipelex_draft_validate` on the whole bundle, as in step 1. The bar is the 
 
 Say in a few lines what each site now carries, every default you picked, and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
 
-**Unless `/pipelex-design` or `/pipelex-edit` invoked this pass after their own verdict** (their reports give both notices after it), end with them:
+**Unless `/pipelex-design` or `/pipelex-edit` invoked this pass after their own verdict** (their reports give the notice after it), end with it:
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
 

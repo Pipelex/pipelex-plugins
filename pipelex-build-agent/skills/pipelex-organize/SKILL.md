@@ -51,18 +51,18 @@ State the plan in one line (`main.mthds + extract.mthds + report.mthds`) and pro
 
 ### Step 4 — Swap the layout
 
-**Ask the user not to change the method elsewhere, such as in the Pipelex Studio, until this step ends, and read each file again right before overwriting or deleting it**: one that changed since Step 1 stops the swap, with nothing more written, and the report names it. **The verdict each write returns during the swap is expected to fail**, with declarations in both layouts: fix nothing from it, since only item 3's verdict counts.
+**Ask the user not to change the method elsewhere, such as in the Pipelex Studio, until this step ends, and read each file again right before overwriting or deleting it**: one that changed since Step 1 stops the swap: write nothing more of the new layout, and roll back as item 4 says, leaving that file as it now stands and naming it in the report. **A write or a delete that fails mid-swap rolls back the same way.** **The verdict each write returns during the swap is expected to fail**, with declarations in both layouts: fix nothing from it, since only item 3's verdict counts.
 
 1. Write every file of the new layout. **A new file may take the path of a `.mthds` file Step 1's call sent, never that of any other existing file**: name it otherwise.
 2. Delete every `.mthds` file Step 1's call sent (`files_sent`, or the files it listed) that is not part of the new layout. **Delete no other file, and never one under a `runs/` directory; leave `inputs.json`, input files and anything else alone.**
 3. **Confirm what was written**: validate the bundle once more, as in Step 1, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the tree path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
-4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. The swap ends either proven equivalent or fully rolled back.
+4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. **Read each file again before restoring or deleting it**: one that no longer holds what this swap wrote, or Step 1's content for a file it never wrote, was changed by someone else, so leave it and name it in the report for the user to settle. The swap ends either proven equivalent or fully rolled back, but for the files someone else changed meanwhile.
 
 ### Step 5 — Report
 
 One short summary: the layout, one line per file saying what it holds, and the preserved verdict (runnable, or a valid scaffold with its pending list). No approval prompts.
 
-**When invoked on its own rather than by `/pipelex-design`** (whose delivery step carries both notices), end with them, since an identical verdict still rewrote every file:
+**When invoked on its own rather than by `/pipelex-design`** (whose delivery step carries the notice), end with it, since an identical verdict still rewrote every file:
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
 

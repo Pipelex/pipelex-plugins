@@ -68,7 +68,7 @@ Call `{{ tools.validate }}` on the whole bundle, as in step 1. The bar is the ba
 
 Say in a few lines what each site now carries, every default you picked, and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
 
-**Unless `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` invoked this pass after their own verdict** (their reports give both notices after it), end with them:
+**Unless `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` invoked this pass after their own verdict** (their reports give {% if files == "workspace" %}the notice{% else %}both notices{% endif %} after it), end with {% if files == "workspace" %}it{% else %}them{% endif %}:
 
 {% if files == "workspace" %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% else %}1. {% include "skills/shared/stale-types-notice.md.j2" %}
 2. {% include "skills/shared/saved-copy-notice.md.j2" %}{% endif %}

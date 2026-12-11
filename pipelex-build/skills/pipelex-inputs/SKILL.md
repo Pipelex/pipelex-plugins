@@ -56,7 +56,7 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 
 Fill the step 2 template in place, a composite native's fields included ([natives](../shared/native-content-types.md), [concepts](../shared/writing-mthds.md)), and save **that `inputs` object itself** as `inputs.json` at the method's root, once the user wants inputs saved, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
 
-**Never overwrite the values of an existing `inputs.json` unless the user asked to replace them**: it prefills the run form, so read it first, keep what it holds, and fill only what it lacks.
+**Never overwrite the values of an existing `inputs.json` unless the user asked to replace them**: it prefills the run form, so read it first, keep its value for every input the template still declares, and fill only what it lacks. A key the template no longer declares is not carried over: name it in the hand-over.
 
 ### 5. Hand over
 

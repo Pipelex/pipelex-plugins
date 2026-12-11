@@ -8,11 +8,11 @@ description: Explain an MTHDS method in plain language — its contract, its flo
 Read a method and say what it does, in plain language. Reading costs nothing and changes nothing in the method, so there is no confirmation to ask for. It takes:
 
 - **A method's catalog id** (`mt_…`), the one this conversation opened or any other of the user's organization: its draft, every `.mthds` file of its tree outside `runs/`, read as one library.
-- **A published version** (`mt_…@<n>`) **or a published address** (`github.com/…`): nothing here reads it, as [not-on-disk.md](references/not-on-disk.md) says.
+- **A published version** (`mt_…@<n>`) **or a published address** (`github.com/…`): its contract alone, never its source, as [not-on-disk.md](references/not-on-disk.md) says.
 
 ## Requirements
 
-- **`pipelex_draft_validate`** adds the verdict line.
+- **`pipelex_draft_validate`** adds the verdict line, and **`pipelex_show_method`** shows a published version's or address's contract.
 - **If the tool is absent from this session**, the plugin's Pipelex connector isn't connected: STOP, and tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **The method's files live in its draft, not on a disk**: list, read and search them only with `pipelex_draft_list`, `pipelex_draft_read` and `pipelex_draft_search`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read or search a file of the bundle, use them: the bundle directory is the method's root.

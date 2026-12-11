@@ -3552,7 +3552,7 @@ class TestCatalogIdInEverySkill:
         flow. Since the size diet's phase 6 one condition governs both of
         organize's report notices, the stale-types one and this one."""
         body = self.skill("pipelex-organize")
-        assert "**When invoked on its own rather than by `{{ skill_prefix }}pipelex-design`** (whose delivery step carries both notices)" in body
+        assert "**When invoked on its own rather than by `{{ skill_prefix }}pipelex-design`** (whose delivery step carries " in body
 
     def test_a_linked_run_sends_the_id_beside_the_files(self) -> None:
         """Box A step 5. A folder or files + `method_id` is the one legal selector pair
