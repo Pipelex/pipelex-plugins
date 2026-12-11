@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.28.2] - 2026-12-11
+
+### Fixed
+
+- **The build assistant replaces its draft only from a complete read**: the catalog-id pointer's `method_dir` form, in design, edit, meaning and organize, and `/pipelex-inputs`' target step now write nothing, when starting from version n or bringing another method into the workspace, until the `get_method` read holds every `.mthds` file and Python module of that method whole, and every other file returned or named so the host can place it; an answer cut short, or one naming a bundle or a module without its content, leaves the draft untouched. The replacement writes or places every file of the method, modules and templates included, before deleting the draft's `.mthds` files and modules it does not hold, a write the host refuses stops it before any delete, and the question says the draft's files are replaced.
+- **`/pipelex-organize`'s workspace rollback keeps the write's own answer as what the swap wrote**: the text sent with the formatter's reported changes, where a read-back made after the write was taken as that baseline and a person's edit saved in between could then be overwritten or deleted by a failed confirmation. A read-back that differs from the write's answer, beyond a final line break, now stops the swap as someone else's change.
+- **The build assistant's `/pipelex-inputs` saves `inputs.json` once every file input has its address**: in the `method_dir` form, the host's upload is now step 4 and the save step 5, and the save never puts a placeholder over a value an existing `inputs.json` holds that still fits the input, unless the user asked to replace it, nor offers the run on an earlier file kept after the upload of the user's new one failed, so a failed upload, an `Audio` input left for the user, the Template strategy or a stopped turn no longer replaces a method's working example with placeholders. Its `synthetic.md` and `user-data.md` references follow the new step numbers; the disk form keeps its order.
+- **The build assistant's `/pipelex-explain` explains a catalog id from its read**: a validation by `method_id` lists no `files_sent`, so the files explained for an id are those `get_method` returned, any it named without content said apart; the not-on-disk reference and the stop table no longer name a `truncated` field the host's answer does not carry.
+- **`/pipelex-synthetic-inputs`' hand-back names no prepare step in the workspace form**: called from `/pipelex-inputs` on a host without a disk, it says the file is uploaded through the host's upload and its address written into `inputs.json`, where it named the workshop's `mthds_prepare_inputs`.
+
 ## [0.28.1] - 2026-12-11
 
 ### Fixed

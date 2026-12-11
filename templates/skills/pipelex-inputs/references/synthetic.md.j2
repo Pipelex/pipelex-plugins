@@ -1,7 +1,8 @@
-{#- pipelex-inputs' synthetic strategy. Rendered per target (docs/build-targets.md, "Rendered references"): the disk form is the text it had as a static file, and the workspace form (`files = "workspace"`) has a file reach `inputs.json` only by the address the host's upload returns, with no workshop prepare, no local path and no case's copies. -#}
+{#- pipelex-inputs' synthetic strategy. Rendered per target (docs/build-targets.md, "Rendered references"): the disk form is the text it had as a static file, and the workspace form (`files = "workspace"`) has a file reach `inputs.json` only by the address the host's upload returns, with no workshop prepare, no local path and no case's copies. Its step numbers follow the skill's form: the workspace form gives each file its address at step 4 and saves at step 5, the disk form saves at step 4 and uploads at step 5. -#}
+{% set upload_step = 4 if files == "workspace" else 5 -%}
 # The Synthetic strategy
 
-Read this at step 3 when the strategy is Synthetic, or Mixed with inputs the user's files leave unfilled, before generating any value. It says what to generate for each input, which formats a file input accepts, what to hand the file factory and how step 5 uploads the factory's files; step 3 of the skill says how to invoke the factory on this harness, and the skill's guards hold throughout.
+Read this at step 3 when the strategy is Synthetic, or Mixed with inputs the user's files leave unfilled, before generating any value. It says what to generate for each input, which formats a file input accepts, what to hand the file factory and how step {{ upload_step }} uploads the factory's files; step 3 of the skill says how to invoke the factory on this harness, and the skill's guards hold throughout.
 
 In interactive mode, ask first for the domain or industry context that makes the data realistic, whether to generate edge cases or happy-path data, and any specific values or constraints the user wants on a field.
 
@@ -57,10 +58,10 @@ Hand it one request per file:
 
 **A legacy or OpenDocument original can take its own route too.** Only an open input takes it, since such a file is in no format a list can name. {% if files == "workspace" %}Where{% else %}Outside a case's copies, where{% endif %} `soffice` is on PATH, you may ask instead for the modern counterpart, a `docx` for a `.doc` or `.odt`, an `xlsx` for a `.xls` or `.ods`, a `pptx` for a `.ppt` or `.odp`, and turn the file it returns into the original's format in a fresh temporary directory `<dir>`, made as `<tmp>` is: `soffice --headless --convert-to odt --outdir "<dir>" <file>`, with the original's extension in place of `odt`. The test then takes the conversion route and meets its losses. {% if files == "workspace" %}Upload the converted file in place of the factory's, as below, and put the address it returns into the template{% else %}Put the converted file's path into the template in place of the factory's{% endif %}, and never rename a file to change its format. Without `soffice`, ask for the `pdf`.
 
-{% if files == "workspace" %}No `target` is a file of the method: a test file reaches a run only by the address the host's upload returns, as the skill's step 5 says.
+{% if files == "workspace" %}No `target` is a file of the method: a test file reaches a run only by the address the host's upload returns, as the skill's step 4 says.
 {% else %}No `target` lies beside the method: its folder is sent whole on every validation, run and catalog save, and shipped in the wheel of a Python package that holds it, so a test file reaches Pipelex only as step 5's upload, never as a file of the method. A case's copies are the one exception, in a case directory outside every method: `pipelex-lab` commits a case made only of synthetic files, since no render gives back the same bytes, so the factory writes them under the case's `inputs/`, which nothing marks.
 {% endif %}
-{% if files == "workspace" %}It writes the file, verifies it, and returns the path, with a caveat when the file is simulated handwriting or an AI-generated photograph. Repeat that caveat in the report, beside the file it concerns: the user decides from it what the run proves. **Upload the file through the host's upload, as the skill's step 5 says, and put the address it returns into the template as `{"url": "pipelex-storage://…"}`**: never its path.
+{% if files == "workspace" %}It writes the file, verifies it, and returns the path, with a caveat when the file is simulated handwriting or an AI-generated photograph. Repeat that caveat in the report, beside the file it concerns: the user decides from it what the run proves. **Upload the file through the host's upload, as the skill's step 4 says, and put the address it returns into the template as `{"url": "pipelex-storage://…"}`**: never its path.
 {% else %}It writes the file, verifies it, and returns the path, with a caveat when the file is simulated handwriting or an AI-generated photograph. Repeat that caveat in the report, beside the file it concerns: the user decides from it what the run proves. Put that path into the template as a bare string, absolute, or for a case's copy relative to `inputs.json` (`inputs/invoice.pdf`), and step 5 uploads it later, unchanged.
 {% endif %}
 A photograph is the one file it makes through the workshop, with `{{ tools.run }}`: that generation is not a run of the method, which the skill still only offers, and it waits for the user's own go on the descriptions the factory shows.
@@ -69,7 +70,7 @@ It returns no path when it cannot make the file — no `uv`, no usable Python, a
 
 ## Then
 
-{% if files == "workspace" %}Fill the step 2 template in place, each generated file at its address, and save it as `inputs.json` at the method's root (step 4).
+{% if files == "workspace" %}Fill the step 2 template in place, each generated file at its address, and save it as `inputs.json` at the method's root (step 5).
 {% else %}Fill the step 2 template in place and save it as `<output_dir>/inputs.json` (step 4), each generated file staying in its temporary directory. Then go on to step 5: a generated file is a local path, which a run cannot reach until it is uploaded.
 {% endif %}
 {% if files == "workspace" %}## Test files
@@ -93,7 +94,7 @@ A sales-chart reader expects `chart: Image` and `analysis_prompt: Text`.
 1. Get the template; the method needs an image it can read as a chart, and instruction text.
 2. `chart` is `native.Image`, so it goes to the factory: `format: png` with category `chart`, `brief: "a grouped bar chart of quarterly units shipped for three regions, with a legend and axis labels"`, `target: <tmp>/chart.png`, in the temporary directory made for the preparation, `<tmp>` standing for the path its command printed. It returns that path.
 3. Write an analysis prompt matching the method's context.
-{% if files == "workspace" %}4. Upload `<tmp>/chart.png` through the host's upload, as the skill's step 5 says, and save `inputs.json` with the address it returns:
+{% if files == "workspace" %}4. Upload `<tmp>/chart.png` through the host's upload, as the skill's step 4 says, and save `inputs.json` with the address it returns, as its step 5 says:
 
    ```json
    {
