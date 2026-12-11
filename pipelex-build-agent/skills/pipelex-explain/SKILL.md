@@ -74,7 +74,7 @@ Output: final_output
 | the user asks for the explanation in a file | explain in the conversation, say this skill writes no document, and name the skill that does |
 | an id is refused | give the tool's answer: an unknown id and another organization's read alike |
 | the method does not validate | explain it anyway from the source, say what the verdict was, and route a fix to `pipelex-edit` or `pipelex-design` |
-| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole, or the tool predates the field. Do not reconstruct a signature from the input template. |
+| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole. Do not reconstruct a signature from the input template. |
 | the user wants the method changed | route: `pipelex-edit` for a contract-preserving fix, `pipelex-design` for a structural one |
 
 ## References

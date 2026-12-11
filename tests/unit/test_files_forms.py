@@ -267,6 +267,13 @@ class TestFilesForms:
             assert "\n\n\n" not in text and "{%" not in text
 
     @pytest.mark.parametrize("selector", SELECTORS)
+    def test_explain_names_no_workshop_cause_in_the_workspace(self, selector: str) -> None:
+        """A verdict without `main_pipe` has the two causes the host's tools can give in the stop table, as in the
+        not-on-disk reference; the disk form keeps the workshop's third."""
+        assert "predates the field" not in _skill("pipelex-explain", selector)
+        assert "or the workshop predates the field" in _render("disk", ["pipelex-explain"])[Path("skills/pipelex-explain/SKILL.md")]
+
+    @pytest.mark.parametrize("selector", SELECTORS)
     @pytest.mark.parametrize("name", ["synthetic.md", "user-data.md"])
     def test_the_inputs_references_reach_a_file_by_its_address_in_the_workspace(self, selector: str, name: str) -> None:
         """The inputs references are rendered, so their workspace form writes a file's address, never its path, and
@@ -284,6 +291,11 @@ class TestFilesForms:
             "pipelex-lab",
             "a local bundle",
             "a workshop without",
+            "a case's cop",
+            "/Users/jane",
+            "in its temporary directory",
+            "the converted file's path",
+            "the run skill",
         ):
             assert leftover not in workspace, leftover
         assert '{"url": "pipelex-storage://…"}' in workspace

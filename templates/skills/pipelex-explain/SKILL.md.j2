@@ -125,7 +125,7 @@ Output: final_output
 | a published **address** does not validate | report its `errors[]` and stop: there is no source to explain, and the fix is upstream |
 {% endif -%}
 {% endif -%}
-| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole, or the {% if files == "workspace" %}tool{% else %}workshop{% endif %} predates the field. Do not reconstruct a signature from the input template. |
+| the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole{% if files != "workspace" %}, or the workshop predates the field{% endif %}. Do not reconstruct a signature from the input template. |
 {% include "skills/pipelex-explain/parts/change-route.md.j2" %}
 
 ## References

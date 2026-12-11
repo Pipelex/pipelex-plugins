@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- **The build assistant's explain and inputs references name no disk skill**: `/pipelex-explain`'s not-on-disk reference no longer sends an invalid stored method to `/pipelex-catalog` to bring it to disk, saying instead that a method other than the open one is fixed in its own workspace, and its positive verdict without `main_pipe` names no `/pipelex-integrate` and no workshop. `/pipelex-inputs`' `user-data.md` no longer promises the copies `pipelex-lab` asks for, and `synthetic.md` reads an input's formats from the method's `.mthds` files in the workspace rather than from a local bundle or a workshop's pull. The disk targets render as before.
+- **The build assistant's explain and inputs references name no disk skill**: `/pipelex-explain`'s not-on-disk reference no longer sends an invalid stored method to `/pipelex-catalog` to bring it to disk, saying instead that a method other than the open one is fixed in its own workspace, and its positive verdict without `main_pipe` names no `/pipelex-integrate` and no workshop. `/pipelex-explain`'s stop table, in both workspace forms, gives the same two causes. `/pipelex-inputs`' `user-data.md` no longer promises the copies `pipelex-lab` asks for or shows a list of local paths, a file converted to PDF reaches `inputs.json` by the address its upload returns, and `synthetic.md` reads an input's formats from the method's `.mthds` files in the workspace, uploads a converted legacy file rather than writing its path, and offers no test recording spoken by a method of its own. The disk targets render as before.
 
 ## [0.28.0] - 2026-12-11
 
