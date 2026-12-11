@@ -27,7 +27,7 @@ The second pass of authoring. The first, `pipelex-design` or `pipelex-edit`, gav
 
 ### 1. Read the method and its baseline
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Called by `pipelex-design` or `pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `pipelex-design` first.
 

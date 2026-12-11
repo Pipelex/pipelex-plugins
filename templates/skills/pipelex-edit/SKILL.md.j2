@@ -1,6 +1,6 @@
 ---
 name: pipelex-edit
-description: Edit an existing MTHDS method bundle (.mthds files). Use when the user says "change this pipe", "update the prompt", "rename this concept", "rename this pipe", "change the model", "tweak the instructions", "modify the method", "edit mt_abc123", or wants any modification to an existing .mthds bundle. {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it edits.{% else %}Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first.{% endif %} Applies contract-preserving edits directly and routes structural or contract changes to {{ skill_prefix }}pipelex-design.
+description: Edit an existing MTHDS method bundle (.mthds files). Use when the user says "change this pipe", "update the prompt", "rename this concept", "rename this pipe", "change the model", "tweak the instructions", "modify the method", "edit mt_abc123", or wants any modification to an existing .mthds bundle. {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it edits.{% elif files == "workspace" %}Takes the method open in the workspace.{% else %}Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first.{% endif %} Applies contract-preserving edits directly and routes structural or contract changes to {{ skill_prefix }}pipelex-design.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
   - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
@@ -78,7 +78,7 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 ### Step 7: Report
 
-State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. {% include "skills/pipelex-edit/parts/closing-suggestions.md.j2" %}
+State what changed (files and constructs), give the verdict line from the summary{% if files != "workspace" %}, and where the host renders MCP views, point to the method graph that accompanied the valid verdict{% endif %}. If inputs were refreshed or invalidated, say so. {% include "skills/pipelex-edit/parts/closing-suggestions.md.j2" %}
 
 **Then pass 2, never skipped**: once the edit's verdict holds, {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give {% if files == "workspace" %}this notice{% else %}these two notices{% endif %} after it.
 

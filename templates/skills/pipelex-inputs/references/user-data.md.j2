@@ -1,3 +1,4 @@
+{#- pipelex-inputs' user-data strategy. Rendered per target (docs/build-targets.md, "Rendered references"): the disk form is the text it had as a static file, and the workspace form (`files = "workspace"`) has a file reach `inputs.json` only by the address the host's upload returns, with no workshop prepare, no local path and no case's copies. -#}
 # The User data strategy
 
 Read this at step 3 when the strategy is User data, or Mixed, before matching any file to an input. It covers finding the user's files, matching them to the template's inputs and filling their values with the files where they lie, and the copies a case of `pipelex-lab` asks for; the skill's guards hold throughout, the path rule of `inputs.json` included.
@@ -35,9 +36,9 @@ Collect every file the user has provided as a sample input: explicit paths, fold
 
 **A video is not a recording here**: no input takes one, and a `.webm` is as often a video, a screen or camera recording, as a recording of sound alone. So before matching a `.webm` to an `Audio` input, settle which it is from the user's words, or ask when they do not say. For a video, ask the user for its sound track as an audio file, and leave that input unfilled until they give it.
 
-**A workshop older than audio inputs refuses the method itself**: `mthds_prepare_inputs` answers `client.response_unreadable` for a method that has an `Audio` input, before anything is uploaded. Say in one line that `npx -y @pipelex/mcp@latest` refreshes the workshop, which takes effect once the host restarts the server and reloads its tools, report the inputs as not run-ready, and never retry with the recording under another input.
+{% if files == "workspace" %}{% else %}**A workshop older than audio inputs refuses the method itself**: `{{ tools.prepare_inputs }}` answers `client.response_unreadable` for a method that has an `Audio` input, before anything is uploaded. Say in one line that `npx -y @pipelex/mcp@latest` refreshes the workshop, which takes effect once the host restarts the server and reloads its tools, report the inputs as not run-ready, and never retry with the recording under another input.
 
-**A folder, or files given together**: list a folder's files — non-recursively by default, recursively if the user asks — and take files given together, attached to one message or named in one breath, as the user gave them; keep the supported types, group them by detected type, and match them to list inputs (`Image[]`, `Document[]`, `Audio[]`, …). A folder `./invoices/` holding five PDFs, or five PDFs attached to one message, for a method expecting `documents: Document[]`, maps all five to that one input.
+{% endif %}**A folder, or files given together**: list a folder's files — non-recursively by default, recursively if the user asks — and take files given together, attached to one message or named in one breath, as the user gave them; keep the supported types, group them by detected type, and match them to list inputs (`Image[]`, `Document[]`, `Audio[]`, …). A folder `./invoices/` holding five PDFs, or five PDFs attached to one message, for a method expecting `documents: Document[]`, maps all five to that one input.
 
 ## Match
 
@@ -50,7 +51,10 @@ For each input variable of the template, apply these rules in order:
 5. **An unmatched file**: report it, and ask whether it should be ignored or mapped to a specific input. Files of one type given together when the method's only input of that type takes one file are the exception: they are cases of that input, as the shared file-roles reference says, so the one rules 1 to 3 matched fills it, or the first given when none did, and the report names the others as cases to try next.
 6. **An input still unfilled** after matching stays a placeholder or is filled with synthetic data, which is the Mixed strategy.
 
-## Where the files lie
+{% if files == "workspace" %}## Where the files lie
+
+Each matched file stays where the user keeps it, and is never copied, moved or changed. **It reaches `inputs.json` only by its address**: a file attached to the conversation brings its own, and any other file the user gives goes up through the host's upload, as the skill's step 5 says. No path is ever written into `inputs.json`.
+{% else %}## Where the files lie
 
 Each matched file stays where the user keeps it, and is never copied, moved or changed: `inputs.json` names it by its absolute path, and step 5 uploads it from there and writes its address in its place. For a local bundle `<output_dir>` is the method's folder, which every surface that hands over the method sends whole, the workshop's validation and run, a catalog save, the edit hook and an integrated call site, and which a Python package that holds the method ships in its wheel. A copy there would travel as a file of the method, so none is made. Uploading the same bytes again under the same name finds the same file among the team's files, so preparing again costs nothing.
 
@@ -59,26 +63,33 @@ Each matched file stays where the user keeps it, and is never copied, moved or c
 When the calling skill asks for a case's copies, as `pipelex-lab` does for each case of its own, or `<output_dir>` is a lab case, `lab/<method>/cases/<case>/`, as when the user prepares one directly or `pipelex-run` hands one back, `<output_dir>` is the case's directory, outside every method, and the files are copied in so that the case runs from any clone. Copy each file into `<output_dir>/inputs/`, so `inputs.json` names it with a path relative to itself, and leave that folder unmarked: the lab commits a case made only of synthetic files, and keeps a case of the user's own files out of git itself. Create `inputs/` only when there is a file to copy.
 
 **Never link it there**: a link names a path on this machine, which no other clone holds. A link an earlier preparation left in `inputs/` is replaced by a copy of the file it points to, under the same name, saying so. Name a single file's copy after its input, keeping the original extension: the input `invoice` becomes `<output_dir>/inputs/invoice.pdf`. A list input's files go in a directory named after the input, each named by its position in the list with its original extension (`inputs/images/1.jpg`, `inputs/images/2.png`): no two positions share a name, and a single input's copy never lands in a list's directory, so no copy overwrites another's.
-
+{% endif %}
 ## Fill
 
 Set each matched input's light value:
 
-- a Document: the file's absolute path, `"invoice": "/Users/jane/documents/invoice_march.pdf"`, or a case's copy, `"invoice": "inputs/invoice.pdf"`;
-- a web page Document: the URL string, `"page": "https://example.com/article"`;
-- an Image: the file's absolute path, `"photo": "/Users/jane/photos/storefront.jpg"`, or a case's copy, `"photo": "inputs/photo.jpg"`;
+{% if files == "workspace" %}- a Document: its address, `"invoice": {"url": "pipelex-storage://…"}`;
+{% else %}- a Document: the file's absolute path, `"invoice": "/Users/jane/documents/invoice_march.pdf"`, or a case's copy, `"invoice": "inputs/invoice.pdf"`;
+{% endif %}- a web page Document: the URL string, `"page": "https://example.com/article"`;
+{% if files == "workspace" %}- an Image: its address, `"photo": {"url": "pipelex-storage://…"}`;
+- an Audio: its address, `"recording": {"url": "pipelex-storage://…"}`, or the URL of the audio file itself, never of a page that plays it;
+{% else %}- an Image: the file's absolute path, `"photo": "/Users/jane/photos/storefront.jpg"`, or a case's copy, `"photo": "inputs/photo.jpg"`;
 - an Audio: the file's absolute path, `"recording": "/Users/jane/calls/kickoff.m4a"`, a case's copy, `"recording": "inputs/recording.m4a"`, or the URL of the audio file itself, never of a page that plays it;
-- a Text from a `.txt` or `.md` file: the file's actual content as the string value;
+{% endif %}- a Text from a `.txt` or `.md` file: the file's actual content as the string value;
 - a list, from a folder or from files given together: a list of those values in the order given, `"images": ["/Users/jane/product-photos/shoe.jpg", "/Users/jane/product-photos/hat.png"]`, or a case's copies, `["inputs/images/1.jpg", "inputs/images/2.png"]`;
 - a file from the team's files: its address as listed, `"invoice": "pipelex-storage://…"`, which step 5 passes through.
 
-Fill the skill's step 2 template in place and save it as `<output_dir>/inputs.json` (the skill's step 4); the skill's step 5 then prepares it, since a local path is one a run cannot reach until it is uploaded. In the Mixed strategy, the inputs no file matched are filled with synthetic data before saving, and step 5 then uploads both sources' files, in two calls when the user's files need an upload too, since only the factory's go up as test files.
-
+{% if files == "workspace" %}Fill the skill's step 2 template in place and save it as `inputs.json` at the method's root (the skill's step 4), each file at its address.
+{% else %}Fill the skill's step 2 template in place and save it as `<output_dir>/inputs.json` (the skill's step 4); the skill's step 5 then prepares it, since a local path is one a run cannot reach until it is uploaded. In the Mixed strategy, the inputs no file matched are filled with synthetic data before saving, and step 5 then uploads both sources' files, in two calls when the user's files need an upload too, since only the factory's go up as test files.
+{% endif %}
 ## Report
 
-After the skill's step 5, and before its step 6 offers the run, show the user which files were matched to which inputs; any input left unfilled, offering synthetic data or a placeholder; which files were uploaded, from where; the final `inputs.json` content, which names each uploaded file by its address, or for a case's copies the `inputs.prepared.json` written beside it; and the path of the saved file. In the Mixed strategy, say which inputs came from the user's files, which from the team's files, which were synthesized, and which were uploaded.
+After the skill's step 5, and before its step 6 offers the run, show the user which files were matched to which inputs; any input left unfilled, offering synthetic data or a placeholder; which files were uploaded, from where; the final `inputs.json` content, which names each uploaded file by its address{% if files != "workspace" %}, or for a case's copies the `inputs.prepared.json` written beside it{% endif %}; and the path of the saved file. In the Mixed strategy, say which inputs came from the user's files, which from the team's files, which were synthesized, and which were uploaded.
 
-## Worked examples
+{% if files == "workspace" %}## A worked example
+
+**A user's invoice PDF.** An invoice processor expects `invoice: Document` and `instructions: Text`, and the user attaches `invoice_march.pdf` to their message, which brings its `pipelex-storage://` address. The PDF is a Document and maps to `invoice` by name and type; `instructions` is written to match the method's context. `inputs.json` then holds `"invoice": {"url": "pipelex-storage://…"}` and the instructions text, every input is filled, and the run is offered.
+{% else %}## Worked examples
 
 **A user's invoice PDF.** An invoice processor expects `invoice: Document` and `instructions: Text`, and the user says "use my file `~/documents/invoice_march.pdf`".
 
@@ -96,7 +107,7 @@ After the skill's step 5, and before its step 6 offers the run, show the user wh
    }
    ```
 
-7. `invoice` is a local path, so step 5 says that the PDF is about to go to Pipelex storage, then calls `mthds_prepare_inputs` with the same `method_dir` and these `inputs`. It uploads the PDF from where it lies and returns the run-ready set, which is written over `inputs.json`:
+7. `invoice` is a local path, so step 5 says that the PDF is about to go to Pipelex storage, then calls `{{ tools.prepare_inputs }}` with the same `method_dir` and these `inputs`. It uploads the PDF from where it lies and returns the run-ready set, which is written over `inputs.json`:
 
    ```json
    {
@@ -116,3 +127,4 @@ After the skill's step 5, and before its step 6 offers the run, show the user wh
 ```
 
 All three are local paths, so one prepare call uploads the whole list, and `inputs.json` then holds it as `[{"url": "pipelex-storage://…"}, …]`. Had `pipelex-lab` asked for a case's copies, the three would have been copied into `<output_dir>/inputs/images/` as `1.jpg`, `2.png` and `3.jpg`, `inputs.json` would name those copies, and the run-ready list would go to `inputs.prepared.json` beside it.
+{% endif %}

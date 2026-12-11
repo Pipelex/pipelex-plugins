@@ -263,7 +263,7 @@ class TestFileRolesReference:
             assert phrase not in strategy, f"{target_name}: the strategy table still routes on {phrase}"
 
     def test_the_user_data_inventory_leaves_other_roles_out(self) -> None:
-        user_data = (REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
+        user_data = (REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
         inventory = section(user_data, "## Inventory")
         assert "Collect every file the user has provided as a sample input" in inventory
         assert "A file given earlier as a brief, an example output, a template or reference material is left out" in inventory
@@ -271,14 +271,14 @@ class TestFileRolesReference:
     def test_the_user_data_inventory_keeps_reference_material_taken_as_an_input(self) -> None:
         """Leaving out all reference material dropped a job ad per opening or a style guide per client, which the method
         takes as an input, so the user's real file never filled it and Mixed synthesized one instead."""
-        user_data = (REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
+        user_data = (REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
         exclusion = the_line(section(user_data, "## Inventory"), "reference material is left out")
         assert "however the later request is worded, unless it is reference material the method takes as an input," in exclusion
 
     def test_files_given_together_fill_a_list_input_like_a_folder(self) -> None:
         """Rules 1 to 3 match one file to one input, so read literally they left all but one of three PDFs given
         together for a `Document[]` input to rule 5, reported as unmatched, and an exact name split the batch."""
-        user_data = (REPO_ROOT / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
+        user_data = (REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
         assert "**A folder, or files given together**: list a folder's files" in user_data
         match = section(user_data, "## Match")
         exact_name = the_line(match, "1. **Exact name**")
