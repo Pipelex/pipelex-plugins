@@ -1,6 +1,6 @@
 ---
 name: pipelex-organize
-description: Reorganize a designed method bundle into a clear, browsable layout. Use when signature-driven construction left one .mthds file per refinement, when any existing layout needs regrouping into coherent modules (or one simple file), or when the user says "organize the bundle", "organize the method", "regroup the files", "clean up the bundle layout". Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first. Automatically follows converged /pipelex-design runs only when their construction-shaped layout needs it. Pure reorganization — never changes what the method does.
+description: Reorganize a designed method bundle into a clear, browsable layout. Use when signature-driven construction left one .mthds file per refinement, when any existing layout needs regrouping into coherent modules (or one simple file), or when the user says "organize the bundle", "organize the method", "regroup the files", "clean up the bundle layout". Takes a method's catalog id (mt_…), whose draft it regroups. Automatically follows converged /pipelex-design runs only when their construction-shaped layout needs it. Pure reorganization — never changes what the method does.
 ---
 
 # Organize a designed MTHDS bundle
@@ -51,9 +51,11 @@ State the plan in one line (`main.mthds + extract.mthds + report.mthds`) and pro
 
 ### Step 4 — Swap the layout
 
+**Ask the user not to change the method elsewhere, such as in the Pipelex Studio, until this step ends, and read each file again right before overwriting or deleting it**: one that changed since Step 1 stops the swap, with nothing more written, and the report names it. **The verdict each write returns during the swap is expected to fail**, with declarations in both layouts: fix nothing from it, since only item 3's verdict counts.
+
 1. Write every file of the new layout. **A new file may take the path of a `.mthds` file Step 1's call sent, never that of any other existing file**: name it otherwise.
 2. Delete every `.mthds` file Step 1's call sent (`files_sent`, or the files it listed) that is not part of the new layout. **Delete no other file, and never one under a `runs/` directory; leave `inputs.json`, input files and anything else alone.**
-3. **Confirm what was written**: validate the bundle once more, as in Step 1, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the real path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
+3. **Confirm what was written**: validate the bundle once more, as in Step 1, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the tree path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
 4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. The swap ends either proven equivalent or fully rolled back.
 
 ### Step 5 — Report
@@ -71,5 +73,4 @@ One short summary: the layout, one line per file saying what it holds, and the p
 | `is_valid: false` at the baseline | never reorganize a broken library: report the verdict and point to `/pipelex-design` to fix it first |
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"` |
-| the candidate still differs from the baseline after two fixes of the composition | stop, leave the original layout untouched, and report the discrepancy |
 | the regrouping seems to need a semantic edit (a rename, a contract fix, a missing declaration) | stop and report it: that is `/pipelex-design`'s work |

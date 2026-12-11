@@ -17,7 +17,7 @@ The one entry point for a method's inputs, through to run-ready inputs.
 
 ## Mode
 
-**Default**: automatic — name the strategy and the assumptions it rests on in one line, then carry it through to its own end, pausing only where a wrong guess would waste work. **Go interactive** when the user asks for it ("walk me through"), or when the table below lands on its no-signal row and there is somebody to ask who has not said "just do it": ask what the strategy's reference lists before filling anything (at the no-signal row, first whether they have files or want synthetic data), and show the assembled set before preparing it. **Either mode can turn into the other mid-run**: a question or a correction makes the step interactive, a "go ahead" the rest automatic.
+**Default**: automatic — name the strategy and the assumptions it rests on in one line, then carry it through to its own end, pausing only where a wrong guess would waste work. **Go interactive** when the user asks for it ("walk me through"), or when the table below lands on its no-signal row and there is somebody to ask who has not said "just do it": ask which values they have before filling anything (at the no-signal row, first whether they have values or want synthetic ones), and show the assembled set before saving it. **Either mode can turn into the other mid-run**: a question or a correction makes the step interactive, a "go ahead" the rest automatic.
 
 ## Guards
 
@@ -46,7 +46,7 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 | User says "template" / "schema" / "placeholder" / "what inputs does it need?" | **Template** |
 | No clear signal (e.g. right after `/pipelex-design`) | **Template**, then offer to populate |
 
-- **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`; save, show it, and offer synthetic values or the user's own.
+- **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`, show it, and offer synthetic values or the user's own. **A question about what the method needs is answered by showing the template, never by saving it.**
 - **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, and say so.
 - **User data**: a value the user gives fills its input as given. A file attached to this conversation never reaches a run: ask for it in the run form, or for its `http(s)` URL.
 - **Mixed**: the user's values first, then synthetic values for what they leave unfilled.
@@ -54,7 +54,9 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 
 ### 4. Save
 
-Fill the step 2 template in place, a composite native's fields included ([natives](../shared/native-content-types.md), [concepts](../shared/writing-mthds.md)), and save **that `inputs` object itself** as `inputs.json` at the method's root, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
+Fill the step 2 template in place, a composite native's fields included ([natives](../shared/native-content-types.md), [concepts](../shared/writing-mthds.md)), and save **that `inputs` object itself** as `inputs.json` at the method's root, once the user wants inputs saved, each input at the top level by its name: never the tool's whole answer, nor inside an `inputs` key. An input the signature cannot shape, such as a Dynamic one, keeps its `{concept, content}` envelope exactly as the template gives it.
+
+**Never overwrite the values of an existing `inputs.json` unless the user asked to replace them**: it prefills the run form, so read it first, keep what it holds, and fill only what it lacks.
 
 ### 5. Hand over
 

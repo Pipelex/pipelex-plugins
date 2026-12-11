@@ -1,6 +1,6 @@
 ---
 name: pipelex-explain
-description: Explain an MTHDS method in plain language — its contract, its flow, and every pipe in it. Use when the user says "what does this pipeline do?", "explain this workflow", "explain this method", "walk me through this .mthds file", "describe the flow", "how does this work?", or wants to understand an existing MTHDS method. {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it reads. It changes nothing in the method and leaves no file, the explanation staying in the conversation.{% else %}Takes a bundle directory, a single file, a registered method's catalog id (mt_…) — whose stored source it reads — or a published method's address, explained at the level of its contract. It changes nothing in the method — the explanation stays in the conversation, and the one file it leaves is the flowchart page the workshop writes beside a bundle on disk.{% endif %}
+description: Explain an MTHDS method in plain language — its contract, its flow, and every pipe in it. Use when the user says "what does this pipeline do?", "explain this workflow", "explain this method", "walk me through this .mthds file", "describe the flow", "how does this work?", or wants to understand an existing MTHDS method. {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it reads. It changes nothing in the method and leaves no file, the explanation staying in the conversation.{% elif files == "workspace" %}Takes the method open in the workspace, or a registered method's catalog id (mt_…), whose stored source it reads. It changes nothing in the method and leaves no file, the explanation staying in the conversation.{% else %}Takes a bundle directory, a single file, a registered method's catalog id (mt_…) — whose stored source it reads — or a published method's address, explained at the level of its contract. It changes nothing in the method — the explanation stays in the conversation, and the one file it leaves is the flowchart page the workshop writes beside a bundle on disk.{% endif %}
 {%- set skill_tools = ["Read", "Grep", "Glob"] %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
@@ -21,6 +21,17 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 ## Requirements
 
 - **`{{ tools.validate }}`** adds the verdict line.
+{% include "skills/shared/mcp-requirements.md.j2" %}
+{% set workspace_files_read_only = true -%}
+{% include "skills/shared/workspace-files.md.j2" %}
+{%- elif files == "workspace" -%}
+- **The method open in the workspace**: every `.mthds` file of its tree outside `runs/`, read as one library.
+- **A registered method's catalog id** (`mt_…`): its stored source, read through `{{ tools.get_method }}` and explained exactly as the workspace's method is.
+- **A published address** (`github.com/…`): nothing here reads it, as [not-on-disk.md](references/not-on-disk.md) says.
+
+## Requirements
+
+- **`{{ tools.validate }}`** adds the verdict line, and **`{{ tools.get_method }}`** reads a catalog id's source.
 {% include "skills/shared/mcp-requirements.md.j2" %}
 {% set workspace_files_read_only = true -%}
 {% include "skills/shared/workspace-files.md.j2" %}
@@ -117,6 +128,6 @@ Output: final_output
 
 ## References
 
-- [not-on-disk.md](references/not-on-disk.md): a catalog id or a published address, before the first call on it.
+- [not-on-disk.md](references/not-on-disk.md): {% if files == "workspace" and workspace.selector == "method_id" %}a published version or a published address, before saying anything about it{% else %}a catalog id or a published address, before the first call on it{% endif %}.
 - [MTHDS reference]({{ shared_dir }}/writing-mthds.md): a concept definition or a syntax question.
 - [Native content types]({{ shared_dir }}/native-content-types.md): what data flows through a pipe, such as the attributes a `Page` or an `Image` carries.

@@ -79,6 +79,6 @@ Output: final_output
 
 ## References
 
-- [not-on-disk.md](references/not-on-disk.md): a catalog id or a published address, before the first call on it.
+- [not-on-disk.md](references/not-on-disk.md): a published version or a published address, before saying anything about it.
 - [MTHDS reference](../shared/writing-mthds.md): a concept definition or a syntax question.
 - [Native content types](../shared/native-content-types.md): what data flows through a pipe, such as the attributes a `Page` or an `Image` carries.
