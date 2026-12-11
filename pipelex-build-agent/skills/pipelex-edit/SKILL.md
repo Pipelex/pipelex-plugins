@@ -36,7 +36,7 @@ Automatic for clear, specific changes: state the planned edits in one line and p
 
 ### Step 1: Read the bundle
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Read **every** `.mthds` file of the bundle directory outside `runs/` — the root, usually `main.mthds`, carries the `domain` header, `description` and `main_pipe`; module files carry the pipes and concepts — and find where the change lands.
 
@@ -71,7 +71,7 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 ### Step 7: Report
 
-State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. Suggest `pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
+State what changed (files and constructs), give the verdict line from the summary. If inputs were refreshed or invalidated, say so. Suggest `pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
 
 **Then pass 2, never skipped**: once the edit's verdict holds, open `../pipelex-meaning/SKILL.md` and follow it on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give this notice after it.
 

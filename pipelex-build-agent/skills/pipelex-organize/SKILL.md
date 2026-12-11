@@ -26,7 +26,7 @@ It is a **content-preserving transformation**: the method's semantics never chan
 
 ### Step 1 — Baseline verdict
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Read every `.mthds` file the call sent, and record the **baseline**: `is_valid`, `is_runnable`, and the exact `pending_signatures` set. `is_valid: true` proceeds, runnable or scaffold.
 
@@ -45,18 +45,18 @@ Map the structure from the main pipe down: the subtrees, the pipes and concepts 
 
 State the plan in one line (`main.mthds + extract.mthds + report.mthds`) and proceed; never ask. Compose every file in memory, **copying each declaration verbatim** into its file, one declaration per concept and one entry per pipe, top-down within each file.
 
-### Step 3 — Prove equivalence before touching the files
+### Step 3 — The proof comes with the swap
 
-`pipelex_draft_validate` reads only the files written, so nothing here proves a composition before it is written: Step 4's confirmation, with its rollback, proves the layout.
+`pipelex_draft_validate` reads only the files written, so nothing here proves a composition before it is written: skip to Step 4, whose confirmation, with its rollback, proves the layout.
 
 ### Step 4 — Swap the layout
 
-**Ask the user not to change the method elsewhere, such as in the Pipelex Studio, until this step ends, and read each file again right before overwriting or deleting it**: one that changed since Step 1 stops the swap: write nothing more of the new layout, and roll back as item 4 says, leaving that file as it now stands and naming it in the report. **A write or a delete that fails mid-swap rolls back the same way.** **The verdict each write returns during the swap is expected to fail**, with declarations in both layouts: fix nothing from it, since only item 3's verdict counts.
+**Ask the user nothing until the swap ends, proven or rolled back, and read each file again right before overwriting or deleting it**: one that changed since Step 1 stops the swap: write nothing more of the new layout, and roll back as item 4 says, leaving that file as it now stands and naming it in the report. **A write or a delete that fails mid-swap rolls back the same way.** **The verdict each write returns during the swap is expected to fail**, with declarations in both layouts: fix nothing from it, since only item 3's verdict counts.
 
 1. Write every file of the new layout. **A new file may take the path of a `.mthds` file Step 1's call sent, never that of any other existing file**: name it otherwise.
 2. Delete every `.mthds` file Step 1's call sent (`files_sent`, or the files it listed) that is not part of the new layout. **Delete no other file, and never one under a `runs/` directory; leave `inputs.json`, input files and anything else alone.**
 3. **Confirm what was written**: validate the bundle once more, as in Step 1, check that every new-layout file is among those it sent, and check that every `PipeDocGen` step's `template_file` reaches, from its new file's directory, the tree path recorded for it in Step 2. A valid verdict cannot see a step that now reaches another template under the same name.
-4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. **Read each file again before restoring or deleting it**: one that no longer holds what this swap wrote, or Step 1's content for a file it never wrote, was changed by someone else, so leave it and name it in the report for the user to settle. The swap ends either proven equivalent or fully rolled back, but for the files someone else changed meanwhile.
+4. **If that confirmation fails, restore the original layout — never leave the directory unconfirmed.** On `status: "error"`, a verdict that differs from the baseline, a new-layout file the call did not send, or a template that differs from Step 2's, rewrite the original files, delete the new-layout files that were not in the original set, and report the failure with the layout left as it was. **Read each file again before restoring or deleting it**: it is this swap's to restore while it holds what the swap left there, which is nothing for a `.mthds` file the swap deleted, so write its Step 1 content back; for a file the swap wrote, what that write left, the text sent with any lines its result said the formatter rewrote, never the text sent alone; and Step 1's content for one the swap had not reached yet. One that holds anything else was changed by someone else, so leave it and name it in the report for the user to settle. The swap ends either proven equivalent or fully rolled back, but for the files someone else changed meanwhile.
 
 ### Step 5 — Report
 

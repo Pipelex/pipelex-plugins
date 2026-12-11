@@ -22,11 +22,26 @@ REPO_ROOT = Path(__file__).parents[2]
 NOT_ON_DISK = Path("skills/pipelex-explain/references/not-on-disk.md")
 
 
-def _render(files: str, skills: list[str]) -> dict[Path, str]:
+SELECTORS = ("method_dir", "method_id")
+
+
+def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict[Path, str]:
     config = load_target_config(REPO_ROOT / "targets", "prod")
-    template_vars: dict[str, TemplateVarValue] = merge_template_vars(config.template_vars, {"files": files})
+    overrides: dict[str, object] = {"files": files, "workspace": {"selector": selector}}
+    template_vars: dict[str, TemplateVarValue] = merge_template_vars(config.template_vars, overrides)
     rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=skills, target_name=config.name)
     return {path.relative_to(REPO_ROOT): text for path, text in rendered.items()}
+
+
+def _skill(skill: str, selector: str) -> str:
+    """A skill's workspace form for the selector: the build assistant's `method_dir` or the chat target's `method_id`."""
+    return _render("workspace", [skill], selector)[Path(f"skills/{skill}/SKILL.md")]
+
+
+def _section(body: str, heading: str) -> str:
+    """The text under `heading`, up to the next heading of any level."""
+    _, rest = body.split(f"{heading}\n", 1)
+    return rest.split("\n#", 1)[0]
 
 
 class TestFilesForms:
@@ -116,3 +131,112 @@ class TestFilesForms:
         target = load_outside_target(target_file)
         with pytest.raises(SystemExit, match=r"pipelex-inputs/references/synthetic\.md: produced both by a rendered reference"):
             render_outside(target)
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_organize_proves_the_layout_by_the_swap_alone(self, selector: str) -> None:
+        """A workspace's validate reads only the files written, so no unwritten composition can be validated:
+        Step 3 sends nothing inline and leaves the proof to Step 4's confirmation and rollback, and the stop for a
+        candidate that keeps differing has nothing to fire on."""
+        body = _skill("pipelex-organize", selector)
+        proof = _section(body, "### Step 3 — The proof comes with the swap")
+        assert "nothing here proves a composition before it is written: skip to Step 4" in proof
+        assert "composed candidate set" not in body
+        assert "read from disk" not in body
+        assert "the candidate still differs from the baseline" not in body
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_organize_asks_nothing_mid_swap(self, selector: str) -> None:
+        """A host that posts every text as a message, or whose model writes once at the end of its turn, cannot
+        ask the user to hold off mid-swap: the swap runs through, re-reading each file before it touches it."""
+        swap = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout")
+        assert "not to change the method elsewhere" not in swap
+        assert swap.strip().startswith(
+            "**Ask the user nothing until the swap ends, proven or rolled back, and read each file again right before overwriting or deleting it**"
+        )
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_organize_rollback_restores_what_the_swap_deleted(self, selector: str) -> None:
+        """Step 4 deletes the superseded `.mthds` files before its confirmation, so a failed confirmation finds them
+        absent: that absence is the swap's own deletion, to restore, not somebody else's change to leave. A file the
+        swap wrote holds what the formatter left of the text sent, which is what it is compared with."""
+        rollback = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")[-1]
+        assert rollback.startswith("4. **If that confirmation fails, restore the original layout")
+        assert "which is nothing for a `.mthds` file the swap deleted, so write its Step 1 content back" in rollback
+        assert "the text sent with any lines its result said the formatter rewrote, never the text sent alone" in rollback
+        assert "Step 1's content for one the swap had not reached yet" in rollback
+        assert "Step 1's content for a file it never wrote" not in rollback
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_a_template_write_rechecks_its_step(self, selector: str) -> None:
+        """Every write here returns the verdict on the whole method with the written file in place, a text template's
+        included, so a template written after its step needs no second write of the `.mthds` file."""
+        reference = _render("workspace", ["pipelex-design"], selector)[Path("skills/shared/writing-mthds.md")]
+        section = _section(reference, "#### Template files")
+        assert "**Write the template file before the `.mthds` file that names it**" in section
+        assert "A template written afterwards gets that verdict too, its steps included" in section
+        assert "the `.mthds` file is never written again for it" in section
+        assert "does not check the step again" not in section
+        assert "once more" not in section
+
+    @pytest.mark.parametrize(
+        ("selector", "guard"),
+        [
+            (
+                "method_dir",
+                "**For the open method's own id with a version suffix (`mt_…@<n>`)**, the workspace holds its draft, not version n: "
+                "say so before any edit, and ask whether to work on the draft or to start from version n",
+            ),
+            (
+                "method_id",
+                "**A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: "
+                "say so before any edit, and ask whether to work on the method's draft",
+            ),
+        ],
+    )
+    @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"])
+    def test_a_version_suffix_is_said_and_asked_before_any_edit(self, skill: str, selector: str, guard: str) -> None:
+        """The disk bridge's guard for `mt_…@<n>` holds in the workspace forms: the work changes the draft, so a
+        version named, the open method's own included, is said to be something else and asked about first."""
+        assert guard in _skill(skill, selector)
+
+    def test_inputs_in_the_workspace_has_no_prepare_path_git_or_run_skill(self) -> None:
+        """The build assistant's file inputs reach `inputs.json` by the address its own upload returns: no workshop
+        prepare, no `inputs.prepared.json`, no path, no git, and the run starts from its run form."""
+        body = _skill("pipelex-inputs", "method_dir").split("\n---\n", 1)[1]
+        for leftover in (
+            "mthds_prepare_inputs",
+            "inputs.prepared.json",
+            "git check-ignore",
+            "path-relative-to-this-inputs-file",
+            "pipelex-run",
+            "pipelex-integrate",
+            "prepare-errors.md",
+            "published-address.md",
+            "<output_dir>",
+            "leave the machine",
+        ):
+            assert leftover not in body, leftover
+        assert "**A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**" in body
+        assert "### 5. A file input takes its address" in body
+        assert "**Upload the exact file that was selected, generated or referenced for an input — never a derived one**" in body
+        assert (
+            "**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and the user starts it from the Preview form."
+            in body
+        )
+        assert "**The method's files live in its workspace, not on a disk**" in body
+
+    @pytest.mark.parametrize("selector", SELECTORS)
+    def test_edit_points_to_no_graph_view(self, selector: str) -> None:
+        """A workspace's validate returns a verdict, not a view, so the report has no graph to point to."""
+        report = _section(_skill("pipelex-edit", selector), "### Step 7: Report")
+        assert "MCP views" not in report
+        assert report.strip().startswith("State what changed (files and constructs), give the verdict line from the summary. If inputs")
+
+    def test_explain_in_the_workspace_names_no_disk_pull(self) -> None:
+        """The get tool writes nothing here, so the warning against its disk arm is gone, and a catalog id's verdict
+        names the same `method_id`, as the not-on-disk reference says."""
+        body = _skill("pipelex-explain", "method_dir")
+        assert "output_dir" not in body
+        assert "pipelex-catalog" not in body
+        assert "An id's source comes from `mthds_get_method` with the `method_id`." in body
+        assert "**A catalog id read through `mthds_get_method` is validated by the same `method_id` instead**" in _section(body, "### 3. The verdict")
