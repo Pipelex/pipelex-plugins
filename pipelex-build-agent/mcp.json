@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "pipelex": {
+      "type": "streamable-http",
+      "url": "https://mcp.pipelex.com/mcp?profile=build",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://neighborly-exploration-97.authkit.app/oauth2/authorize",
+            "tokenUrl": "https://neighborly-exploration-97.authkit.app/oauth2/token",
+            "registrationUrl": "https://neighborly-exploration-97.authkit.app/oauth2/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

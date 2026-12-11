@@ -70,6 +70,30 @@ get_method = "mthds_get_method"
 save_method = "mthds_save_method"
 publish_method = "mthds_publish_method"
 list_files = "mthds_list_files"
+# The tools a host without a disk reaches the method's files through (`files = "workspace"`): the
+# build assistant's names by default, which a chat host renames. The workshop has none, since on
+# disk the harness's own file tools do this.
+file_list = "workspace_list"
+file_read = "workspace_read"
+file_write = "workspace_write"
+file_edit = "workspace_edit"
+file_delete = "workspace_delete"
+file_search = "workspace_search"
+# The console's own tools, which only the chat target's entry skill names: creating a method's empty
+# draft, and showing a method with its run form, a draft's included on the build address.
+create_method = "pipelex_create_method"
+show_method = "pipelex_show_method"
+
+# How a host without a disk works on a method (`files = "workspace"`), read only by the workspace
+# forms. `selector` is how a tool names the method: "method_dir", the build assistant's, whose tools
+# work on the one method open in its workspace and reach it as `method_dir: "."`; or "method_id",
+# a chat host's, whose every tool names the method by its catalog id, so a conversation can open any
+# method of the organization. `run_form` is what the skills call the form where the person gives a
+# run's files and starts it. The renderer refuses another selector and a key the table lacks
+# (docs/build-targets.md, "Where a method's files live").
+[vars.workspace]
+selector = "method_dir"
+run_form = "the Preview form"
 
 # Version floors the skills state to the user. One table, so a bump is one edit
 # rather than a hunt through prose. These are VALUE substitutions — the kind the

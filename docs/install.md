@@ -301,6 +301,10 @@ The sign-in is OAuth, and the app drives it, including the choice of the organiz
 
 > **Upgrading from an `?api_key=` address.** The Pipelex MCP no longer takes an API key in its address. An entry registered with `?api_key=plx_sk_...` or an `Authorization: Bearer plx_sk_...` header no longer connects: remove it, add it again by the plain address above, and revoke the old key in your console at [app.pipelex.com](https://app.pipelex.com), since a key that sat in an address may have reached browser history and logs. ChatGPT keeps the configuration it read when the entry was added, so adding it again is the only way through there.
 
+## Building a method from a chat, in testing
+
+The `pipelex-build` plugin lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex console, and you try the method in its run form and open it in the Pipelex Studio. It is in testing with test accounts and is not in the public marketplace yet. Its README, [`pipelex-build/README.md`](../pipelex-build/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe, which permissions to give and which models work best; in Claude Code, install it or the Pipelex plugin, never both.
+
 ## Good to know
 
 ### An agent with both the plugin and the Pipelex MCP

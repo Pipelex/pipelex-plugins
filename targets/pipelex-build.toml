@@ -1,0 +1,120 @@
+# The chat target: the `pipelex-build` plugin, with which a chat host's own model builds a method
+# through the hosted console's build address, in claude.ai, ChatGPT and Mistral Vibe Code. One
+# rendering of its skills ships in two packages: a Claude plugin at `source` and an Agent Plugins
+# 1.0 package at `agent_source` (docs/build-targets.md, "The chat target"). It is not the coding
+# plugin `pipelex`: it names no local workshop, carries no hook and gives no command, and it is
+# listed in no public marketplace until its evals pass; `packaging/claude-test-marketplace.json`
+# serves it to test accounts.
+[plugin]
+name = "pipelex-build"
+version = "0.26.0"
+description = "Build AI methods with Pipelex from a chat: skills that design, write, check and explain a method's draft through the Pipelex console, which you try in its run form and open in the Pipelex Studio. Recommended: Sonnet 5.5 or Opus 5.5 with extended thinking on Claude, GPT-6.2 Sol at medium or high reasoning on ChatGPT."
+source = "pipelex-build/"
+agent_source = "pipelex-build-agent/"
+
+[skills]
+# The entry skill and the workspace forms of the skills that write and read a method. Not the
+# skills that run, save or wire a method, nor those needing a codebase, a shell or Python.
+include = [
+  "pipelex-build",
+  "pipelex-design",
+  "pipelex-edit",
+  "pipelex-meaning",
+  "pipelex-organize",
+  "pipelex-explain",
+  "pipelex-inputs",
+]
+
+[vars]
+platform = "chat"
+harness_name = "this chat"
+skill_dir = "<skill-dir>"
+files = "workspace"
+# A skill named by its bare name, `pipelex-design`: the chat hosts qualify a plugin's skills each in
+# its own way (ChatGPT as `<plugin>:<skill>`, Claude Code as `/<plugin>:<skill>` when two plugins
+# share a name), and their models open a skill by its name, so a slash name told to the user would be
+# one no host takes as typed. The static references keep their literal `/pipelex-*`, read as the name.
+skill_prefix = ""
+
+[vars.workspace]
+selector = "method_id"
+run_form = "the run form"
+
+# The console's names for the roles these skills read (the design's section 5.2, in the workspace's
+# wip/build-in-chat-hosts/). A role left at the workshop's `mthds_*` name is one no chat skill may
+# name: `make check` refuses any `mthds_*` tool name in this target's packages, so a leak shows.
+[vars.tools]
+validate = "pipelex_draft_validate"
+inputs_template = "pipelex_draft_inputs_template"
+models = "pipelex_models"
+list_methods = "pipelex_list_methods"
+publish_method = "pipelex_publish_method"
+list_files = "pipelex_list_files"
+run = "pipelex_run"
+run_status = "pipelex_run_status"
+run_results = "pipelex_run_results"
+file_list = "pipelex_draft_list"
+file_read = "pipelex_draft_read"
+file_write = "pipelex_draft_write"
+file_edit = "pipelex_draft_edit"
+file_delete = "pipelex_draft_delete"
+file_search = "pipelex_draft_search"
+
+# The console both packages name: its build address, and the AuthKit domain ChatGPT's OAuth reaches
+# (`extensions["com.openai"].auth` in the Agent Plugins package's mcp.json). The committed packages
+# name production; `make chat-zips VARIANT=dev` renders the variant below into dist/ for testing
+# against the dev console, and nothing commits it.
+[vars.console]
+url = "https://mcp.pipelex.com/mcp?profile=build"
+authorization_server = "https://neighborly-exploration-97.authkit.app"
+
+[variants.dev.vars.console]
+url = "https://mcp-dev.pipelex.com/mcp?profile=build"
+authorization_server = "https://tolerant-puddle-16-dev.authkit.app"
+
+# The language reference, rendered split by topic for this target alone: a chat host reads a plugin's
+# files in its own code environment, where a whole read of the reference overflows, and a scan for
+# Skills over MCP refuses a file over 100 KB. The index keeps the reference's path; each part starts at
+# the heading named and runs to the next part (docs/build-targets.md, "The split language reference").
+[split]
+reference = "skills/shared/writing-mthds.md"
+
+[[split.parts]]
+file = "writing-mthds-basics.md"
+topic = "the bundle, concepts, native concepts, multiplicity and the pipe skeleton"
+starts = "## 1. Bundle Skeleton"
+
+[[split.parts]]
+file = "writing-mthds-llm.md"
+topic = "PipeLLM and model references"
+starts = "## 6. Pipe Type Reference"
+
+[[split.parts]]
+file = "writing-mthds-controllers.md"
+topic = "the controllers: PipeSequence, PipeBatch, PipeParallel and PipeCondition"
+starts = "### PipeSequence — execute steps in order"
+
+[[split.parts]]
+file = "writing-mthds-compose-and-read.md"
+topic = "PipeCompose, and reading documents, spreadsheets and the web with PipeExtract, PipeStructure and PipeSearch"
+starts = "### PipeCompose — template or construct output"
+
+[[split.parts]]
+file = "writing-mthds-media.md"
+topic = "images, recordings and speech: PipeImgGen, PipeTranscribe and PipeSpeechGen"
+starts = "### PipeImgGen — generate images"
+
+[[split.parts]]
+file = "writing-mthds-docgen.md"
+topic = "PipeDocGen and template files"
+starts = "### PipeDocGen — print a document file"
+
+[[split.parts]]
+file = "writing-mthds-rules.md"
+topic = "PipeFunc, PipeSignature, prompt shorthands, cross-domain references, formatting, common mistakes and an end-to-end example"
+starts = "### PipeFunc — call a Python function of the method's folder"
+
+[[split.parts]]
+file = "writing-mthds-meaning.md"
+topic = "meaning: what a method tells people"
+starts = "## 12. Meaning: what a method tells people"

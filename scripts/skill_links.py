@@ -34,25 +34,34 @@ def markdown_prose(text: str) -> str:
     return INLINE_CODE_PATTERN.sub("``", without_fenced_blocks(text))
 
 
-def heading_slugs(text: str) -> set[str]:
-    """The anchors GitHub-flavoured Markdown gives the file's headings.
+HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
 
-    Lowercased, every character that is not a letter, a digit, a space, a hyphen or an underscore
-    dropped, and each space turned into a hyphen — so `Step 8 — a method` becomes `step-8--a-method`.
-    Inline code keeps its text and loses only its backticks, as on GitHub, so a heading naming a tool
-    keeps the tool's name in its anchor.
+
+def heading_anchors(text: str) -> list[tuple[int, int, str, str]]:
+    """Every heading of the file outside fenced blocks, in order: its line index, level, text and anchor.
+
+    The anchor is the one GitHub-flavoured Markdown gives it: lowercased, every character that is not
+    a letter, a digit, a space, a hyphen or an underscore dropped, and each space turned into a
+    hyphen — so `Step 8 — a method` becomes `step-8--a-method`. Inline code keeps its text and loses
+    only its backticks, as on GitHub, so a heading naming a tool keeps the tool's name in its anchor.
+    A repeated heading's later occurrences are `slug-1`, `slug-2`, … as on GitHub.
     """
-    slugs: set[str] = set()
+    anchors: list[tuple[int, int, str, str]] = []
     seen: dict[str, int] = {}
-    for line in without_fenced_blocks(text).splitlines():
-        match = re.match(r"^#{1,6}\s+(.*?)\s*#*\s*$", line)
+    for index_line, line in enumerate(without_fenced_blocks(text).splitlines()):
+        match = HEADING_PATTERN.match(line)
         if match:
-            slug = re.sub(r"[^\w\- ]", "", match.group(1).lower()).replace(" ", "-")
-            # A repeated heading's later occurrences are `slug-1`, `slug-2`, … on GitHub.
+            heading_text = match.group(2)
+            slug = re.sub(r"[^\w\- ]", "", heading_text.lower()).replace(" ", "-")
             count = seen.get(slug, 0)
             seen[slug] = count + 1
-            slugs.add(slug if count == 0 else f"{slug}-{count}")
-    return slugs
+            anchors.append((index_line, len(match.group(1)), heading_text, slug if count == 0 else f"{slug}-{count}"))
+    return anchors
+
+
+def heading_slugs(text: str) -> set[str]:
+    """The anchors GitHub-flavoured Markdown gives the file's headings (see `heading_anchors`)."""
+    return {anchor for _, _, _, anchor in heading_anchors(text)}
 
 
 def link_targets(text: str) -> list[str]:

@@ -1,0 +1,23 @@
+{
+  "name": "pipelex-build-test",
+  "owner": {
+    "name": "Pipelex staff",
+    "email": "oss@pipelex.com"
+  },
+  "metadata": {
+    "description": "Test accounts only: the pipelex-build plugin for building AI methods from a chat, before it is listed in the public pipelex-plugins marketplace.",
+    "version": "0.26.0"
+  },
+  "plugins": [
+    {
+      "name": "pipelex-build",
+      "description": "Build AI methods with Pipelex from a chat, through the Pipelex console's build address.",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/Pipelex/pipelex-plugins.git",
+        "path": "pipelex-build",
+        "ref": "dev"
+      }
+    }
+  ]
+}

@@ -5,6 +5,14 @@
    paragraph alone, declared and pinned, and keep the rest of the skill
    (docs/build-targets.md, "Per-skill partials"). Strips its own trailing
    newline (the closing comment below), so the including template supplies the
-   line break. -#}
+   line break.
+
+   A chat host reads any method's draft by its id with its file tools, so its
+   form points at the reference for what those tools cannot read: a
+   published version or address. -#}
+{% if files == "workspace" and workspace.selector == "method_id" -%}
+**For a published version (`mt_…@<n>`) or a published address, read [not-on-disk.md](references/not-on-disk.md) before saying anything about it.** **Say which content you explained**: an id's draft, read with the tools above.
+{%- else -%}
 **For a catalog id or a published address, read [not-on-disk.md](references/not-on-disk.md) before the first call on it.** **Say which content you explained**, the draft or version n, {% if files == "workspace" %}from the selector you passed, since the result carries no `version`: the draft for a bare id or `@draft`, version n for `@<n>`.{% else %}as the result's `version` says.{% endif %} An id's source comes from `{{ tools.get_method }}` with the `method_id` and **no `output_dir`**: with one, the same tool writes the sources and a link file to disk, which is `{{ skill_prefix }}pipelex-catalog`'s gesture and never this one's. Do not pass it, not even to a temporary directory.
+{%- endif %}
 {#- -#}

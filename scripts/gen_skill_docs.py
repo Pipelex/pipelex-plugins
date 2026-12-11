@@ -28,8 +28,10 @@ Usage:
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -42,6 +44,9 @@ from pathlib import Path
 from typing import TypeAlias, cast
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateNotFound, TemplateSyntaxError, UndefinedError
+
+from scripts.reference_split import ReferenceSplit, SplitError, parse_split, rewrite_reference_links, split_reference
+from scripts.skill_links import linked_paths
 
 
 class Platform(StrEnum):
@@ -58,6 +63,7 @@ class Platform(StrEnum):
     CODEX = "codex"
     MISTRAL_VIBE = "mistral-vibe"
     AGENT_SKILLS = "agent-skills"
+    CHAT = "chat"
 
     @property
     def has_plugin_manifest(self) -> bool:
@@ -76,6 +82,8 @@ class Platform(StrEnum):
                 return ".vibe-plugin"
             case Platform.AGENT_SKILLS:
                 return None
+            case Platform.CHAT:
+                return ".claude-plugin"
 
     @property
     def manifest_path(self) -> str | None:
@@ -93,14 +101,48 @@ class Platform(StrEnum):
                 return "plugin.json"
             case Platform.AGENT_SKILLS:
                 return None
+            case Platform.CHAT:
+                return ".claude-plugin/plugin.json"
 
     @property
     def is_outside_only(self) -> bool:
         """Whether only an outside target may render for this platform."""
         match self:
-            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE:
+            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.CHAT:
                 return False
             case Platform.AGENT_SKILLS:
+                return True
+
+    @property
+    def renders_agent_package(self) -> bool:
+        """Whether a target on this platform also renders an Agent Plugins 1.0 package from the same skills.
+
+        The chat target renders the `pipelex-build` plugin twice from one rendering of its skills: a Claude
+        plugin, for claude.ai and Claude Code, at its `source`, and an Agent Plugins 1.0 package, for
+        ChatGPT and Mistral Vibe Code, at its `agent_source` (docs/build-targets.md, "The chat target").
+        """
+        match self:
+            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
+                return False
+            case Platform.CHAT:
+                return True
+
+    @property
+    def ships_linked_only(self) -> bool:
+        """Whether a target on this platform ships only the references and shared files its skills link to.
+
+        An in-repo plugin copies every static reference and renders every shared file, and the link check
+        fails one nothing names. The chat target carries a subset of the skills in their workspace forms,
+        which leave the disk-only references unlinked (the workshop's connection, a `methods/` directory, a
+        catalog id's pull, the inputs' upload), so it reads its skills' static references in as rendered
+        files and ships what its skills link to, followed through the linked files' own links, as an
+        outside render does. Its static references are rendered files there, so a link into the split
+        reference is repointed in them too.
+        """
+        match self:
+            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
+                return False
+            case Platform.CHAT:
                 return True
 
 
@@ -121,6 +163,7 @@ GIT_DIR_NAME = ".git"
 # these, or sat inside one, would have its files deleted as output nothing produces:
 # `check_output_dir` refuses such a target instead.
 REPOSITORY_OWN_PATHS = (
+    ".agent-plugin",
     ".agents",
     ".claude",
     ".claude-plugin",
@@ -164,9 +207,19 @@ RENDERED_REFERENCES_DIR = "references"
 # "Where a method's files live"). A template branches on `files == "workspace"`, so a value outside
 # this tuple would silently render the disk form; the renderer refuses it instead.
 FILES_FORMS = ("disk", "workspace")
+# Skills a target builds only when its `[skills] include` names them; a target with no include list,
+# the coding plugins and an outside target alike, builds every other skill. The chat target's entry
+# skill speaks of the console's drafts alone, so no other target carries it.
+INCLUDE_ONLY_SKILLS = ("pipelex-build",)
+# How a host without a disk names the method a tool works on, `workspace.selector`: the build
+# assistant's tools work on the one method open in its workspace, which an `mthds_*` tool reaches as
+# `method_dir: "."`; a chat host's tools reach any method of the organization, each call naming it by
+# its catalog id as `method_id`. A template branches on it inside its workspace form, so a value
+# outside this tuple would silently render the build assistant's wording; the renderer refuses it.
+WORKSPACE_SELECTORS = ("method_dir", "method_id")
 # Variable tables a target may only re-value: a key the defaults do not define is a misspelling,
 # which would otherwise merge in unread and leave every default in place.
-CLOSED_VAR_TABLES = ("tools",)
+CLOSED_VAR_TABLES = ("tools", "workspace")
 
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle
@@ -225,6 +278,7 @@ HOOK_TEMPLATES_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: ["hooks/codex-hooks.json.j2", "hooks/check-mthds-codex.sh.j2"],
     Platform.MISTRAL_VIBE: ["ai.mistral.vibe/hooks.toml.j2", "hooks/check-mthds-vibe.sh.j2"],
     Platform.AGENT_SKILLS: [],
+    Platform.CHAT: [],
 }
 
 # MCP templates by platform: the workshop launcher's declaration where the
@@ -241,6 +295,7 @@ MCP_TEMPLATES_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: [],
     Platform.MISTRAL_VIBE: ["mcp/vibe-mcp.toml.j2"],
     Platform.AGENT_SKILLS: [],
+    Platform.CHAT: [],
 }
 
 # Static hook assets by platform: prebuilt files copied VERBATIM (no Jinja
@@ -258,6 +313,19 @@ STATIC_HOOK_ASSETS_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: HOOK_BUNDLE_ASSETS,
     Platform.MISTRAL_VIBE: HOOK_BUNDLE_ASSETS,
     Platform.AGENT_SKILLS: [],
+    Platform.CHAT: [],
+}
+
+# Package templates by platform: files a package carries at its root, beside its manifest, each
+# rendered with the target's variables to the output path it maps to. The chat target's two packages
+# carry the plugin's README, which says how to install it and what to allow, rendered with the console
+# address the target names (docs/build-targets.md, "The chat target").
+PACKAGE_TEMPLATES_BY_PLATFORM: dict[Platform, dict[str, str]] = {
+    Platform.CLAUDE: {},
+    Platform.CODEX: {},
+    Platform.MISTRAL_VIBE: {},
+    Platform.AGENT_SKILLS: {},
+    Platform.CHAT: {"chat/README.md.j2": "README.md"},
 }
 
 # Files that should be made executable after rendering (hook scripts). A chmod
@@ -280,6 +348,16 @@ MCP_SERVER_NAME = "pipelex"
 CLAUDE_MCP_LAUNCHER_COMMAND = "node"
 CLAUDE_MCP_LAUNCHER_ARGS = ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"]
 
+# The chat target's packages (chat_package_files): the Claude plugin's MCP file and the Agent Plugins
+# 1.0 package's, the identity the Agent Plugins manifest inherits, and the schema its MCP file names.
+CHAT_CLAUDE_MCP_PATH = ".mcp.json"
+CHAT_AGENT_MCP_PATH = "mcp.json"
+AGENT_PLUGIN_BASE_PATH = Path(".agent-plugin/plugin-base.json")
+AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+AGENT_PACKAGE_PREFIX = "agent:"
+# A variant's name, which a zip's file name carries (scripts/chat_package.py).
+VARIANT_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+
 
 @dataclass
 class TargetConfig:
@@ -292,6 +370,15 @@ class TargetConfig:
     source: str
     template_vars: dict[str, TemplateVarValue]
     include_skills: list[str] | None = None
+    # The chat target's second package, the Agent Plugins 1.0 one, rendered from the same skills
+    # (`[plugin].agent_source`); None on every other platform.
+    agent_source: str | None = None
+    # The reference the target splits by topic (`[split]`), or None to ship it whole.
+    split: ReferenceSplit | None = None
+    # Named renderings the build never writes, each laying its own `vars` over the target's
+    # (`[variants.<name>.vars]`): the chat target's dev console, rendered into dist/ by
+    # scripts/chat_package.py and never committed.
+    variants: dict[str, dict[str, object]] = field(default_factory=lambda: cast("dict[str, dict[str, object]]", {}))
 
     @property
     def is_root(self) -> bool:
@@ -307,6 +394,11 @@ class TargetConfig:
     def has_plugin_manifest(self) -> bool:
         """Whether this platform emits a Claude/Codex plugin manifest."""
         return self.platform.has_plugin_manifest
+
+    @property
+    def sources(self) -> list[str]:
+        """Every output directory the target owns: its `source`, and the chat target's `agent_source` beside it."""
+        return [self.source] if self.agent_source is None else [self.source, self.agent_source]
 
 
 @dataclass
@@ -424,7 +516,7 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     if platform.is_outside_only:
         msg = (
             f"{target_path.name}: platform {platform.value!r} is for outside targets only, rendered by scripts/outside_render.py "
-            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex or mistral-vibe'
+            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex, mistral-vibe or chat'
         )
         raise SystemExit(msg)
 
@@ -432,6 +524,42 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     skills_section = raw.get("skills", {})
     if "include" in skills_section:
         include_skills = list(skills_section["include"])
+
+    agent_source = plugin.get("agent_source")
+    if platform.renders_agent_package != (agent_source is not None):
+        msg = (
+            f"{target_path.name}: [plugin].agent_source names the Agent Plugins 1.0 package a chat target renders beside its Claude plugin; "
+            "a chat target sets it, and no other target may"
+        )
+        raise SystemExit(msg)
+    if agent_source is not None and (not isinstance(agent_source, str) or agent_source in {"./", plugin.get("source", "./")}):
+        msg = f"{target_path.name}: [plugin].agent_source must be a directory of its own, apart from [plugin].source"
+        raise SystemExit(msg)
+    if platform.renders_agent_package and plugin.get("source", "./") == "./":
+        # The root-output branch writes no manifest, so a chat target there would write its README and
+        # skills over the repository's own and render no package at all.
+        msg = f"{target_path.name}: a chat target's [plugin].source must be a directory of its own, never the repository root"
+        raise SystemExit(msg)
+
+    variants: dict[str, dict[str, object]] = {}
+    raw_variants = cast("dict[str, object]", raw.get("variants", {}))
+    for variant_name, variant in raw_variants.items():
+        if not VARIANT_NAME_PATTERN.fullmatch(variant_name):
+            msg = f"{target_path.name}: variant {variant_name!r} must be a lower-case hyphenated name, which the zips' names carry"
+            raise SystemExit(msg)
+        variant_table = cast("dict[str, object]", variant) if isinstance(variant, dict) else {}
+        variant_vars = variant_table.get("vars")
+        if set(variant_table) != {"vars"} or not isinstance(variant_vars, dict):
+            msg = f"{target_path.name}: [variants.{variant_name}] holds a `vars` table and nothing else"
+            raise SystemExit(msg)
+        variants[variant_name] = dict(cast("dict[str, object]", variant_vars))
+
+    split: ReferenceSplit | None = None
+    if "split" in raw:
+        try:
+            split = parse_split(raw["split"], target_path.name)
+        except SplitError as exc:
+            raise SystemExit(str(exc)) from exc
 
     return TargetConfig(
         name=target_name,
@@ -441,7 +569,24 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
         source=plugin.get("source", "./"),
         template_vars=template_vars,
         include_skills=include_skills,
+        agent_source=agent_source,
+        split=split,
+        variants=variants,
     )
+
+
+def with_variant(config: TargetConfig, variant_name: str, *, source: str, agent_source: str | None) -> TargetConfig:
+    """The target rendered as its variant `variant_name`, into the output directories given.
+
+    The variant's `vars` are laid over the target's by the same merge the target's own go through, so a
+    variant that sets `[variants.dev.vars.console] url` keeps every other variable the target renders with.
+    """
+    if variant_name not in config.variants:
+        known = ", ".join(sorted(config.variants)) or "none"
+        msg = f"{config.name}: no variant {variant_name!r} (variants: {known})"
+        raise SystemExit(msg)
+    template_vars = merge_template_vars(config.template_vars, config.variants[variant_name])
+    return dataclasses.replace(config, source=source, agent_source=agent_source, template_vars=template_vars)
 
 
 def list_targets(targets_dir: Path) -> list[str]:
@@ -567,14 +712,25 @@ def render_templates(
         allowed = ", ".join(repr(form) for form in FILES_FORMS)
         msg = f"files = {files_form!r}: where a method's files live is one of {allowed} (docs/build-targets.md, \"Where a method's files live\")"
         raise SystemExit(msg)
+    workspace = template_vars.get("workspace")
+    if isinstance(workspace, dict) and workspace.get("selector") not in WORKSPACE_SELECTORS:
+        allowed = ", ".join(repr(selector) for selector in WORKSPACE_SELECTORS)
+        msg = (
+            f"workspace.selector = {workspace.get('selector')!r}: how a tool names the method is one of {allowed} "
+            '(docs/build-targets.md, "Where a method\'s files live")'
+        )
+        raise SystemExit(msg)
     shared_names = declared(SHARED_TEMPLATES, "shared template")
     hook_names = declared(HOOK_TEMPLATES_BY_PLATFORM[platform], "hook template")
     mcp_names = declared(MCP_TEMPLATES_BY_PLATFORM[platform], "MCP template")
+    package_names = declared(sorted(PACKAGE_TEMPLATES_BY_PLATFORM[platform]), "package template")
 
     # Skill templates (templates/skills/*/SKILL.md.j2), from every template directory
     skill_names = skill_template_names(template_dirs)
     if include_skills is not None:
         skill_names = [name for name in skill_names if name in include_skills]
+    else:
+        skill_names = [name for name in skill_names if name not in INCLUDE_ONLY_SKILLS]
     skill_template_set = {f"skills/{name}/SKILL.md.j2" for name in skill_names}
     reference_names = sorted(
         {
@@ -586,7 +742,7 @@ def render_templates(
         }
     )
 
-    all_names = sorted(skill_template_set) + reference_names + shared_names + hook_names + mcp_names
+    all_names = sorted(skill_template_set) + reference_names + shared_names + hook_names + mcp_names + package_names
 
     # No templates at all (no skills found and no shared/hook templates)
     if not all_names:
@@ -619,7 +775,9 @@ def render_templates(
         # templates/skills/X/references/Y.md.j2 -> skills/X/references/Y.md
         # templates/hooks/X.sh.j2 -> hooks/X.sh
         # templates/ai.mistral.vibe/hooks.toml.j2 -> ai.mistral.vibe/hooks.toml
-        output_path = base_dir / template_name.removesuffix(".j2")
+        # templates/chat/README.md.j2 -> README.md, at the package's root (PACKAGE_TEMPLATES_BY_PLATFORM)
+        package_path = PACKAGE_TEMPLATES_BY_PLATFORM[platform].get(template_name)
+        output_path = base_dir / (package_path or template_name.removesuffix(".j2"))
         results[output_path] = rendered
 
     # Static hook assets: templates/hooks/assets/X -> hooks/X (verbatim copy,
@@ -726,9 +884,73 @@ def make_plugin_json(base_dir: Path, config: TargetConfig) -> dict[str, object]:
                 if env_var_names:
                     codex_entry["env_vars"] = env_var_names
                 base["mcpServers"] = {MCP_SERVER_NAME: codex_entry}
-            case Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
+            case Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS | Platform.CHAT:
+                # The chat target names the hosted console in a file of its own beside each manifest
+                # (chat_package_files), never the workshop.
                 pass
     return base
+
+
+def console_settings(config: TargetConfig) -> tuple[str, str]:
+    """The chat target's `[vars.console]`: the console's build address and its authorization server, both https URLs."""
+    console = config.template_vars.get("console")
+    url = console.get("url") if isinstance(console, dict) else None
+    server = console.get("authorization_server") if isinstance(console, dict) else None
+    if not isinstance(url, str) or not url.startswith("https://") or not isinstance(server, str) or not server.startswith("https://"):
+        msg = (
+            f"{config.name}: a chat target names the console in [vars.console]: `url`, its build address, and `authorization_server`, "
+            "the AuthKit domain that signs its users in, both https URLs"
+        )
+        raise SystemExit(msg)
+    return url, server.rstrip("/")
+
+
+def chat_package_files(base_dir: Path, config: TargetConfig) -> dict[str, dict[str, object]]:
+    """The JSON files a chat target's two packages carry beside their skills, by path in each package.
+
+    The Claude plugin, at `source`, has its manifest in `.claude-plugin/plugin.json` and the console in
+    `.mcp.json` at its root, a remote server over HTTP, which claude.ai lists under the plugin's
+    Connectors for each person to connect and sign in to; a Claude plugin declares no OAuth. The Agent
+    Plugins 1.0 package, at `agent_source`, has `plugin.json` at its root and the console in `mcp.json`,
+    over `streamable-http`, with the OAuth ChatGPT signs in through under the server's
+    `extensions["com.openai"].auth`: AuthKit's authorize, token and registration endpoints, the client
+    registered dynamically. Neither names a local server. Keys are the paths relative to the package
+    root, prefixed `agent:` for the second package.
+    """
+    url, server = console_settings(config)
+    claude_manifest = make_plugin_json(base_dir, config)
+    agent_base_path = base_dir / AGENT_PLUGIN_BASE_PATH
+    agent_manifest: dict[str, object] = json.loads(agent_base_path.read_text(encoding="utf-8"))
+    agent_manifest["name"] = config.plugin_name
+    agent_manifest["version"] = config.plugin_version
+    agent_manifest["description"] = config.plugin_description
+    claude_mcp: dict[str, object] = {"mcpServers": {MCP_SERVER_NAME: {"type": "http", "url": url}}}
+    agent_mcp: dict[str, object] = {
+        "$schema": AGENT_PLUGINS_MCP_SCHEMA,
+        "mcpServers": {
+            MCP_SERVER_NAME: {
+                "type": "streamable-http",
+                "url": url,
+                "extensions": {
+                    "com.openai": {
+                        "auth": {
+                            "type": "oauth",
+                            "authorizationUrl": f"{server}/oauth2/authorize",
+                            "tokenUrl": f"{server}/oauth2/token",
+                            "registrationUrl": f"{server}/oauth2/register",
+                            "client": {"mode": "dcr"},
+                        }
+                    }
+                },
+            }
+        },
+    }
+    return {
+        ".claude-plugin/plugin.json": claude_manifest,
+        CHAT_CLAUDE_MCP_PATH: claude_mcp,
+        f"{AGENT_PACKAGE_PREFIX}plugin.json": agent_manifest,
+        f"{AGENT_PACKAGE_PREFIX}{CHAT_AGENT_MCP_PATH}": agent_mcp,
+    }
 
 
 def remove_path(path: Path) -> None:
@@ -790,7 +1012,7 @@ def _built_skill_names(templates_dir: Path, include_skills: list[str] | None) ->
     """The skills a target builds: its `[skills] include` list, or every skill with a template."""
     if include_skills is not None:
         return include_skills
-    return sorted(path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2"))
+    return sorted(path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2") if path.parent.name not in INCLUDE_ONLY_SKILLS)
 
 
 def static_asset_outputs(
@@ -826,10 +1048,16 @@ def check_output_dir(base_dir: Path, config: TargetConfig) -> None:
     if config.is_root:
         return
     root = base_dir.resolve()
-    output_dir = resolve_output_dir(base_dir, config.source).resolve()
-    if not output_dir.is_relative_to(root) or output_dir == root:
-        msg = f"{config.name}: [plugin].source {config.source!r} is not a directory inside the repository, so the build cannot own it"
-        raise SystemExit(msg)
+    own_dirs = {source: resolve_output_dir(base_dir, source).resolve() for source in config.sources}
+    for source, output_dir in own_dirs.items():
+        if not output_dir.is_relative_to(root) or output_dir == root:
+            msg = f"{config.name}: [plugin].source {source!r} is not a directory inside the repository, so the build cannot own it"
+            raise SystemExit(msg)
+    if len(own_dirs) > 1:
+        first, second = own_dirs.values()
+        if first.is_relative_to(second) or second.is_relative_to(first):
+            msg = f"{config.name}: [plugin].source and [plugin].agent_source overlap; each package needs a directory of its own"
+            raise SystemExit(msg)
     others: dict[str, Path] = {f"the repository's {name}/": root / name for name in REPOSITORY_OWN_PATHS}
     templates_dir = base_dir / TEMPLATES_DIR_NAME
     root_output_names = sorted(path.name for path in templates_dir.iterdir() if path.is_dir()) if templates_dir.is_dir() else []
@@ -838,20 +1066,25 @@ def check_output_dir(base_dir: Path, config: TargetConfig) -> None:
         for other_name in list_targets(targets_dir):
             if other_name == config.name:
                 continue
-            other_source = tomllib.loads((targets_dir / f"{other_name}.toml").read_text(encoding="utf-8")).get("plugin", {}).get("source", "./")
+            other_plugin = tomllib.loads((targets_dir / f"{other_name}.toml").read_text(encoding="utf-8")).get("plugin", {})
+            other_source = other_plugin.get("source", "./")
+            other_agent_source = other_plugin.get("agent_source")
+            if isinstance(other_agent_source, str) and other_agent_source != "./":
+                others[f"the Agent Plugins package of target {other_name!r}"] = resolve_output_dir(root, other_agent_source).resolve()
             if other_source != "./":
                 others[f"the output of target {other_name!r}"] = resolve_output_dir(root, str(other_source)).resolve()
                 continue
             # A root target writes each of these at the repository root and prunes none of them.
             for name in root_output_names:
                 others[f"the output of target {other_name!r}, which writes {name}/ at the repository root"] = root / name
-    for label, other in others.items():
-        if output_dir.is_relative_to(other) or other.is_relative_to(output_dir):
-            msg = (
-                f"{config.name}: [plugin].source {config.source!r} overlaps {label}; the build prunes a target's output "
-                "directory down to what it produces, so the two must not share a directory"
-            )
-            raise SystemExit(msg)
+    for source, output_dir in own_dirs.items():
+        for label, other in others.items():
+            if output_dir.is_relative_to(other) or other.is_relative_to(output_dir):
+                msg = (
+                    f"{config.name}: [plugin].source {source!r} overlaps {label}; the build prunes a target's output "
+                    "directory down to what it produces, so the two must not share a directory"
+                )
+                raise SystemExit(msg)
 
 
 def orphaned_outputs(base_dir: Path, output_dir: Path, produced: set[Path], *, skip_ignored: bool = True) -> list[Path]:
@@ -1040,6 +1273,12 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
     rendered = render_templates(templates_dir, base_dir, config.template_vars, config.include_skills, target_name=config.name)
     if not rendered:
         return result
+    if config.platform.ships_linked_only:
+        rendered = with_static_references(base_dir, rendered, templates_dir, config.include_skills)
+    if config.split is not None:
+        rendered = apply_reference_split(base_dir, rendered, config.split)
+    if config.platform.ships_linked_only:
+        rendered = linked_only(base_dir, rendered)
 
     if is_root:
         # Root target: write in place (output paths already point to base_dir/...)
@@ -1050,29 +1289,48 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # second source rather than pick one, before anything in the output directory changes.
         # (A root target has no copy step: its static files are its output, so there is no second
         # source to tell apart from a previous render.)
-        result.copied = static_asset_outputs(base_dir, output_dir, templates_dir, config.include_skills)
-        destinations = {src_path: output_dir / src_path.relative_to(base_dir) for src_path in rendered}
-        doubled = sorted(result.copied & set(destinations.values()))
-        if doubled:
-            names = ", ".join(str(path.relative_to(output_dir)) for path in doubled)
-            msg = f"{names}: produced both by a template under templates/skills/ and by a static file under skills/; delete one of the two"
-            raise SystemExit(msg)
+        # The chat target writes the same skills into both of its packages.
+        output_dirs = [resolve_output_dir(base_dir, source) for source in config.sources]
+        for each_output_dir in output_dirs:
+            copied: set[Path] = set()
+            if not config.platform.ships_linked_only:
+                copied = static_asset_outputs(base_dir, each_output_dir, templates_dir, config.include_skills)
+            destinations = {src_path: each_output_dir / src_path.relative_to(base_dir) for src_path in rendered}
+            doubled = sorted(copied & set(destinations.values()))
+            if doubled:
+                names = ", ".join(str(path.relative_to(each_output_dir)) for path in doubled)
+                msg = f"{names}: produced both by a template under templates/skills/ and by a static file under skills/; delete one of the two"
+                raise SystemExit(msg)
+            result.copied |= copied
+            for src_path, content in rendered.items():
+                # Map base_dir-relative output to target output dir
+                # e.g. base_dir/skills/X/SKILL.md -> output_dir/skills/X/SKILL.md
+                result.files[destinations[src_path]] = content
         if not dry_run:
-            output_dir.mkdir(parents=True, exist_ok=True)
-            setup_static_assets(base_dir, output_dir, templates_dir, config.include_skills)
-
-        for src_path, content in rendered.items():
-            # Map base_dir-relative output to target output dir
-            # e.g. base_dir/skills/X/SKILL.md -> output_dir/skills/X/SKILL.md
-            dst_path = destinations[src_path]
-            if not dry_run:
+            for each_output_dir in output_dirs:
+                each_output_dir.mkdir(parents=True, exist_ok=True)
+                if not config.platform.ships_linked_only:
+                    setup_static_assets(base_dir, each_output_dir, templates_dir, config.include_skills)
+            for dst_path in result.files:
                 dst_path.parent.mkdir(parents=True, exist_ok=True)
-            result.files[dst_path] = content
 
         # Generate plugin.json for platforms that have a plugin manifest: in its
-        # own directory on Claude Code and Codex, at the plugin's root on Vibe.
+        # own directory on Claude Code and Codex, at the plugin's root on Vibe;
+        # and the chat target's two manifests and MCP files.
         manifest_path = config.platform.manifest_path
-        if manifest_path is not None:
+        if config.platform.renders_agent_package:
+            agent_dir = output_dirs[1]
+            for package_path, document in chat_package_files(base_dir, config).items():
+                if package_path.startswith(AGENT_PACKAGE_PREFIX):
+                    file_path = agent_dir / package_path.removeprefix(AGENT_PACKAGE_PREFIX)
+                else:
+                    file_path = output_dir / package_path
+                if package_path == manifest_path:
+                    result.plugin_json = document
+                if not dry_run:
+                    file_path.parent.mkdir(parents=True, exist_ok=True)
+                result.files[file_path] = json.dumps(document, indent=2) + "\n"
+        elif manifest_path is not None:
             plugin_json = make_plugin_json(base_dir, config)
             result.plugin_json = plugin_json
             plugin_json_path = output_dir / manifest_path
@@ -1084,9 +1342,101 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # manifest after a platform change included, so that `--check` never
         # reports an ORPHAN a rebuild cannot clear.
         if not dry_run:
-            result.pruned = prune_orphans(base_dir, output_dir, result.produced)
+            for each_output_dir in output_dirs:
+                result.pruned.extend(prune_orphans(base_dir, each_output_dir, result.produced))
 
     return result
+
+
+def apply_reference_split(base_dir: Path, rendered: Mapping[Path, str], split: ReferenceSplit) -> dict[Path, str]:
+    """Replace the reference a target splits with its index and parts, and point every rendered link into a part.
+
+    The split is the target's rendering of the reference (scripts/reference_split.py): its index keeps the
+    reference's path, so a link to the reference alone reaches it, and its parts sit beside it. Only rendered
+    files are repointed; a static reference copied verbatim keeps its bytes, and the link check holds it to
+    the split like any file.
+    """
+    reference_path = base_dir / split.reference
+    if reference_path not in rendered:
+        msg = f"[split] reference {split.reference} is not a file this target renders"
+        raise SystemExit(msg)
+    try:
+        files, anchors = split_reference(rendered[reference_path], split)
+    except SplitError as exc:
+        raise SystemExit(str(exc)) from exc
+    result: dict[Path, str] = {}
+    for path, content in rendered.items():
+        if path == reference_path:
+            continue
+        if path.suffix == ".md":
+            content = rewrite_reference_links(content, path.relative_to(base_dir).as_posix(), split, anchors)
+        result[path] = content
+    for name in files:
+        if reference_path.parent / name in result:
+            msg = f"[split] part {name} would replace another file this target renders beside {split.reference}: name it otherwise"
+            raise SystemExit(msg)
+    for name, content in files.items():
+        result[reference_path.parent / name] = rewrite_reference_links(
+            content, (reference_path.parent / name).relative_to(base_dir).as_posix(), split, anchors
+        )
+    return result
+
+
+def with_static_references(base_dir: Path, rendered: Mapping[Path, str], templates_dir: Path, include_skills: list[str] | None) -> dict[Path, str]:
+    """The rendering with each built skill's static references read in beside it, for a target that ships only what is linked.
+
+    Such a target ships no script, since its host runs none, so a static asset that is not a Markdown
+    reference is refused rather than dropped in silence.
+    """
+    result = dict(rendered)
+    for skill_name in _built_skill_names(templates_dir, include_skills):
+        for asset_dir in STATIC_ASSET_DIRS:
+            asset_src = base_dir / "skills" / skill_name / asset_dir
+            if not asset_src.is_dir():
+                continue
+            sources = sorted(path for path in asset_src.rglob("*") if path.is_file())
+            # A file git ignores, such as a Finder `.DS_Store`, is not the skill's, as the pruning holds too.
+            ignored = git_ignored(base_dir, sources)
+            for source in sources:
+                if source in ignored:
+                    continue
+                if source.suffix != ".md":
+                    msg = (
+                        f"{source.relative_to(base_dir)}: a target that ships only linked references carries no script; "
+                        "drop the skill from its [skills] include"
+                    )
+                    raise SystemExit(msg)
+                destination = base_dir / "skills" / skill_name / asset_dir / source.relative_to(asset_src)
+                if destination in result:
+                    msg = (
+                        f"{destination.relative_to(base_dir)}: produced both by a template under templates/skills/ "
+                        "and by a static file under skills/; delete one of the two"
+                    )
+                    raise SystemExit(msg)
+                result[destination] = source.read_text(encoding="utf-8")
+    return result
+
+
+def linked_only(base_dir: Path, rendered: Mapping[Path, str]) -> dict[Path, str]:
+    """The rendering without the references and shared files that nothing links to.
+
+    Every `SKILL.md`, and every file outside `skills/` (the package's README), is kept; any other file is kept
+    only when one of those links to it, followed through the linked files' own links, so `writing-mthds.md`
+    brings the parts it lists.
+    """
+    skills_dir = base_dir / "skills"
+    pending: list[Path] = [path for path in rendered if path.name == "SKILL.md" or not path.is_relative_to(skills_dir)]
+    reached: set[Path] = set(pending)
+    while pending:
+        path = pending.pop()
+        if path.suffix != ".md":
+            continue
+        for linked in linked_paths(rendered[path], path.relative_to(base_dir).as_posix()):
+            linked_path = base_dir / linked
+            if linked_path in rendered and linked_path not in reached:
+                reached.add(linked_path)
+                pending.append(linked_path)
+    return {path: content for path, content in rendered.items() if path in reached}
 
 
 def render_codex_discovery_marketplace(base_dir: Path) -> str | None:
@@ -1199,20 +1549,22 @@ def check_freshness(base_dir: Path, target_name: str = "prod") -> int:
         # The whole file set: whatever the output directory holds that the build does not produce.
         # Each line names the cure that clears it, since `make build` removes an orphan but never
         # a template, and prunes nothing at the repository root.
-        output_dir = resolve_output_dir(base_dir, config.source)
         if config.is_root:
             all_stale.extend(_root_target_leftovers(base_dir, result))
-        else:
-            for orphan in orphaned_outputs(base_dir, output_dir, result.produced):
-                rel = orphan.relative_to(base_dir)
-                if _is_template(orphan):
-                    all_stale.append(f"  LEAKED TEMPLATE: {rel} (a template belongs under templates/: move it there, or delete it)")
-                else:
-                    all_stale.append(f"  ORPHAN: {rel} (no template or source file produces it: `make build` removes it)")
+        for source in config.sources:
+            output_dir = resolve_output_dir(base_dir, source)
+            if not config.is_root:
+                for orphan in orphaned_outputs(base_dir, output_dir, result.produced):
+                    rel = orphan.relative_to(base_dir)
+                    if _is_template(orphan):
+                        all_stale.append(f"  LEAKED TEMPLATE: {rel} (a template belongs under templates/: move it there, or delete it)")
+                    else:
+                        all_stale.append(f"  ORPHAN: {rel} (no template or source file produces it: `make build` removes it)")
 
-        # Copied static assets (per-skill references/ and scripts/) are not rendered, so their bytes
-        # and executable bits need their own comparison — see static_asset_mismatches.
-        all_stale.extend(static_asset_mismatches(base_dir, output_dir, base_dir / TEMPLATES_DIR_NAME, config.include_skills))
+            # Copied static assets (per-skill references/ and scripts/) are not rendered, so their bytes
+            # and executable bits need their own comparison — see static_asset_mismatches.
+            if not config.platform.ships_linked_only:
+                all_stale.extend(static_asset_mismatches(base_dir, output_dir, base_dir / TEMPLATES_DIR_NAME, config.include_skills))
 
     # Cross-target check: when a Codex packaging source exists, its
     # `.agents/plugins/marketplace.json` discovery copy must match byte-for-byte.

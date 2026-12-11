@@ -8,13 +8,21 @@
    this file), the tools read a bare id as the draft with no version fields in
    their results, no tool takes `method_ref`, so a published address is said to
    be unreadable and the workspace is never validated in its place, and the
-   tools always include `get_method`. -#}
+   tools always include `get_method`. A chat host (`workspace.selector =
+   "method_id"`) reads any method's draft by its id with its file tools, so
+   its form covers only what those tools do not read, a published version and
+   a published address, which `show_method` shows at contract level. Neither form names the host: "here" is wherever the
+   skill runs. -#}
 # A method that is not on disk
+{% if files == "workspace" and workspace.selector == "method_id" %}
+Read this when the target is a published version of a method (`mt_…@<n>`) or a published address (`github.com/…`), before saying anything about it.
 
+**Its contract can be shown here, never its source.** The file tools read a method's draft alone, by its catalog id. `{{ tools.show_method }}` takes a published version as `method_id` (`mt_…@<n>`) or an address as `method_ref`, and shows that method's contract. Explain the contract from what the call returns, its main pipe and its inputs; when it returns a view the user sees and no signature, say that its contract is shown there. Either way, say in one line that its source cannot be read here, and offer what can be explained in full: the draft of the same id, which may differ from what callers of the published version run, and any other method of the user's organization by its id. **Never explain a draft as a published version**, and never explain the method this conversation opened in an address's place: say which content you read.
+{% else %}
 {% if files == "workspace" %}Read this when the target is a registered method's catalog id (`mt_…`) or a published address, before the first call on it. It says how an id is read, what the tools' answers mean for the explanation, and why an address is not read here. The skill's guards hold throughout, and so do its steps wherever a source comes back.
 {% else %}Read this when the target is a registered method's catalog id (`mt_…`) or a published address, before the first call on it. It says how each is read and what the workshop's answers mean for the explanation. The skill's guards hold throughout, and so do its steps wherever a source comes back.
 {% endif %}
-{% if files == "workspace" %}The two targets part company here. **A catalog id names the user's own organization's method**, so its source is theirs to read and the skill reads it. **A published address names somebody else's package**, which no tool of the build assistant reads, neither its source nor its contract, as its section below says. Exactly one selector per call: the workspace as `method_dir`, some of its files as `files`, or an id as `method_id`, never two.
+{% if files == "workspace" %}The two targets part company here. **A catalog id names the user's own organization's method**, so its source is theirs to read and the skill reads it. **A published address names somebody else's package**, which no tool here reads, neither its source nor its contract, as its section below says. Exactly one selector per call: the workspace as `method_dir`, some of its files as `files`, or an id as `method_id`, never two.
 {% else %}The two targets part company on ownership rather than convenience. **A catalog id names the user's own organization's method**, so its source is theirs to read and the skill reads it. **A published address names somebody else's package**, and its internals ride a channel only views see, so it is described by its contract alone. Exactly one selector per call: a folder, files, an address or an id, never two.
 {% endif %}
 ## A catalog id: read it in full
@@ -34,7 +42,7 @@ Three things about the returned set are worth knowing before you describe it:
 {% if files == "workspace" %}## A published address: not readable here
 {% else %}## Without `{{ tools.get_method }}`
 {% endif %}
-{% if files == "workspace" %}No tool of the build assistant reads a published address: `{{ tools.validate }}` and `{{ tools.inputs_template }}` take no `method_ref` and refuse one, and `{{ tools.get_method }}` reads only the organization's own catalog ids. So tell the user in one line that the build assistant cannot read a published address, neither its source nor its contract, and that the repository it names holds the bundle.
+{% if files == "workspace" %}No tool here reads a published address: `{{ tools.validate }}` and `{{ tools.inputs_template }}` take no `method_ref` and refuse one, and `{{ tools.get_method }}` reads only the organization's own catalog ids. So tell the user in one line that a published address cannot be read here, neither its source nor its contract, and that the repository it names holds the bundle.
 {% else %}When the other tools answer and `{{ tools.get_method }}` does not, read the id at contract level exactly as an address is read below, with `method_id` as the selector, and say that the source was not read rather than implying there was none to read. A bare id there is the latest published version, and one never published is refused as `pipelex.catalog.not_published`, whose draft `mt_…@draft` can be read instead; say which you read. **The cause is a local workshop that predates the tool**, which `npx -y @pipelex/mcp@latest` refreshes; say so. The Pipelex connector's `pipelex_*` tools, when the session has them too, belong to a different server with no tool of this name, so they neither cause this nor stand in for the workshop.
 {% endif %}
 {% if files == "workspace" %}- **Never validate or describe the workspace in its place.** The workspace holds the method being built here, not the one the address names, so its verdict and its pipes would say nothing true about the address.
@@ -53,3 +61,4 @@ Three things about the returned set are worth knowing before you describe it:
 - **The verdict is positive but carries no `main_pipe`.** The method settles no entry pipe, the contract did not come back whole, or the workshop predates the field — the same three causes `/pipelex-integrate` names, and the one-line signature in the text summary is missing in all three. Say the verdict was positive and that it carries no signature to describe the contract with, and name which of the three the tool's own message points to.
 - **The verdict is `is_valid: false`.** There is no `main_pipe` on an invalid verdict and `{{ tools.inputs_template }}` answers with `errors[]` rather than shapes, so nothing about the method is readable **from the verdict** — though for an id read in full the source still is, and an invalid stored method is worth explaining from its source with the errors beside it. Report the errors as they came back. **Do not route a remote target to `/pipelex-edit` or `/pipelex-design`**: a stored method is fixed where it is edited — `/pipelex-catalog` is what brings it to disk first — and a published address is fixed in the repository it names.
 - **The id is refused rather than read.** An unknown id and a method whose stored source is empty are told apart by the problem's `code`: the first is `pipelex.catalog.not_found`, no such method visible to the API key's organization, which a method from another organization reads exactly like; the second is `method.package_invalid` at `method_id`, the row existing and holding no source yet. Give the one the tool gave, as the skill's stop table says.
+{%- endif %}

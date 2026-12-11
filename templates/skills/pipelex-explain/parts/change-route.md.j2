@@ -6,5 +6,9 @@
    (docs/build-targets.md, "Per-skill partials"). Strips its own trailing
    newline (the closing comment below), so the including template supplies the
    line break. -#}
+{% if files == "workspace" -%}
+| the user wants the method changed | route: `{{ skill_prefix }}pipelex-edit` for a contract-preserving fix, `{{ skill_prefix }}pipelex-design` for a structural one |
+{%- else -%}
 | the user wants the method changed, or a saved method's files on disk | route: `{{ skill_prefix }}pipelex-edit` for a contract-preserving fix, `{{ skill_prefix }}pipelex-design` for a structural one, `{{ skill_prefix }}pipelex-catalog` to bring a saved method to disk |
+{%- endif %}
 {#- -#}

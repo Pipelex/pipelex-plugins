@@ -46,6 +46,7 @@ from typing import cast
 
 from scripts.gen_skill_docs import (
     GIT_DIR_NAME,
+    INCLUDE_ONLY_SKILLS,
     RENDERED_REFERENCES_DIR,
     STATIC_ASSET_DIRS,
     TARGETS_DIR_NAME,
@@ -426,7 +427,7 @@ def declaration_errors(target: OutsideTarget, upstream_root: Path = UPSTREAM_ROO
 def _rendered_skill_names(target: OutsideTarget, upstream_root: Path, outside_files: Sequence[str]) -> list[str]:
     names = _skill_names(upstream_root, outside_files)
     if target.include_skills is None:
-        return names
+        return [name for name in names if name not in INCLUDE_ONLY_SKILLS]
     return [name for name in names if name in target.include_skills]
 
 
