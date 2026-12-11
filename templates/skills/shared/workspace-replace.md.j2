@@ -13,12 +13,14 @@
    draft's own files are deleted only once every write has landed. A restore
    needs what it puts back, so each draft file a write will overwrite is read
    before the first write, and each path the replacement adds is kept so it can
-   be deleted. While old and new files coexist the method is invalid, so a
-   write whose answer carries a failing verdict has landed: only an answer
-   saying nothing was written is a failure, and the method is confirmed once
-   every file is in place.
+   be deleted, the added paths first so a restore stays within the text
+   budget, and a path changed since is left to the user. While old and new
+   files coexist the method is invalid, so a write whose answer carries a
+   failing verdict has landed: only an answer saying nothing was written
+   or placed is a failure, and the method is confirmed once the draft's
+   leftovers are deleted.
 
    Strips its own trailing newline (the closing comment below), so the
    including template supplies the paragraph break. -#}
-**Replace the draft only from a read that holds all of the method**: every `.mthds` file and Python module returned whole, and every other file returned or named so the host's tools can place it as it is. An answer cut short, or one naming a `.mthds` file or a module without its content, cannot rebuild that method: leave the draft untouched and say why. **First read with `{{ tools.file_read }}` each draft file a write will overwrite, and note each path the replacement adds.** Then write or place each of its files, modules and templates included, and only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold. **A write fails only when its answer says nothing was written**: a failing verdict is expected until every file is in place, so go on, and validate once all have landed. An unknown outcome is settled by reading the file. **A write that fails stops the replacement before any delete**: tell the user which files now hold the method read and which still hold the draft's, and ask whether to finish or to restore the draft, writing back the texts read and deleting the paths added.
+**Replace the draft only from a read that holds all of the method**: every `.mthds` file and Python module returned whole, and every other file returned or named so the host's tools can place it as it is. An answer cut short, or one naming a `.mthds` file or a module without its content, cannot rebuild that method: leave the draft untouched and say why. **First read with `{{ tools.file_read }}` each draft file a write will overwrite, and note each path it adds**; a stored file that is not text cannot be read back. Then write or place each of its files, and only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold. **A write or a placement fails only when its answer says nothing was written or placed**: a failing verdict is expected until the deletes are done, so go on, then validate; settle an unknown outcome by reading the file. **A failure stops the replacement before any delete**: say which files hold which method, and any non-text stored file it placed over, which no restore brings back, and ask whether to finish or to restore the draft: delete the paths added, then write back the texts read, rereading each path first and leaving one changed since to the user.
 {#- -#}

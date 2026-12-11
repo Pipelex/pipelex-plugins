@@ -32,11 +32,12 @@ REPLACE_GUARD = (
 # first write and the paths it adds are kept, so a restore can put back and delete; a write fails only when its
 # answer says nothing was written, since a failing verdict is expected until every file is in place.
 REPLACE_RECOVERY = (
-    "**First read with `workspace_read` each draft file a write will overwrite, and note each path the replacement adds.**",
-    "**A write fails only when its answer says nothing was written**: a failing verdict is expected until every file is in place, "
-    "so go on, and validate once all have landed.",
-    "An unknown outcome is settled by reading the file.",
-    "ask whether to finish or to restore the draft, writing back the texts read and deleting the paths added.",
+    "**First read with `workspace_read` each draft file a write will overwrite, and note each path it adds**",
+    "**A write or a placement fails only when its answer says nothing was written or placed**: a failing verdict is expected "
+    "until the deletes are done, so go on, then validate; settle an unknown outcome by reading the file.",
+    "a stored file that is not text cannot be read back.",
+    "ask whether to finish or to restore the draft: delete the paths added, then write back the texts read, "
+    "rereading each path first and leaving one changed since to the user.",
 )
 
 
@@ -241,7 +242,7 @@ class TestFilesForms:
             assert REPLACE_GUARD in body
             assert "cannot rebuild that method: leave the draft untouched and say why" in body
             assert "only once every one has landed delete each `.mthds` file and Python module of the draft that it does not hold" in body
-            assert "**A write that fails stops the replacement before any delete**" in body
+            assert "**A failure stops the replacement before any delete**" in body
             for guard in REPLACE_RECOVERY:
                 assert guard in body, guard
         else:
