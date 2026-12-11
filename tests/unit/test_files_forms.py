@@ -162,7 +162,9 @@ class TestFilesForms:
         rollback = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")[-1]
         assert rollback.startswith("4. **If that confirmation fails, restore the original layout")
         assert "which is nothing for a `.mthds` file the swap deleted, so write its Step 1 content back" in rollback
-        assert "the text sent with any lines its result said the formatter rewrote, never the text sent alone" in rollback
+        assert "for a file the swap wrote, what item 1 read back, never the text sent" in rollback
+        write = _section(_skill("pipelex-organize", selector), "### Step 4 — Swap the layout").strip().split("\n")[2]
+        assert write.startswith("1. Write every file of the new layout, and read each back once written, keeping what it holds")
         assert "Step 1's content for one the swap had not reached yet" in rollback
         assert "Step 1's content for a file it never wrote" not in rollback
 
@@ -197,7 +199,12 @@ class TestFilesForms:
     def test_a_version_suffix_is_said_and_asked_before_any_edit(self, skill: str, selector: str, guard: str) -> None:
         """The disk bridge's guard for `mt_…@<n>` holds in the workspace forms: the work changes the draft, so a
         version named, the open method's own included, is said to be something else and asked about first."""
-        assert guard in _skill(skill, selector)
+        body = _skill(skill, selector)
+        assert guard in body
+        if selector == "method_dir":
+            assert "losing every change the draft holds beyond version n: say so in the question" in body
+            description = body.split("\n---\n", 1)[0]
+            assert "bundle directory" not in description and "pulls to disk" not in description
 
     def test_inputs_in_the_workspace_has_no_prepare_path_git_or_run_skill(self) -> None:
         """The build assistant's file inputs reach `inputs.json` by the address its own upload returns: no workshop
@@ -224,6 +231,9 @@ class TestFilesForms:
             in body
         )
         assert "**The method's files live in its workspace, not on a disk**" in body
+        assert "give the file its address first, as step 5 says, and write that address**: no path is ever saved here." in body
+        description = _skill("pipelex-inputs", "method_dir").split("\n---\n", 1)[0]
+        assert "published method's address" not in description and "local .mthds bundle" not in description
 
     @pytest.mark.parametrize("selector", SELECTORS)
     def test_edit_points_to_no_graph_view(self, selector: str) -> None:
