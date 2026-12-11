@@ -30,6 +30,11 @@ platform = "chat"
 harness_name = "this chat"
 skill_dir = "<skill-dir>"
 files = "workspace"
+# A skill named by its bare name, `pipelex-design`: the chat hosts qualify a plugin's skills each in
+# its own way (ChatGPT as `<plugin>:<skill>`, Claude Code as `/<plugin>:<skill>` when two plugins
+# share a name), and their models open a skill by its name, so a slash name told to the user would be
+# one no host takes as typed. The static references keep their literal `/pipelex-*`, read as the name.
+skill_prefix = ""
 
 [vars.workspace]
 selector = "method_id"

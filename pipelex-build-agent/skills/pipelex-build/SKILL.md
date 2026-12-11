@@ -46,13 +46,13 @@ Open the skill for the work and follow it:
 | to know what it does | `../pipelex-explain/SKILL.md` |
 | sample inputs to try it with | `../pipelex-inputs/SKILL.md` |
 
-Read the verdict each write returns and fix the method before going on; `pipelex_draft_validate` gives the verdict on the whole draft again when you need it. A file the user attached to this conversation is read here as text; it never becomes a file of the method or an input of a run.
+Read the verdict each write returns and fix the method before going on; `pipelex_draft_validate` gives the verdict on the whole draft again when you need it. A file the user attached to this conversation is read here as text and never becomes a file of the method; it reaches a run only as step 3 says.
 
 ### 3. Try it
 
 Once the verdict is valid and runnable, call `pipelex_show_method` with `method_id: "mt_…@draft"`: it shows the method's graph and the run form, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
 
-Where the host shows no form, its summary says what to ask: ask it, and call `pipelex_run` on `mt_…@draft` only on the user's go-ahead in the conversation, then `pipelex_run_status` and `pipelex_run_results` with the run id.
+Where the host shows no form, its summary says what to ask and how each file comes in, an attached one included: follow it, and call `pipelex_run` on `mt_…@draft` only on the user's go-ahead in the conversation, then `pipelex_run_status` and `pipelex_run_results` with the run id.
 
 ### 4. Publish, when the user asks
 

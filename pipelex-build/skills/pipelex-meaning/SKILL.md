@@ -1,11 +1,11 @@
 ---
 name: pipelex-meaning
-description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well before anyone designs a layout. Use right after a method first validates, which /pipelex-design and /pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a method's catalog id (mt_…), whose draft it words. Never changes what the method computes.
+description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well before anyone designs a layout. Use right after a method first validates, which pipelex-design and pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". Takes a method's catalog id (mt_…), whose draft it words. Never changes what the method computes.
 ---
 
 # Write a method's meaning
 
-The second pass of authoring. The first, `/pipelex-design` or `/pipelex-edit`, gave a valid method: its concepts and pipes, plain descriptions, a flowchart and a basic input form. This pass reads the whole method and adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, the result page, the flowchart, the API and the run history at once.
+The second pass of authoring. The first, `pipelex-design` or `pipelex-edit`, gave a valid method: its concepts and pipes, plain descriptions, a flowchart and a basic input form. This pass reads the whole method and adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, the result page, the flowchart, the API and the run history at once.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ The second pass of authoring. The first, `/pipelex-design` or `/pipelex-edit`, g
 
 ## Guards
 
-- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, a concept, a field or an input, and never changes a type, a value of `choices`, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `/pipelex-design`'s: say so and offer it.
+- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, a concept, a field or an input, and never changes a type, a value of `choices`, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `pipelex-design`'s: say so and offer it.
 - **Keep the meaning the method already has**: write only where a site has none, and change meaning already there only when the user asks for that change or a change to the method made it stale (step 3).
 - **A constraint narrows what the method accepts**: a bound, a length, a `pattern`, a `format` or `file_formats` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks for it or the method states exactly that limit, such as a score from 1 to 5 or a quote "as a PDF", and name each in the report. `file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens, nor on a `PipeImgGen`'s picture, and on a concept only formats every use of it takes. `unit`, `aggregate`, `examples` and labels refuse nothing.
 - **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to the person reading this method's result, and leave the others without.
@@ -27,9 +27,9 @@ The second pass of authoring. The first, `/pipelex-design` or `/pipelex-edit`, g
 
 ### 1. Read the method and its baseline
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `/pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
-Called by `/pipelex-design` or `/pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `/pipelex-design` first.
+Called by `pipelex-design` or `pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `pipelex-design` first.
 
 Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **again even when the method is already in your context**: a compaction may have changed it since. **Retain the original contents until the final verdict is restored.**
 
@@ -61,18 +61,18 @@ Call `pipelex_draft_validate` on the whole bundle, as in step 1. The bar is the 
 
 Say in a few lines what each site now carries, every default you picked, and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
 
-**Unless `/pipelex-design` or `/pipelex-edit` invoked this pass after their own verdict** (their reports give the notice after it), end with it:
+**Unless `pipelex-design` or `pipelex-edit` invoked this pass after their own verdict** (their reports give the notice after it), end with it:
 
-**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
+**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
 ## Stops
 
 | Condition | Do this |
 |---|---|
-| `is_valid: false` at the baseline | write nothing: report the verdict and point to `/pipelex-design` |
+| `is_valid: false` at the baseline | write nothing: report the verdict and point to `pipelex-design` |
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"`; after a write, restore the retained contents first |
-| the meaning seems to need a new field, input, pipe or type | leave that site, finish the rest, and offer `/pipelex-design` in the report |
+| the meaning seems to need a new field, input, pipe or type | leave that site, finish the rest, and offer `pipelex-design` in the report |
 
 ## References
 

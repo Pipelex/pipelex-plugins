@@ -1,6 +1,6 @@
 ---
 name: pipelex-edit
-description: Edit an existing MTHDS method bundle (.mthds files). Use when the user says "change this pipe", "update the prompt", "rename this concept", "rename this pipe", "change the model", "tweak the instructions", "modify the method", "edit mt_abc123", or wants any modification to an existing .mthds bundle. Takes a method's catalog id (mt_…), whose draft it edits. Applies contract-preserving edits directly and routes structural or contract changes to /pipelex-design.
+description: Edit an existing MTHDS method bundle (.mthds files). Use when the user says "change this pipe", "update the prompt", "rename this concept", "rename this pipe", "change the model", "tweak the instructions", "modify the method", "edit mt_abc123", or wants any modification to an existing .mthds bundle. Takes a method's catalog id (mt_…), whose draft it edits. Applies contract-preserving edits directly and routes structural or contract changes to pipelex-design.
 ---
 
 # Edit a MTHDS bundle
@@ -8,8 +8,8 @@ description: Edit an existing MTHDS method bundle (.mthds files). Use when the u
 Modify an existing MTHDS method bundle. This skill applies the first kind of change below and routes the others:
 
 - **Contract-preserving edits** (this skill): prompt and instruction text, `description` and `system_prompt` wording, model references, operator settings, and mechanical renames of pipes, concepts or input variables. The method's structure — which pipes exist, how they wire, what each one takes and produces — stays the same.
-- **Structural or contract changes** (route to `/pipelex-design`): adding, removing, or rewiring steps; changing any pipe's `inputs`/`output` beyond a pure rename; reshaping a concept's structure; refactoring the flow. These are design work: say in one line which pipe(s) the change touches, then open `../pipelex-design/SKILL.md` and follow it, which re-enters existing methods adaptively. Never attempt a partial structural edit here.
-- **Meaning alone** (route to `/pipelex-meaning`): input roles, output parts and the verdict, units, bounds and the `file_formats` a file may be ("only accept PDFs"), option labels, descriptions and tones, examples, a step's `activity` and `action`, intent hints and a step's own hints ("mark this step high-stakes"), the result line. A different concept for a file, such as an `Image` in place of a `Document`, is a contract change.
+- **Structural or contract changes** (route to `pipelex-design`): adding, removing, or rewiring steps; changing any pipe's `inputs`/`output` beyond a pure rename; reshaping a concept's structure; refactoring the flow. These are design work: say in one line which pipe(s) the change touches, then open `../pipelex-design/SKILL.md` and follow it, which re-enters existing methods adaptively. Never attempt a partial structural edit here.
+- **Meaning alone** (route to `pipelex-meaning`): input roles, output parts and the verdict, units, bounds and the `file_formats` a file may be ("only accept PDFs"), option labels, descriptions and tones, examples, a step's `activity` and `action`, intent hints and a step's own hints ("mark this step high-stakes"), the result line. A different concept for a file, such as an `Image` in place of a `Document`, is a contract change.
 
 ## Requirements
 
@@ -27,22 +27,22 @@ Automatic for clear, specific changes: state the planned edits in one line and p
 |--------|------|
 | "Rename X to Y" | automatic |
 | "Update the prompt in pipe Z" with new text provided | automatic |
-| "Add a step to do X" (open-ended) | structural → route to `/pipelex-design` |
-| "Refactor this pipeline" (subjective) | structural → route to `/pipelex-design` |
-| "Label the options", "mark the verdict" | meaning → route to `/pipelex-meaning` |
+| "Add a step to do X" (open-ended) | structural → route to `pipelex-design` |
+| "Refactor this pipeline" (subjective) | structural → route to `pipelex-design` |
+| "Label the options", "mark the verdict" | meaning → route to `pipelex-meaning` |
 | Multiple changes requested at once | interactive (confirm the plan first) |
 
 ## Process
 
 ### Step 1: Read the bundle
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `/pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Read **every** `.mthds` file of the bundle directory outside `runs/` — the root, usually `main.mthds`, carries the `domain` header, `description` and `main_pipe`; module files carry the pipes and concepts — and find where the change lands.
 
 ### Step 2: Classify the change
 
-Check the requested change against the scope split at the top. **Read a file the user gives with the change, and [file-roles.md](../shared/file-roles.md), before classifying it**: a file given as what the result should look like, such as "make it look like this", is an example output, and when following it adds, drops or reshapes an output field, the change is a contract change; one that moves only a prompt's wording or format stays here. **An example's values, numbers too, stay out of the method.** Structural or contract-changing → hand off to `/pipelex-design` now, before any files change; meaning alone → to `/pipelex-meaning`. Everything else proceeds to the baseline. Classification calls no tool, so it comes before the baseline verdict on purpose.
+Check the requested change against the scope split at the top. **Read a file the user gives with the change, and [file-roles.md](../shared/file-roles.md), before classifying it**: a file given as what the result should look like, such as "make it look like this", is an example output, and when following it adds, drops or reshapes an output field, the change is a contract change; one that moves only a prompt's wording or format stays here. **An example's values, numbers too, stay out of the method.** Structural or contract-changing → hand off to `pipelex-design` now, before any files change; meaning alone → to `pipelex-meaning`. Everything else proceeds to the baseline. Classification calls no tool, so it comes before the baseline verdict on purpose.
 
 ### Step 3: Baseline verdict
 
@@ -67,15 +67,15 @@ Same whole-bundle `pipelex_draft_validate` call as Step 3. The bar is the **base
 
 ### Step 6: Inputs refresh check
 
-When the edit could have changed the input template (a renamed main-pipe input variable, a renamed boundary concept) and an `inputs.json` sits next to the bundle, re-project it: call `pipelex_draft_inputs_template` with Step 3's source and `explicit: false`, and compare its keys with `inputs.json`. Pure key renames may be applied in place; anything beyond that goes to `/pipelex-inputs`. Otherwise skip this step.
+When the edit could have changed the input template (a renamed main-pipe input variable, a renamed boundary concept) and an `inputs.json` sits next to the bundle, re-project it: call `pipelex_draft_inputs_template` with Step 3's source and `explicit: false`, and compare its keys with `inputs.json`. Pure key renames may be applied in place; anything beyond that goes to `pipelex-inputs`. Otherwise skip this step.
 
 ### Step 7: Report
 
-State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. Suggest `/pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
+State what changed (files and constructs), give the verdict line from the summary, and where the host renders MCP views, point to the method graph that accompanied the valid verdict. If inputs were refreshed or invalidated, say so. Suggest `pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
 
 **Then pass 2, never skipped**: once the edit's verdict holds, open `../pipelex-meaning/SKILL.md` and follow it on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give this notice after it.
 
-**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
+**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
 ## Stops
 

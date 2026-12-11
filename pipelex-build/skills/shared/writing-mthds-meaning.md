@@ -4,7 +4,7 @@ One part of the [MTHDS Language Reference](writing-mthds.md), whose index lists 
 
 ## 12. Meaning: what a method tells people
 
-These keys say what a value is, what part it plays, what each step does and how a run reads to the person watching it. Most are from MTHDS 9.2.0; `action`, a pipe's own `hints` and `file_formats` are from MTHDS 11.2.0. A form, a result page, a run's history, the method's flowchart and a designed layout read them, so none of them is guessed later. They change nothing a method computes. `/pipelex-meaning` writes them in a second pass over a validated method and says how to choose them; this section is their syntax.
+These keys say what a value is, what part it plays, what each step does and how a run reads to the person watching it. Most are from MTHDS 9.2.0; `action`, a pipe's own `hints` and `file_formats` are from MTHDS 11.2.0. A form, a result page, a run's history, the method's flowchart and a designed layout read them, so none of them is guessed later. They change nothing a method computes. `pipelex-meaning` writes them in a second pass over a validated method and says how to choose them; this section is their syntax.
 
 ### 12a. Hints
 

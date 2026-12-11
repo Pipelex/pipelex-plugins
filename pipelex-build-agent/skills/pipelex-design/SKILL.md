@@ -5,7 +5,7 @@ description: Design a MTHDS method bundle (.mthds files) top-down, contract-firs
 
 # Design a MTHDS bundle top-down at the right depth
 
-Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A structural change to an existing method is a [re-entry](#re-entry); a contract-preserving tweak is `/pipelex-edit`'s.
+Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A structural change to an existing method is a [re-entry](#re-entry); a contract-preserving tweak is `pipelex-edit`'s.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 ## Guards
 
 - **Every claimed checkpoint or completion state comes from `pipelex_draft_validate` over all bundle files.**
-- **Never write `inputs.json`.** Only a sample input, or a run on real data, goes to `/pipelex-inputs`.
+- **Never write `inputs.json`.** Only a sample input, or a run on real data, goes to `pipelex-inputs`.
 - **An example's values, numbers too, stay out of the method and any test input but a given sample input.**
 - **This skill never runs a method**: a run needs inputs and spends inference credit.
 
@@ -67,13 +67,13 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 3. **Present the flow** as concise text. **There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text.
 4. **Warn again for a `PipeFunc`**, naming its pipes: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
 5. **Pass 2, never skipped**: open `../pipelex-meaning/SKILL.md` and follow it on the bundle now.
-6. **Hand off**: `/pipelex-inputs` writes sample inputs into `inputs.json`, and the user tries the method in the run form, which `/pipelex-build` shows for the draft.
+6. **Hand off**: `pipelex-inputs` writes sample inputs into `inputs.json`, and the user tries the method in the run form, which `pipelex-build` shows for the draft.
 
-**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version callers of the bare id run, so call it only when the user asks to publish.
+**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
 ## Re-entry
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `/pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 **The baseline, before every edit**: read every `.mthds` file outside `runs/`, validate the whole bundle, and record whether it is runnable or a scaffold, with its exact pending set. Then read [re-entry.md](references/re-entry.md) before editing any file, [writing-mthds.md](../shared/writing-mthds.md) before writing one, [file-roles.md](../shared/file-roles.md) for a given file, and [stepwise.md](references/stepwise.md) too for a signature-driven re-entry. **Never redesign on a broken baseline**: repair it first. **Retain the original contents until the final verdict is restored.** **If a post-edit call returns no verdict, or the edited region cannot be made valid after two focused fixes, restore the retained baseline contents and report the failure**; otherwise deliver as step 6 says.
 

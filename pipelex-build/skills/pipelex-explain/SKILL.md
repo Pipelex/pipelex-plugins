@@ -19,7 +19,7 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 
 ## Guards
 
-- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; it leaves no file. The explanation stays in the conversation; a user who wants it written down is told that `/pipelex-design` and `/pipelex-edit` own the bundle, and the rest is theirs to paste.
+- **This skill writes nothing of its own.** It saves no document and changes nothing in the bundle, not even when asked to "document" the method; it leaves no file. The explanation stays in the conversation; a user who wants it written down is told that `pipelex-design` and `pipelex-edit` own the bundle, and the rest is theirs to paste.
 
 ## Steps
 
@@ -35,7 +35,7 @@ A `PipeSignature` is **pending only when no concrete pipe of the same code exist
 
 ### 3. The verdict
 
-One `pipelex_draft_validate` call on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. **Explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.** The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds-docgen.md#template-files) before acting on a `pipelex.docgen.template_warning`.
+One `pipelex_draft_validate` call on the method. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. **Explain the `.mthds` files in `files_sent`, naming any you read that it leaves out.** The call adds two things to the explanation: the **verdict line** (whether it is valid, whether it is runnable, what is still pending) and, when the verdict carries a `main_pipe`, the **main pipe's typed signature**: its namespaced ref, each declared input with its concept and whether it is required, and the concept it produces. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds-docgen.md#template-files) before acting on a `pipelex.docgen.template_warning`.
 
 ### 4. Open with what the method *is*
 
@@ -54,7 +54,7 @@ Say first whether it is **complete** or a **scaffold with a backlog**, from step
 | `PipeParallel` | list the branches and say what is combined at the end |
 | `PipeCondition` | map each condition to the pipe it routes to |
 
-Name every pipe with its type; the leaves are where the method does something: `PipeLLM` generates text or a structured output, `PipeExtract` pulls pages out of a document or image, `PipeStructure` reads a spreadsheet's rows with no model, or has one structure a text, `PipeSearch` searches the web, `PipeImgGen` generates images, `PipeTranscribe` transcribes a recording, `PipeSpeechGen` speaks a text, `PipeCompose` templates or constructs an output without a model, `PipeDocGen` prints earlier results as a PDF or an Office file without one either, and `PipeFunc` calls a Python function of the method's folder. Point out a `PipeCompose` or a `PipeDocGen` by name when you meet one: it looks like a model step and is not one, so a reader who assumes every leaf costs inference misjudges the method's cost and failure modes. For a **`PipeFunc`**, name the pipe and its `function_name`, and say: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. A fix, if one is wanted, is `/pipelex-edit`'s or `/pipelex-design`'s.
+Name every pipe with its type; the leaves are where the method does something: `PipeLLM` generates text or a structured output, `PipeExtract` pulls pages out of a document or image, `PipeStructure` reads a spreadsheet's rows with no model, or has one structure a text, `PipeSearch` searches the web, `PipeImgGen` generates images, `PipeTranscribe` transcribes a recording, `PipeSpeechGen` speaks a text, `PipeCompose` templates or constructs an output without a model, `PipeDocGen` prints earlier results as a PDF or an Office file without one either, and `PipeFunc` calls a Python function of the method's folder. Point out a `PipeCompose` or a `PipeDocGen` by name when you meet one: it looks like a model step and is not one, so a reader who assumes every leaf costs inference misjudges the method's cost and failure modes. For a **`PipeFunc`**, name the pipe and its `function_name`, and say: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. A fix, if one is wanted, is `pipelex-edit`'s or `pipelex-design`'s.
 
 Where it helps, add a compact text diagram of the execution flow, adapted to the method's shape rather than forced into a line:
 
@@ -73,9 +73,9 @@ Output: final_output
 |---|---|
 | the user asks for the explanation in a file | explain in the conversation, say this skill writes no document, and name the skill that does |
 | an id is refused | give the tool's answer: an unknown id and another organization's read alike |
-| the method does not validate | explain it anyway from the source, say what the verdict was, and route a fix to `/pipelex-edit` or `/pipelex-design` |
+| the method does not validate | explain it anyway from the source, say what the verdict was, and route a fix to `pipelex-edit` or `pipelex-design` |
 | the verdict carries no `main_pipe` | say so, and which cause the tool's message points to: the method settles no entry pipe, the contract did not come back whole, or the tool predates the field. Do not reconstruct a signature from the input template. |
-| the user wants the method changed | route: `/pipelex-edit` for a contract-preserving fix, `/pipelex-design` for a structural one |
+| the user wants the method changed | route: `pipelex-edit` for a contract-preserving fix, `pipelex-design` for a structural one |
 
 ## References
 

@@ -2870,7 +2870,9 @@ class TestPipelexExplainSkill:
         stop rows stay in the skill."""
         body = self.body()
         assert "Do not route a remote target to `/pipelex-edit` or `/pipelex-design`" in self.NOT_ON_DISK.read_text(encoding="utf-8")
-        assert "a **local bundle** does not validate" in body, "the stops row must be scoped to disk"
+        assert '{% if files == "workspace" %}the **workspace\'s method**{% else %}a **local bundle**{% endif %} does not validate' in body, (
+            "the stops row must be scoped to disk"
+        )
 
     def test_an_untagged_address_is_accepted_and_said_to_float(self) -> None:
         """Box E as amended at ratification: every skill accepts an untagged

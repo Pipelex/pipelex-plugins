@@ -22,7 +22,7 @@ The one entry point for a method's inputs, through to run-ready inputs.
 ## Guards
 
 - **The template is authoritative**: fill its values; never invent shapes it doesn't have.
-- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: nothing here uploads a file.
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or the route the console's show of the method names where the host shows no form.
 - **A share link to a private drive or workspace (Google Drive, OneDrive, SharePoint, Notion) is not a document**: a run fetches it without the user's sign-in, so download or export the file first.
 
 ## Process
@@ -44,11 +44,11 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 | Files or folders the user gives as sample inputs | **User data**, or **Mixed** if inputs remain unfilled |
 | User says "test data" / "generate inputs" / "synthesize" / "fake data" / "sample data" | **Synthetic** |
 | User says "template" / "schema" / "placeholder" / "what inputs does it need?" | **Template** |
-| No clear signal (e.g. right after `/pipelex-design`) | **Template**, then offer to populate |
+| No clear signal (e.g. right after `pipelex-design`) | **Template**, then offer to populate |
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`, show it, and offer synthetic values or the user's own. **A question about what the method needs is answered by showing the template, never by saving it.**
 - **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, and say so.
-- **User data**: a value the user gives fills its input as given. A file attached to this conversation never reaches a run: ask for it in the run form, or for its `http(s)` URL.
+- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-build`'s try step says: picked again in the run form, or, where the host shows no form, through the route the console's show of the method names.
 - **Mixed**: the user's values first, then synthetic values for what they leave unfilled.
 - **The team's files**: read [team-files.md](../shared/team-files.md) before asking for a file, or for one named but not at hand.
 
@@ -60,12 +60,12 @@ Fill the step 2 template in place, a composite native's fields included ([native
 
 ### 5. Hand over
 
-Say what is ready, which placeholders are left, and which file inputs wait for the run form. **Never start a run here**: a run spends inference credit, and the user starts it from the run form, which `/pipelex-build` shows for the draft.
+Say what is ready, which placeholders are left, and which file inputs wait for the run form. **Never start a run here**: a run spends inference credit, and the user starts it from the run form, which `pipelex-build` shows for the draft.
 
 ## Stops
 
 | Condition | Do this |
 |---|---|
-| template: `is_valid: false` | report `errors[]` and the summary; `/pipelex-design` repairs the method first, then retry |
+| template: `is_valid: false` | report `errors[]` and the summary; `pipelex-design` repairs the method first, then retry |
 | template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
