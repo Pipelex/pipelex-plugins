@@ -71,11 +71,13 @@ When the edit could have changed the input template (a renamed main-pipe input v
 
 ### Step 7: Report
 
-State what changed (files and constructs), give the verdict line from the summary. If inputs were refreshed or invalidated, say so. Suggest `pipelex-inputs` when the user wants sample inputs, and trying the method in the run form.
+State what changed (files and constructs), give the verdict line from the summary. If inputs were refreshed or invalidated, say so. Suggest `pipelex-inputs` when the user wants sample inputs.
 
 **Then pass 2, never skipped**: once the edit's verdict holds, open `../pipelex-meaning/SKILL.md` and follow it on the bundle, naming what the edit changed, so that on a method that already has meaning it writes only what the edit touched or made stale, and give this notice after it.
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
+
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `pipelex-build`'s step 4 says; then call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws the method's graph and the run form, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `pipelex-build`'s step 3 says.
 
 ## Stops
 

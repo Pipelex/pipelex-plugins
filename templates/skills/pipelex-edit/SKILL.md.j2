@@ -84,7 +84,9 @@ State what changed (files and constructs), give the verdict line from the summar
 
 {% if files != "workspace" %}**Generated types may now be stale.** {% include "skills/shared/stale-types-notice.md.j2" %}
 
-{% endif %}{% include "skills/shared/saved-copy-notice.md.j2" %}
+{% endif %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% if files == "workspace" and workspace.selector == "method_id" %}
+
+{% include "skills/shared/show-draft.md.j2" %}{% endif %}
 
 ## Stops
 

@@ -1164,6 +1164,14 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 
 **Not done.** OpenAI's `com.openai` extension sits on the server entry in `mcp.json`, which the Agent Plugins 1.0 schema closes with `additionalProperties: false`: a strict validator refuses the file while ChatGPT reads it. The schema is followed everywhere else, and the conflict is the format's to settle.
 
+## A chat build ends by showing the draft (2026-12-11)
+
+**Decision.** In the chat plugin, a finished build or change ends with a call to `pipelex_show_method` on `mt_…@draft`, whether or not the user asked to try the method: design's hand-off, edit's report and a meaning pass the user asked for themselves each end with it, once the verdict is runnable and the meaning pass is done, then point the user to the run form and stop, never starting a run and never listing or asking for the inputs. A meaning pass that design or edit invoked leaves the show to them, so the draft is shown once. The sentence lives in one include, `templates/skills/shared/show-draft.md.j2`, rendered only in the `method_id` form.
+
+**Why.** The hand-offs said passively that the user tries the method in the run form, "which `pipelex-build` shows for the draft", and the graph-page sentence told the model to give the flow as text. The model then ended with the flow as text and a mention of a form nobody had drawn; in the claude.ai acceptance of 0.28.4 the show came only when the request also asked for a test (`L-261211-c6d438`). The show is the one gesture that draws the graph and the form, and the user's click on Run, not the model's call, is what spends credit, so showing it unasked costs nothing. The build assistant's `method_dir` form is unchanged, since the Studio's Preview form is on screen without a call, and so are the disk targets, which have no form.
+
+**Held by.** `TestSharedSkillIncludes` in `tests/unit/test_gen_skill_docs.py` and the chat target's tests in `tests/unit/test_chat_target.py`.
+
 ## License & distribution
 
 **Elastic License 2.0** since 2026-09-30, Apache 2.0 before. Two exceptions. Code the skills copy or write into a user's project is granted under MIT-0, stated in the README's License section and as an SPDX line in the two copied gates, because it lands in the user's own repository, which they may publish, and ELv2's terms would otherwise travel with it. The vendored `check.mjs` is MIT code from other Pipelex packages and a fork of Taplo, and ships with its notice beside it. The repo is public (required for easy marketplace install). Versions start at **0.1.0** (plugin and marketplace). GitHub home assumed `Pipelex/pipelex-plugins` — confirm at first push.
