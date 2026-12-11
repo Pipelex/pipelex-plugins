@@ -141,6 +141,18 @@ class TestChatTarget:
         for rel in parts:
             assert f"]({rel.rsplit('/', 1)[1]})" in index
 
+    def test_a_part_may_not_replace_another_rendered_file(self, tmp_path: Path) -> None:
+        """A part named like another file beside the reference would silently replace it in both packages."""
+        targets = tmp_path / "targets"
+        shutil.copytree(REPO_ROOT / "targets", targets)
+        chat = targets / f"{CHAT_TARGET}.toml"
+        chat.write_text(
+            chat.read_text(encoding="utf-8").replace('file = "writing-mthds-basics.md"', 'file = "native-content-types.md"'), encoding="utf-8"
+        )
+        config = load_target_config(targets, CHAT_TARGET)
+        with pytest.raises(SystemExit, match="would replace another file this target renders"):
+            build_target(REPO_ROOT, config, dry_run=True)
+
     def test_the_mcp_entries_name_the_build_profile(self) -> None:
         files = _rendered()
         claude = json.loads(files["pipelex-build/.mcp.json"])["mcpServers"]["pipelex"]

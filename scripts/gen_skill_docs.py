@@ -1371,6 +1371,10 @@ def apply_reference_split(base_dir: Path, rendered: Mapping[Path, str], split: R
         if path.suffix == ".md":
             content = rewrite_reference_links(content, path.relative_to(base_dir).as_posix(), split, anchors)
         result[path] = content
+    for name in files:
+        if reference_path.parent / name in result:
+            msg = f"[split] part {name} would replace another file this target renders beside {split.reference}: name it otherwise"
+            raise SystemExit(msg)
     for name, content in files.items():
         result[reference_path.parent / name] = rewrite_reference_links(
             content, (reference_path.parent / name).relative_to(base_dir).as_posix(), split, anchors
