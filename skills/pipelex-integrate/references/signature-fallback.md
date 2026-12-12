@@ -8,7 +8,7 @@ The workshop omits `main_pipe` whole — never a partial signature, and the verd
 
 - the method settles **no entry pipe**: the bundle declares no `main_pipe`, or a published package's `METHODS.toml` names a pipe the closure does not declare, or declares in several domains, which is exactly when a run with no pipe selector would fail too;
 - the entry pipe's contract did not come back whole, which comes from the runner behind `/v1/validate` and which no refresh of the workshop fixes;
-- the workshop **predates the signature** (the release the skill names at step 3, and earlier); `npx -y @pipelex/mcp@latest` refreshes it.
+- the workshop **predates the signature** (the release the skill names at step 3, and earlier); `npx -y @pipelex/code-mcp@latest` refreshes it.
 
 ## First, the text summary
 

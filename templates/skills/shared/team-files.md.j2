@@ -1,6 +1,6 @@
 {#- A file the organization already holds, as a shared reference rendered per target.
 
-   The workshop's `{{ tools.list_files }}` (`pipelex-mcp`, SPEC.md, "Files Discovery
+   The workshop's `{{ tools.list_files }}` (`pipelex-code-mcp`, SPEC.md, "Files Discovery
    Scope") lists the files the API key's organization holds: its members'
    uploads, the test files made for a method and its runs' final outputs, each
    with the `pipelex-storage://` address a run's input takes as it takes an
@@ -38,5 +38,5 @@ Put the chosen file's `uri`, its `pipelex-storage://` address exactly as listed,
 {% if files != "workspace" %}
 ## A workshop without the tool
 
-A workshop older than the files listing has no `{{ tools.list_files }}`. It is a cached release to refresh with `npx -y @pipelex/mcp@latest`, which takes effect once the host restarts the server and reloads its tools: say so in one line, ask for the file as the skill would have, and carry on, since its absence never stops the skill. The Pipelex connector's `pipelex_list_files`, when the session has it, belongs to another server, which may be signed in to another organization, and never stands in for this tool.
+A workshop older than the files listing has no `{{ tools.list_files }}`. It is a cached release to refresh with `npx -y @pipelex/code-mcp@latest`, which takes effect once the host restarts the server and reloads its tools: say so in one line, ask for the file as the skill would have, and carry on, since its absence never stops the skill. The Pipelex connector's `pipelex_list_files`, when the session has it, belongs to another server, which may be signed in to another organization, and never stands in for this tool.
 {%- endif %}

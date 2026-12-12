@@ -98,7 +98,7 @@ Two lines close it. **The project's own instructions and skills load in a sessio
 |---|---|
 | A toolchain piece is missing, or `refused: missing-tool` or `node-too-old` | STOP and name it, first reading [references/version-managers.md](references/version-managers.md) for `node` or `uv` |
 | The directory is not empty, or `refused: not-empty` | STOP and ask for another; never delete, move or write into it, and never offer to |
-| `refused: no-key` | STOP and offer, running none until the user picks: first the login they run, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry; a harness restarted from a shell exporting the key; or `"no-create": true` in `options` and a `<dir>/.env.local` they write, then [references/uncreated-copy.md](references/uncreated-copy.md) |
+| `refused: no-key` | STOP and offer, running none until the user picks: first the login they run, `npx -y @pipelex/code-mcp@latest login` (`npx.cmd` on Windows), then retry; a harness restarted from a shell exporting the key; or `"no-create": true` in `options` and a `<dir>/.env.local` they write, then [references/uncreated-copy.md](references/uncreated-copy.md) |
 | `refused: inside-template-checkout`, or an `origin` at `Pipelex/pipelex-sdk` | STOP: that is the template, not a copy |
 | any other `refused:` or `failed:` | the line, and the message under it, say what stands and name the fix: apply it when it is a value from the conversation, else relay it and ask; a git identity is the user's to set, never yours |
 | `failed: create` | read the end of the log it named, then [references/uncreated-copy.md](references/uncreated-copy.md); never substitute a base URL the user did not declare |

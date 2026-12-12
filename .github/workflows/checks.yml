@@ -1,6 +1,6 @@
 # `make check` on every pull request — template freshness first of all.
 #
-# The generated plugin trees (`pipelex/`, `pipelex-codex/`, `pipelex-vibe/`) are
+# The generated plugin trees (`pipelex-code/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/`, `pipelex-agent/`) are
 # checked in, so a template edited without `make build` ships a plugin that
 # disagrees with its own source, and `scripts/gen_skill_docs.py --check` is the
 # only thing that catches it. `make check` also runs the Claude and Codex

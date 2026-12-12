@@ -67,8 +67,8 @@ jobs:
           python-version-file: .python-version
 
       # The launcher and the hook wrapper run on Node, and the launcher's
-      # workshop test fetches @pipelex/mcp through npx. The version is the floor
-      # docs/install.md states, the `engines.node` @pipelex/mcp declares, so the
+      # workshop test fetches @pipelex/code-mcp through npx. The version is the floor
+      # docs/install.md states, the `engines.node` @pipelex/code-mcp declares, so the
       # job proves the oldest Node the page supports.
       - uses: actions/setup-node@v4
         with:

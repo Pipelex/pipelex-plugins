@@ -1,0 +1,38 @@
+
+# The Pipelex workshop, the MCP server the plugin's skills call, for Mistral Vibe.
+#
+# Mistral Vibe starts an MCP server a plugin declares in the plugin's own
+# directory, and the workshop reads and writes files only inside the directory
+# it starts in, so the plugin cannot declare it: it is this one entry in your
+# configuration instead, which Mistral Vibe starts in your project. It goes
+# at the end of ~/.vibe/config.toml, or of $VIBE_HOME/config.toml when VIBE_HOME
+# is set, which Mistral Vibe merges with a trusted project's .vibe/config.toml,
+# server by server, so the entry reaches every project.
+#
+# First clear two things in that file, since either stops Mistral Vibe from
+# starting once this is appended. An inline `mcp_servers = [...]` line, which TOML
+# cannot extend with a table: delete the `mcp_servers = []` line a new
+# configuration holds, or rewrite a list of servers as [[mcp_servers]] tables.
+# And a `pipelex-code` server already there, such as the entry earlier instructions
+# had you add: delete it,
+# since Mistral Vibe refuses two servers of the same name. Then append:
+#
+#   cat <this file> >> "${VIBE_HOME:-$HOME/.vibe}/config.toml"
+#
+# The entry holds no key. The workshop reads the one that
+# `npx -y @pipelex/code-mcp@latest login` saves in ~/.pipelex/.env, which it finds
+# because Mistral Vibe passes it HOME, one of the few basic variables of your
+# shell it passes, which leave out every PIPELEX_ one.
+# To hand the server a variable, such as HTTPS_PROXY behind a proxy, or
+# PIPELEX_HOME when you set it and the login saved the key there, add an
+# [mcp_servers.env] table right below the entry.
+#
+# startup_timeout_sec is raised above Mistral Vibe's 10-second default because
+# the first npx spawn fills the npm cache and takes longer than that.
+
+[[mcp_servers]]
+name = "pipelex-code"
+transport = "stdio"
+command = ["npx"]
+args = ["-y", "@pipelex/code-mcp@latest"]
+startup_timeout_sec = 60.0

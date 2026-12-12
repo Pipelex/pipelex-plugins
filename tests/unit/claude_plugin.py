@@ -14,8 +14,13 @@ import shutil
 from pathlib import Path
 from typing import Any, cast
 
+from scripts.gen_skill_docs import LOCAL_MCP_SERVER_NAME, TARGETS_DIR_NAME, load_target_config
+
 REPO_ROOT = Path(__file__).parents[2]
-BUILT_PLUGIN = REPO_ROOT / "pipelex"
+_PROD = load_target_config(REPO_ROOT / TARGETS_DIR_NAME, "prod")
+BUILT_PLUGIN = REPO_ROOT / _PROD.source.rstrip("/")
+# The prefix Claude Code gives the Pipelex Code plugin's tools, as the generator derives it for the skills' `allowed-tools`.
+CLAUDE_TOOL_PREFIX = str(_PROD.template_vars["claude_tool_prefix"])
 ROOT_PLACEHOLDER = "${CLAUDE_PLUGIN_ROOT}"
 SPACED_ROOT_NAME = "plug in"
 # What reaches the validate stage or the workshop's credentials: removed so that a test decides what the scripts see.
@@ -23,8 +28,8 @@ CREDENTIAL_PREFIXES = ("PIPELEX_", "CLAUDE_PLUGIN_OPTION_")
 
 
 def copy_built_plugin(parent: Path) -> Path:
-    """The checked-in `pipelex/` manifest and hooks, copied to `<parent>/plug in/pipelex`, which the build keeps fresh."""
-    root = parent / SPACED_ROOT_NAME / "pipelex"
+    """The checked-in `pipelex-code/` manifest and hooks, copied to `<parent>/plug in/pipelex-code`, which the build keeps fresh."""
+    root = parent / SPACED_ROOT_NAME / BUILT_PLUGIN.name
     for name in (".claude-plugin", "hooks"):
         shutil.copytree(BUILT_PLUGIN / name, root / name)
     return root
@@ -36,9 +41,9 @@ def substituted(value: str, plugin_root: Path) -> str:
 
 
 def mcp_server_command(plugin_root: Path) -> list[str]:
-    """The `pipelex` MCP server's command line, as the manifest declares it."""
+    """The `pipelex-code` MCP server's command line, as the manifest declares it."""
     manifest = json.loads((plugin_root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
-    server = manifest["mcpServers"]["pipelex"]
+    server = manifest["mcpServers"][LOCAL_MCP_SERVER_NAME]
     return [substituted(server["command"], plugin_root), *(substituted(arg, plugin_root) for arg in server["args"])]
 
 

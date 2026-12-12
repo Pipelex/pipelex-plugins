@@ -3,14 +3,14 @@ name: pipelex-meaning
 description: Write a MTHDS method's meaning, the second pass of authoring, over a method that already validates — input roles and descriptions, the output's parts and its verdict, units, bounds, file formats, option labels, descriptions and tones, examples, the result line, and its steps' wording and hints — so its form, its result page and its runs read well. Use right after a method first validates, which {{ skill_prefix }}pipelex-design and {{ skill_prefix }}pipelex-edit hand off to by default, and whenever a method has no meaning yet, or the user says "add the meaning", "label the options", "mark the verdict", "word the run's steps", "make the form read better", "add meaning to mt_abc123". {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it words.{% elif files == "workspace" %}Takes the method open in the workspace.{% else %}Takes a bundle directory or a catalog id (mt_…).{% endif %} Never changes what the method computes.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
+  - {{ claude_tool_prefix }}{{ tools.validate }}
+  - {{ claude_tool_prefix }}{{ tools.save_method }}
 {%- endif %}
 ---
 
 # Write a method's meaning
 
-The second pass of authoring, after `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, the result page, the flowchart, the API and the run history at once.
+The second pass of authoring, after `{{ skill_prefix }}pipelex-design` or `{{ skill_prefix }}pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, result page, flowchart, API and run history at once.
 
 ## Requirements
 
@@ -23,10 +23,10 @@ The second pass of authoring, after `{{ skill_prefix }}pipelex-design` or `{{ sk
 
 ## Guards
 
-- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, a concept, a field or an input, and never changes a type, a value of `choices`, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `{{ skill_prefix }}pipelex-design`'s: say so and offer it.
-- **Keep the meaning the method already has**: write only where a site has none, and change meaning already there only when the user asks for that change or a change to the method made it stale (step 3).
-- **A constraint narrows what the method accepts**: a bound, a length, a `pattern`, a `format` or `file_formats` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks for it or the method states exactly that limit, such as a score from 1 to 5 or a quote "as a PDF", and name each in the report. `file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens, nor on a `PipeImgGen`'s picture, and on a concept only formats every use of it takes. `unit`, `aggregate`, `examples` and labels refuse nothing.
-- **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to the person reading this method's result, and leave the others without.
+- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, concept, field or input, nor changes a type, a `choices` value, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `{{ skill_prefix }}pipelex-design`'s: say so and offer it.
+- **Keep the meaning the method already has**: write only where a site has none, and change existing meaning only when the user asks for that change or a change to the method made it stale (step 3).
+- **A constraint narrows what the method accepts**: a bound, a length, a `pattern`, a `format` or `file_formats` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks or the method states exactly that limit, such as a score from 1 to 5 or a quote "as a PDF", and name each in the report. `file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens, nor on a `PipeImgGen`'s picture, and on a concept only formats every use of it takes. `unit`, `aggregate`, `examples` and labels refuse nothing.
+- **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to whoever reads this method's result, and leave the others without.
 - **An example's values, numbers too, stay out of the method**: an `examples` entry is a made-up value shaped like the real ones, never one taken from a file the user gave.
 - **Never create a `METHODS.toml` for a result line**: its address and version are the user's.
 
@@ -46,7 +46,7 @@ Read [section 12 of writing-mthds.md]({{ shared_dir }}/writing-mthds.md#12-meani
 
 ### 3. Choose the meaning, site by site
 
-**After a change to a method that already has meaning, write only what the change made stale**. A method has meaning once it carries a key of section 12 beyond pass 1's slot descriptions. Read the whole method, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or an `output_filename` naming a renamed or removed field or input, the subject role once another input is added, tones and labels once a verdict's options change. The change is the one the caller names. A request of the user's about meaning sets its own scope, and with neither, or on a method with no meaning yet, take the full pass.
+**After a change to a method that already has meaning, write only what the change made stale**. A method has meaning once it carries a key of section 12 beyond pass 1's slot descriptions. Read the whole method, but write only at the sites the change touched and those it made stale elsewhere, such as a result line or an `output_filename` naming a renamed or removed field or input, the subject role once an input is added, tones and labels once a verdict's options change. The change is the one the caller names. A user's request about meaning sets its own scope, and with neither, or on a method with no meaning yet, take the full pass.
 
 Choose for every site in scope first, and write nothing yet:
 
@@ -58,7 +58,7 @@ Choose for every site in scope first, and write nothing yet:
 
 ### 4. Ask only what changes the page
 
-Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page, never again what the user already answered or the method's meaning already says: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number.
+Pick a default everywhere and say what you picked. Ask the user, in one message with your default beside each question, only where the answer is ambiguous **and** changes the page, never again what the user answered or the meaning already says: which input is the subject rather than a reference or a setting, the tone of an option, the currency or unit of a number.
 
 Once answered, **write every choice in as few calls as the files allow, never one site per call**{% if files == "workspace" %}: each write or edit checks the whole method{% endif %}. Gather a file's changes and edit it once per pipe or concept, across its tables, or once whole for a short file that nearly all changes, its old text the file as read, so it fails rather than undo a change made since. Reread it only after an edit misses or reports lines its format rewrote.
 

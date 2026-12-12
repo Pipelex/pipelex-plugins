@@ -12,10 +12,18 @@ import sys
 import tomllib
 from pathlib import Path
 from typing import Any, cast
+from urllib.parse import urlsplit
 
 import yaml
 
-from scripts.gen_skill_docs import CLAUDE_MCP_LAUNCHER_ARGS, CLAUDE_MCP_LAUNCHER_COMMAND, MCP_SERVER_NAME, SHARED_TEMPLATES, Platform
+from scripts.gen_skill_docs import (
+    CLAUDE_MCP_LAUNCHER_ARGS,
+    CLAUDE_MCP_LAUNCHER_COMMAND,
+    LOCAL_MCP_SERVER_NAME,
+    PIPELEX_MCP_SERVER_NAME,
+    SHARED_TEMPLATES,
+    Platform,
+)
 from scripts.hook_bundle import HOOK_BUNDLE_PATH, HOOK_NOTICES_PATH, inlined_packages, read_bundle, read_provenance, unpublished_sources
 from scripts.skill_links import skill_link_errors
 
@@ -160,27 +168,70 @@ TEMPLATE_TOOL_LOOKALIKES: dict[tuple[str, str], str] = {
 DEFAULTS_FILE = "defaults.toml"
 CLAUDE_MARKETPLACE_PATH = Path(".claude-plugin/marketplace.json")
 CODEX_MARKETPLACE_PATH = Path("packaging/codex-marketplace.json")
-# The Claude marketplace only test accounts add, which lists the chat target's plugin until its evals
-# pass; the public marketplace above must not list it before then (docs/build-targets.md, "The chat
-# target"). Claude Code adds it by the file's raw URL, so each plugin's source is a `git-subdir` object
+# The Claude marketplace only test accounts add, which lists the Pipelex plugin until production serves
+# the build tools; the public marketplace above must not list it before then (docs/build-targets.md,
+# "The Pipelex plugin", and docs/decisions.md, "The Pipelex plugin enters the public marketplace with the
+# production promotion"). Claude Code adds it by the file's raw URL, so each plugin's source is a `git-subdir` object
 # naming this repository and the plugin's directory in it.
 CLAUDE_TEST_MARKETPLACE_PATH = Path("packaging/claude-test-marketplace.json")
-# The chat target's packages: what each carries beside its skills, and what neither may carry.
+# The skills the Pipelex plugin never carries, by name, whatever its `[skills].include` says: the coding
+# skills, which wire a method into a codebase or create a project (the owner's ruling of 2026-12-11, that
+# a person who is not a coder is never shown them), and those needing a shell or Python, which its hosts
+# may not run. A later edit to the include list cannot bring one in (`check_pipelex_plugin_skills`).
+PIPELEX_PLUGIN_EXCLUDED_SKILLS = (
+    "pipelex-integrate",
+    "pipelex-scaffold",
+    "pipelex-lab",
+    "pipelex-synthetic-inputs",
+)
+# The tools the Pipelex MCP serves, the only `pipelex_*` names a Pipelex plugin package may spell. A name
+# outside it is one the server does not have, such as a tool it renamed, which would send the model looking
+# for a tool that is not there (`check_pipelex_plugin_tool_names`). It follows the console's own tool list.
+PIPELEX_MCP_TOOLS = frozenset(
+    {
+        "pipelex_create_method",
+        "pipelex_draft_delete",
+        "pipelex_draft_edit",
+        "pipelex_draft_inputs_template",
+        "pipelex_draft_list",
+        "pipelex_draft_read",
+        "pipelex_draft_search",
+        "pipelex_draft_validate",
+        "pipelex_draft_write",
+        "pipelex_file_links",
+        "pipelex_list_files",
+        "pipelex_list_methods",
+        "pipelex_list_models",
+        "pipelex_list_templates",
+        "pipelex_propose_method_name",
+        "pipelex_publish_method",
+        "pipelex_run",
+        "pipelex_run_results",
+        "pipelex_run_status",
+        "pipelex_show_branding",
+        "pipelex_show_images",
+        "pipelex_show_method",
+        "pipelex_upload_attachments",
+        "pipelex_upload_link",
+    }
+)
+PIPELEX_TOOL_NAME_PATTERN = re.compile(r"(?<![A-Za-z0-9_])pipelex_[a-z][a-z0-9_]*")
+# The Pipelex target's packages: what each carries beside its skills, and what neither may carry.
 AGENT_PLUGINS_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_PLUGIN_MANIFEST_KEYS = frozenset(
     {"$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"}
 )
 AGENT_PLUGIN_NAME_PATTERN = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$")
 # ChatGPT refuses a skill whose `<plugin>:<skill>` name runs past this many characters.
-CHAT_QUALIFIED_SKILL_NAME_MAX = 64
-# A directory claude.ai refuses in a plugin, or one a chat plugin has no use for.
-CHAT_REFUSED_DIRS = ("bin", "hooks", "mcp", "ai.mistral.vibe", ".codex-plugin")
-# No command at all in a chat package (the design's section 7.3): its host runs none. A fence in a shell's
+QUALIFIED_SKILL_NAME_MAX = 64
+# A directory claude.ai refuses in a plugin, or one the Pipelex plugin has no use for.
+PIPELEX_PLUGIN_REFUSED_DIRS = ("bin", "hooks", "mcp", "ai.mistral.vibe", ".codex-plugin")
+# No command at all in a Pipelex plugin package (the design's section 7.3): its host runs none. A fence in a shell's
 # language is refused whole; an inline code span or a line of an unnamed fence is refused when it starts by
 # invoking a shell, an interpreter or a tool a terminal runs, with an argument after it, so that naming
 # `python3` in a sentence is not a command and `python3 make.py` is.
-CHAT_COMMAND_FENCE_LANGUAGES = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat", "fish"})
-CHAT_COMMAND_PATTERN = re.compile(
+COMMAND_FENCE_LANGUAGES = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat", "fish"})
+COMMAND_PATTERN = re.compile(
     r"^\s*(?:\$\s+|sudo\s+)?"
     r"(?:bash|sh|zsh|fish|pwsh|powershell|cmd|node|npx|npm|pnpm|yarn|bun|deno|python|python3|py|uv|uvx|pip|pip3|pipx|"
     r"curl|wget|git|gh|make|docker|soffice|libreoffice|brew|apt|apt-get|ruby|perl|php|java|go|cargo|"
@@ -299,7 +350,7 @@ def check_target_platforms(base_dir: Path) -> list[str]:
         if platform.is_outside_only:
             errors.append(
                 f"targets/{target_name}.toml: platform {platform.value!r} is for outside targets only, rendered by "
-                "scripts/outside_render.py; an in-repo target renders for claude, codex, mistral-vibe or chat"
+                "scripts/outside_render.py; an in-repo target renders for claude, codex, mistral-vibe or hosted-mcp"
             )
     return errors
 
@@ -447,19 +498,19 @@ def check_marketplace_plugins(base_dir: Path) -> list[str]:
                             f"{CLAUDE_MARKETPLACE_PATH} metadata.version {marketplace_version!r} lags behind Claude target version {expected_floor!r}"
                         )
 
-    chat_names = {
+    pipelex_plugin_names = {
         str(config.get("plugin", {}).get("name", name))
         for name, config in configs.items()
         if _platform_for_config(config, defaults).renders_agent_package
     }
     for name in claude_targets.keys() - marketplace_names:
         errors.append(f"Claude target plugin '{name}' missing from {CLAUDE_MARKETPLACE_PATH} plugins array")
-    for name in sorted(marketplace_names & chat_names):
+    for name in sorted(marketplace_names & pipelex_plugin_names):
         errors.append(
-            f"{CLAUDE_MARKETPLACE_PATH} lists the chat plugin '{name}', which the public marketplace takes only once its evals pass; "
-            f"until then it is served by {CLAUDE_TEST_MARKETPLACE_PATH}"
+            f"{CLAUDE_MARKETPLACE_PATH} lists the Pipelex plugin '{name}', which the public marketplace takes only once production "
+            f"serves the build tools; until then it is served by {CLAUDE_TEST_MARKETPLACE_PATH}"
         )
-    for name in marketplace_names - claude_targets.keys() - chat_names:
+    for name in marketplace_names - claude_targets.keys() - pipelex_plugin_names:
         errors.append(f"{CLAUDE_MARKETPLACE_PATH} lists plugin '{name}' with no matching Claude target config")
 
     return errors
@@ -547,20 +598,20 @@ def check_codex_marketplace_plugins(base_dir: Path) -> list[str]:
     return errors
 
 
-def _collect_output_dirs(base_dir: Path, *, include_chat: bool = True) -> list[Path]:
-    """Collect output directories from all configured targets, the chat target's two packages unless `include_chat` is false."""
+def _collect_output_dirs(base_dir: Path, *, include_pipelex_plugin: bool = True) -> list[Path]:
+    """Collect output directories from all configured targets, the Pipelex target's two packages unless `include_pipelex_plugin` is false."""
     configs = load_target_configs(base_dir)
     defaults = load_defaults_vars(base_dir)
     output_dirs: list[Path] = []
     for config in configs.values():
-        if not include_chat and _platform_for_config(config, defaults).renders_agent_package:
+        if not include_pipelex_plugin and _platform_for_config(config, defaults).renders_agent_package:
             continue
         source = config.get("plugin", {}).get("source", "./")
         if source == "./":
             output_dirs.append(base_dir)
         else:
             output_dirs.append(base_dir / str(source).rstrip("/"))
-        # The chat target's Agent Plugins package holds the same skills, held to the same checks.
+        # The Pipelex target's Agent Plugins package holds the same skills, held to the same checks.
         agent_source = config.get("plugin", {}).get("agent_source")
         if isinstance(agent_source, str):
             output_dirs.append(base_dir / agent_source.rstrip("/"))
@@ -937,8 +988,8 @@ def check_version_floors(base_dir: Path) -> list[str]:
     if not floors:
         return [f"{TARGETS_DIR_NAME}/{DEFAULTS_FILE}: [vars.floors] is missing or empty"]
 
-    # The chat target carries none of the skills that state a floor: it builds no project and runs no workshop.
-    for output_dir in _collect_output_dirs(base_dir, include_chat=False):
+    # The Pipelex target carries none of the skills that state a floor: it builds no project and runs no workshop.
+    for output_dir in _collect_output_dirs(base_dir, include_pipelex_plugin=False):
         rendered = "\n".join(skill_md.read_text(encoding="utf-8") for skill_md in sorted(output_dir.glob("skills/*/SKILL.md")))
         for key, value in sorted(floors.items()):
             if value not in rendered:
@@ -1280,8 +1331,8 @@ def check_no_claude_artifacts(base_dir: Path) -> list[str]:
     for target_name, config in configs.items():
         platform = _platform_for_config(config, defaults)
         match platform:
-            case Platform.CLAUDE | Platform.AGENT_SKILLS | Platform.CHAT:
-                # The chat target's Claude package carries `.claude-plugin/` by design; check_chat_packages
+            case Platform.CLAUDE | Platform.AGENT_SKILLS | Platform.HOSTED_MCP:
+                # The Pipelex target's Claude package carries `.claude-plugin/` by design; check_pipelex_plugin_packages
                 # holds both its packages to what they may carry.
                 continue
             case Platform.CODEX | Platform.MISTRAL_VIBE:
@@ -1395,7 +1446,7 @@ def _vibe_plugin_hooks_errors(target_name: str, hooks_path: Path) -> list[str]:
 def _vibe_mcp_fragment_errors(target_name: str, fragment: Path) -> list[str]:
     """Check that the Vibe MCP fragment declares the workshop launcher Vibe can load.
 
-    The fragment must parse as TOML and hold exactly one `[[mcp_servers]]` entry: the `pipelex`
+    The fragment must parse as TOML and hold exactly one `[[mcp_servers]]` entry: the `pipelex-code`
     server over stdio, which keeps the tool names stable and spawns locally. Its `command` is a
     one-element list, since Vibe splits a string command with `shlex` and a launcher path holding a
     space would split with it (L-260912-0d6469). It carries no `env` table: the workshop reads the
@@ -1414,8 +1465,8 @@ def _vibe_mcp_fragment_errors(target_name: str, fragment: Path) -> list[str]:
         return [f"[{target_name}] {rel} [[mcp_servers]] entry is not a table"]
     entry = cast("dict[str, object]", server)
     errors: list[str] = []
-    if entry.get("name") != MCP_SERVER_NAME:
-        errors.append(f'[{target_name}] {rel} must name the server "{MCP_SERVER_NAME}"')
+    if entry.get("name") != LOCAL_MCP_SERVER_NAME:
+        errors.append(f'[{target_name}] {rel} must name the server "{LOCAL_MCP_SERVER_NAME}"')
     if entry.get("transport") != "stdio":
         errors.append(f'[{target_name}] {rel} must use transport = "stdio"')
     command: object = entry.get("command")
@@ -1444,7 +1495,7 @@ def check_vibe_target_artifacts(base_dir: Path) -> list[str]:
         match _platform_for_config(config, defaults):
             case Platform.MISTRAL_VIBE:
                 pass
-            case Platform.CLAUDE | Platform.CODEX | Platform.AGENT_SKILLS | Platform.CHAT:
+            case Platform.CLAUDE | Platform.CODEX | Platform.AGENT_SKILLS | Platform.HOSTED_MCP:
                 continue
         plugin_section = config.get("plugin", {})
         source = plugin_section.get("source", "./")
@@ -1486,8 +1537,8 @@ def check_vibe_target_artifacts(base_dir: Path) -> list[str]:
             "codex-hooks.json",
             "check-mthds.mjs",
             "check-mthds.sh",
-            "launch-pipelex-mcp.mjs",
-            "launch-pipelex-mcp.sh",
+            "launch-pipelex-code-mcp.mjs",
+            "launch-pipelex-code-mcp.sh",
             "check-mthds-codex.sh",
         ):
             if (output_dir / "hooks" / filename).exists():
@@ -1525,11 +1576,11 @@ def check_credential_wiring(base_dir: Path) -> list[str]:
     missing: a table override used to replace the defaults' table whole and do exactly that.
 
     - Claude: the manifest's `userConfig` offers every option, a sensitive one still sensitive; its
-      `pipelex` server spawns `node` on the `launch-pipelex-mcp.mjs` launcher with each option
+      `pipelex-code` server spawns `node` on the `launch-pipelex-code-mcp.mjs` launcher with each option
       substituted into `PIPELEX_PLUGIN_<KEY>`; the launcher promotes each to `PIPELEX_<KEY>` only when
       it is non-empty, and the hook wrapper `check-mthds.mjs` promotes `CLAUDE_PLUGIN_OPTION_<KEY>` the
       same way.
-    - Codex: the manifest's `pipelex` server forwards every `env_vars` name into the spawn.
+    - Codex: the manifest's `pipelex-code` server forwards every `env_vars` name into the spawn.
     - Mistral Vibe: nothing to forward. The fragment carries no `env` table, which
       `check_vibe_target_artifacts` holds it to, because the workshop reads the key its login saved.
 
@@ -1562,8 +1613,8 @@ def check_credential_wiring(base_dir: Path) -> list[str]:
                 pass  # Vibe passes the spawn no shell variable, so there is nothing to forward
             case Platform.AGENT_SKILLS:
                 pass  # an in-repo target on it is refused by check_target_platforms, and it declares no workshop
-            case Platform.CHAT:
-                pass  # no workshop and no key: check_chat_packages holds its MCP entries to the console's build address
+            case Platform.HOSTED_MCP:
+                pass  # no workshop and no key: check_pipelex_plugin_packages holds its MCP entries to the Pipelex MCP's address
     return errors
 
 
@@ -1579,11 +1630,11 @@ def _read_json_object(path: Path) -> dict[str, Any] | None:
 
 
 def _mcp_server_entry(manifest: dict[str, Any]) -> dict[str, Any] | None:
-    """The manifest's `pipelex` MCP server entry, or None when it declares none."""
+    """The manifest's `pipelex-code` MCP server entry, or None when it declares none."""
     servers: object = manifest.get("mcpServers")
     if not isinstance(servers, dict):
         return None
-    entry: object = cast(dict[str, object], servers).get(MCP_SERVER_NAME)
+    entry: object = cast(dict[str, object], servers).get(LOCAL_MCP_SERVER_NAME)
     return cast(dict[str, Any], entry) if isinstance(entry, dict) else None
 
 
@@ -1614,19 +1665,19 @@ def _claude_credential_errors(label: str, output_dir: Path, options: dict[str, d
                 errors.append(f"{where}: userConfig `{key}` is no longer sensitive, so its value would be stored outside the keychain")
         entry = _mcp_server_entry(manifest)
         if entry is None:
-            errors.append(f"{where}: declares no `{MCP_SERVER_NAME}` MCP server")
+            errors.append(f"{where}: declares no `{LOCAL_MCP_SERVER_NAME}` MCP server")
         else:
             if entry.get("command") != CLAUDE_MCP_LAUNCHER_COMMAND or entry.get("args") != CLAUDE_MCP_LAUNCHER_ARGS:
                 launcher = " ".join([CLAUDE_MCP_LAUNCHER_COMMAND, *CLAUDE_MCP_LAUNCHER_ARGS])
-                errors.append(f"{where}: the `{MCP_SERVER_NAME}` server does not spawn `{launcher}`, the launcher that promotes the options")
+                errors.append(f"{where}: the `{LOCAL_MCP_SERVER_NAME}` server does not spawn `{launcher}`, the launcher that promotes the options")
             raw_env: object = entry.get("env")
             env = cast(dict[str, object], raw_env) if isinstance(raw_env, dict) else {}
             for key in options:
                 name = f"PIPELEX_PLUGIN_{key.upper()}"
                 substitution = f"${{user_config.{key}}}"
                 if env.get(name) != substitution:
-                    errors.append(f"{where}: the `{MCP_SERVER_NAME}` server's env does not set {name} to {substitution}")
-    for script, prefix in (("launch-pipelex-mcp.mjs", "PIPELEX_PLUGIN_"), ("check-mthds.mjs", "CLAUDE_PLUGIN_OPTION_")):
+                    errors.append(f"{where}: the `{LOCAL_MCP_SERVER_NAME}` server's env does not set {name} to {substitution}")
+    for script, prefix in (("launch-pipelex-code-mcp.mjs", "PIPELEX_PLUGIN_"), ("check-mthds.mjs", "CLAUDE_PLUGIN_OPTION_")):
         script_path = output_dir / "hooks" / script
         if not script_path.is_file():
             continue
@@ -1646,14 +1697,14 @@ def _codex_credential_errors(label: str, output_dir: Path, env_vars: list[str]) 
     where = f"{label}/.codex-plugin/plugin.json"
     entry = _mcp_server_entry(manifest)
     if entry is None:
-        return [f"{where}: declares no `{MCP_SERVER_NAME}` MCP server"]
+        return [f"{where}: declares no `{LOCAL_MCP_SERVER_NAME}` MCP server"]
     raw_forwarded: object = entry.get("env_vars")
     forwarded = [str(name) for name in cast(list[object], raw_forwarded)] if isinstance(raw_forwarded, list) else []
     missing = [name for name in env_vars if name not in forwarded]
     if not missing:
         return []
     return [
-        f"{where}: the `{MCP_SERVER_NAME}` server's env_vars forwards no {', '.join(missing)}; "
+        f"{where}: the `{LOCAL_MCP_SERVER_NAME}` server's env_vars forwards no {', '.join(missing)}; "
         "Codex spawns it with a whitelisted environment, so the workshop would never see it"
     ]
 
@@ -1661,21 +1712,21 @@ def _codex_credential_errors(label: str, output_dir: Path, env_vars: list[str]) 
 CLAUDE_PLUGIN_ROOT_PLACEHOLDER = "${CLAUDE_PLUGIN_ROOT}"
 
 
-def _chat_targets(base_dir: Path) -> list[tuple[str, dict[str, Any]]]:
-    """The chat targets, by name, with their raw target configuration."""
+def _pipelex_plugin_targets(base_dir: Path) -> list[tuple[str, dict[str, Any]]]:
+    """The hosted-MCP targets, by name, with their raw target configuration."""
     defaults = load_defaults_vars(base_dir)
     return [(name, config) for name, config in load_target_configs(base_dir).items() if _platform_for_config(config, defaults).renders_agent_package]
 
 
-def _chat_console_url(config: dict[str, Any]) -> str:
-    """The console address a chat target names, from its `[vars.console]`, or the empty string."""
+def _pipelex_mcp_url(config: dict[str, Any]) -> str:
+    """The console address a hosted-MCP target names, from its `[vars.console]`, or the empty string."""
     console: object = config.get("vars", {}).get("console", {})
     url = cast(dict[str, object], console).get("url") if isinstance(console, dict) else None
     return url if isinstance(url, str) else ""
 
 
-def _chat_authorization_server(config: dict[str, Any]) -> str:
-    """The OAuth authorization server a chat target names, from its `[vars.console]`, or the empty string."""
+def _pipelex_mcp_authorization_server(config: dict[str, Any]) -> str:
+    """The OAuth authorization server a hosted-MCP target names, from its `[vars.console]`, or the empty string."""
     console: object = config.get("vars", {}).get("console", {})
     server = cast(dict[str, object], console).get("authorization_server") if isinstance(console, dict) else None
     return server if isinstance(server, str) else ""
@@ -1687,45 +1738,49 @@ def _single_server(label: str, document: dict[str, Any] | None) -> tuple[list[st
         return [f"{label}: missing or not a JSON object"], {}
     servers: object = document.get("mcpServers")
     if not isinstance(servers, dict) or len(cast(dict[str, object], servers)) != 1:
-        return [f"{label}: must declare exactly one server under mcpServers, the console"], {}
+        return [f"{label}: must declare exactly one server under mcpServers, the Pipelex MCP"], {}
     name, entry = next(iter(cast(dict[str, object], servers).items()))
-    if name != MCP_SERVER_NAME or not isinstance(entry, dict):
-        return [f"{label}: the server must be named {MCP_SERVER_NAME!r} and be an object"], {}
+    if name != PIPELEX_MCP_SERVER_NAME or not isinstance(entry, dict):
+        return [f"{label}: the server must be named {PIPELEX_MCP_SERVER_NAME!r} and be an object"], {}
     return [], cast(dict[str, Any], entry)
 
 
 def _console_address_errors(label: str, entry: dict[str, Any], *, transport: str, console_url: str) -> list[str]:
-    """Errors when a server entry is not the console's build address over `transport`, or names a local server."""
+    """Errors when a server entry is not the Pipelex MCP's address over `transport`, or names a local server."""
     errors: list[str] = []
     if entry.get("type") != transport:
         errors.append(f"{label}: the server's type is {entry.get('type')!r}, expected {transport!r}")
     if "command" in entry or "args" in entry or "env" in entry:
-        errors.append(f"{label}: names a local server (`command`, `args` or `env`); a chat plugin reaches the console alone")
+        errors.append(f"{label}: names a local server (`command`, `args` or `env`); the Pipelex plugin reaches the Pipelex MCP alone")
     url = entry.get("url")
     if not isinstance(url, str) or url != console_url:
         errors.append(f"{label}: the server's url is {url!r}, expected the target's [vars.console].url {console_url!r}")
-    elif not url.startswith("https://") or "/mcp" not in url or "profile=build" not in url:
-        errors.append(f"{label}: {url!r} is not a console's build address (https, /mcp, profile=build)")
+    else:
+        parts = urlsplit(url)
+        if parts.scheme != "https" or parts.path != "/mcp" or parts.query or parts.fragment:
+            # One address serves every role: what a person may do is read from their credentials, so the
+            # address carries no query, `?profile=build` included (docs/decisions.md, "One Pipelex MCP").
+            errors.append(f"{label}: {url!r} is not the Pipelex MCP's address: https, the path /mcp, and no query or fragment")
     return errors
 
 
-def check_chat_packages(base_dir: Path) -> list[str]:
-    """Hold each chat target's two packages to what its hosts load (docs/build-targets.md, "The chat target").
+def check_pipelex_plugin_packages(base_dir: Path) -> list[str]:
+    """Hold each hosted-MCP target's two packages to what its hosts load (docs/build-targets.md, "The Pipelex plugin").
 
-    The Claude plugin: `.claude-plugin/plugin.json` naming no server, and `.mcp.json` declaring the console's
-    build address over HTTP and nothing else. The Agent Plugins 1.0 package: a root `plugin.json` with the
+    The Claude plugin: `.claude-plugin/plugin.json` naming no server, and `.mcp.json` declaring the Pipelex
+    MCP's address, with no query, over HTTP and nothing else. The Agent Plugins 1.0 package: a root `plugin.json` with the
     format's `$schema`, a valid name and only the format's keys, and `mcp.json` declaring the same address over
     `streamable-http` with the OAuth ChatGPT signs in through. Neither carries another harness's manifest, a
     hook, a `bin/` or a local server, both carry the same skills, and every `<plugin>:<skill>` name fits ChatGPT's
     limit. This replaces the credential wiring check for this platform: there is no key to wire.
     """
     errors: list[str] = []
-    for target_name, config in _chat_targets(base_dir):
+    for target_name, config in _pipelex_plugin_targets(base_dir):
         plugin_section = config.get("plugin", {})
         plugin_name = str(plugin_section.get("name", target_name))
         claude_dir = base_dir / str(plugin_section.get("source", "./")).rstrip("/")
         agent_dir = base_dir / str(plugin_section.get("agent_source", "")).rstrip("/")
-        console_url = _chat_console_url(config)
+        console_url = _pipelex_mcp_url(config)
         label = f"[{target_name}]"
 
         claude_manifest = _read_json_object(claude_dir / ".claude-plugin" / "plugin.json")
@@ -1764,7 +1819,7 @@ def check_chat_packages(base_dir: Path) -> list[str]:
             client: object = auth_entry.get("client")
             dynamic = isinstance(client, dict) and cast(dict[str, object], client).get("mode") == "dcr"
             url_keys = ("authorizationUrl", "tokenUrl", "registrationUrl") if dynamic else ("authorizationUrl", "tokenUrl")
-            authorization_server = _chat_authorization_server(config)
+            authorization_server = _pipelex_mcp_authorization_server(config)
             if auth_entry.get("type") != "oauth" or not all(str(auth_entry.get(key, "")).startswith("https://") for key in url_keys):
                 errors.append(
                     f'{label} {agent_dir.name}/mcp.json: the server needs extensions["com.openai"].auth, '
@@ -1779,9 +1834,9 @@ def check_chat_packages(base_dir: Path) -> list[str]:
                 )
 
         for package_dir, others in ((claude_dir, (".codex-plugin", "plugin.json", "mcp.json")), (agent_dir, (".claude-plugin", ".mcp.json"))):
-            for other in (*others, *CHAT_REFUSED_DIRS):
+            for other in (*others, *PIPELEX_PLUGIN_REFUSED_DIRS):
                 if (package_dir / other).exists():
-                    errors.append(f"{label} {package_dir.name}/{other}: a chat package carries no other manifest, hook or local server")
+                    errors.append(f"{label} {package_dir.name}/{other}: a Pipelex plugin package carries no other manifest, hook or local server")
 
         claude_skills = {
             path.relative_to(claude_dir).as_posix(): path.read_bytes() for path in sorted((claude_dir / "skills").rglob("*")) if path.is_file()
@@ -1797,21 +1852,21 @@ def check_chat_packages(base_dir: Path) -> list[str]:
             errors.append(f"{label} the two packages' skills differ: {', '.join(differing)}")
         for skill_md in sorted((claude_dir / "skills").glob("*/SKILL.md")):
             qualified = f"{plugin_name}:{skill_md.parent.name}"
-            if len(qualified) > CHAT_QUALIFIED_SKILL_NAME_MAX:
-                errors.append(f"{label} {qualified}: {len(qualified)} characters, over ChatGPT's {CHAT_QUALIFIED_SKILL_NAME_MAX}")
+            if len(qualified) > QUALIFIED_SKILL_NAME_MAX:
+                errors.append(f"{label} {qualified}: {len(qualified)} characters, over ChatGPT's {QUALIFIED_SKILL_NAME_MAX}")
     return errors
 
 
-def check_chat_no_command(base_dir: Path) -> list[str]:
-    """Refuse any shell or interpreter invocation in a chat package (the design's section 7.3).
+def check_pipelex_plugin_no_command(base_dir: Path) -> list[str]:
+    """Refuse any shell or interpreter invocation in a Pipelex plugin package (the design's section 7.3).
 
-    Stricter than check_skill_posix_shell, which asks a command to run in every shell: a chat host runs none,
+    Stricter than check_skill_posix_shell, which asks a command to run in every shell: the Pipelex plugin's hosts run none,
     so every Markdown file of both packages, skills, references, shared files and the README, is read, and a
     fence in a shell's language is refused whole, an inline code span or a line of an unnamed fence when it
     invokes a shell, an interpreter or a terminal tool.
     """
     errors: list[str] = []
-    for _target_name, config in _chat_targets(base_dir):
+    for _target_name, config in _pipelex_plugin_targets(base_dir):
         plugin_section = config.get("plugin", {})
         for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
             package_dir = base_dir / str(source).rstrip("/")
@@ -1824,29 +1879,31 @@ def check_chat_no_command(base_dir: Path) -> list[str]:
                         opening = _FENCE_PATTERN.match(line)
                         if opening:
                             fence, language = opening.group(1), opening.group(2).lower()
-                            if language in CHAT_COMMAND_FENCE_LANGUAGES:
-                                errors.append(f"{rel}:{idx}: a `{language}` block: a chat host runs no command")
+                            if language in COMMAND_FENCE_LANGUAGES:
+                                errors.append(f"{rel}:{idx}: a `{language}` block: the Pipelex plugin's hosts run no command")
                             continue
                         errors.extend(
-                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: a chat host runs none"
+                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: the Pipelex plugin's hosts run none"
                             for span in _INLINE_CODE_PATTERN.finditer(line)
-                            if CHAT_COMMAND_PATTERN.match(span.group(2))
+                            if COMMAND_PATTERN.match(span.group(2))
                         )
                     elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
                         fence = None
-                    elif not language and CHAT_COMMAND_PATTERN.match(line):
-                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: a chat host runs none")
+                    elif not language and COMMAND_PATTERN.match(line):
+                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: the Pipelex plugin's hosts run none")
     return errors
 
 
-def check_chat_tool_names(base_dir: Path) -> list[str]:
-    """Refuse any `mthds_*` tool name in a chat package.
+def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
+    """Hold every tool name a Pipelex plugin package spells to the Pipelex MCP's tools.
 
-    The console names its tools otherwise, and a name it lacks sends the model looking for a tool that is not there.
+    An `mthds_*` name is the local workshop's, which the Pipelex MCP names otherwise, and a `pipelex_*` name outside
+    `PIPELEX_MCP_TOOLS` is one it does not serve, such as a name it retired: either sends the model looking for a tool
+    that is not there.
     """
     lookalikes = {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
     errors: list[str] = []
-    for _target_name, config in _chat_targets(base_dir):
+    for _target_name, config in _pipelex_plugin_targets(base_dir):
         plugin_section = config.get("plugin", {})
         for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
             package_dir = base_dir / str(source).rstrip("/")
@@ -1860,15 +1917,50 @@ def check_chat_tool_names(base_dir: Path) -> list[str]:
                         for match in TOOL_NAME_PATTERN.finditer(line)
                         if match.group(0) not in lookalikes
                     )
+                    errors.extend(
+                        f"{rel}:{idx}: names `{match.group(0)}`, which the Pipelex MCP does not serve; "
+                        "map its role in the target's [vars.tools] to the server's name, or add a new tool to PIPELEX_MCP_TOOLS"
+                        for match in PIPELEX_TOOL_NAME_PATTERN.finditer(line)
+                        if match.group(0) not in PIPELEX_MCP_TOOLS
+                    )
     return errors
 
 
-def check_chat_test_marketplace(base_dir: Path) -> list[str]:
-    """Check that the test marketplace lists every chat target's plugin, by a `git-subdir` source naming its Claude package, and nothing else."""
-    chat_targets = {str(config.get("plugin", {}).get("name", name)): config for name, config in _chat_targets(base_dir)}
+def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
+    """Refuse a skill of `PIPELEX_PLUGIN_EXCLUDED_SKILLS` in a Pipelex plugin's `[skills].include` or in its packages.
+
+    The include list is what keeps the coding skills out, so it must exist, and neither it nor a package may name one
+    of them: the owner ruled that a person who is not a coder is never shown a skill that wires a method into a
+    codebase or creates a project, and the skills needing a shell or Python reach hosts that may run neither.
+    """
+    errors: list[str] = []
+    for target_name, config in _pipelex_plugin_targets(base_dir):
+        include: object = config.get("skills", {}).get("include")
+        if not isinstance(include, list):
+            errors.append(f"[{target_name}] has no [skills].include: the Pipelex plugin carries only the skills it names")
+            continue
+        errors.extend(
+            f"[{target_name}] [skills].include names {skill!r}, which the Pipelex plugin never carries"
+            for skill in cast(list[object], include)
+            if skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
+        )
+        plugin_section = config.get("plugin", {})
+        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
+            skills_dir = base_dir / str(source).rstrip("/") / "skills"
+            errors.extend(
+                f"[{target_name}] {skills_dir.relative_to(base_dir).as_posix()}/{skill}: a skill the Pipelex plugin never carries"
+                for skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
+                if (skills_dir / skill).exists()
+            )
+    return errors
+
+
+def check_pipelex_plugin_test_marketplace(base_dir: Path) -> list[str]:
+    """Check that the test marketplace lists every Pipelex plugin, by a `git-subdir` source naming its Claude package, and nothing else."""
+    pipelex_plugins = {str(config.get("plugin", {}).get("name", name)): config for name, config in _pipelex_plugin_targets(base_dir)}
     raw = _read_json_object(base_dir / CLAUDE_TEST_MARKETPLACE_PATH)
     if raw is None:
-        return [f"{CLAUDE_TEST_MARKETPLACE_PATH} not found or not a JSON object"] if chat_targets else []
+        return [f"{CLAUDE_TEST_MARKETPLACE_PATH} not found or not a JSON object"] if pipelex_plugins else []
     errors: list[str] = []
     plugins: object = raw.get("plugins")
     listed: set[str] = set()
@@ -1879,19 +1971,19 @@ def check_chat_test_marketplace(base_dir: Path) -> list[str]:
         entry = cast(dict[str, Any], plugin)
         name = str(entry.get("name"))
         listed.add(name)
-        config = chat_targets.get(name)
+        config = pipelex_plugins.get(name)
         if config is None:
-            errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH} lists {name!r}, which is no chat target's plugin")
+            errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH} lists {name!r}, which is no hosted-MCP target's plugin")
             continue
         source: object = entry.get("source")
         expected_path = str(config.get("plugin", {}).get("source", "")).rstrip("/")
         source_entry = cast(dict[str, object], source) if isinstance(source, dict) else {}
         if source_entry.get("source") != "git-subdir" or source_entry.get("path") != expected_path:
             errors.append(f"{CLAUDE_TEST_MARKETPLACE_PATH}: {name!r} needs a git-subdir source whose path is {expected_path!r}")
-    errors.extend(f"{CLAUDE_TEST_MARKETPLACE_PATH} does not list the chat plugin {name!r}" for name in sorted(chat_targets.keys() - listed))
+    errors.extend(f"{CLAUDE_TEST_MARKETPLACE_PATH} does not list the Pipelex plugin {name!r}" for name in sorted(pipelex_plugins.keys() - listed))
     metadata: object = raw.get("metadata")
     version = cast(dict[str, Any], metadata).get("version") if isinstance(metadata, dict) else None
-    for name, config in chat_targets.items():
+    for name, config in pipelex_plugins.items():
         if version != config.get("plugin", {}).get("version"):
             errors.append(
                 f"{CLAUDE_TEST_MARKETPLACE_PATH} metadata.version {version!r} differs from {name!r}'s {config.get('plugin', {}).get('version')!r}"
@@ -1905,7 +1997,7 @@ def check_claude_exec_form(base_dir: Path) -> list[str]:
     Claude Code spawns an exec-form hook, a `command` with an `args` array, and a stdio MCP server
     directly. On Windows only a real executable can be spawned that way, and a hook in the shell form
     needs a POSIX shell PowerShell is not, so every command hook in `hooks/hooks.json` and the
-    manifest's `pipelex` server must name `node` and pass a script under `${CLAUDE_PLUGIN_ROOT}` that
+    manifest's `pipelex-code` server must name `node` and pass a script under `${CLAUDE_PLUGIN_ROOT}` that
     the target ships (docs/decisions.md, "The MCP launcher and the Claude Code hook run on Node").
     A file that is missing or does not parse is left to the checks that report exactly that.
     """
@@ -1932,7 +2024,7 @@ def check_claude_exec_form(base_dir: Path) -> list[str]:
         manifest = _read_json_object(output_dir / ".claude-plugin" / "plugin.json")
         server = _mcp_server_entry(manifest) if manifest is not None else None
         if server is not None:
-            starts.append((f"{label}/.claude-plugin/plugin.json: the `{MCP_SERVER_NAME}` server", server.get("command"), server.get("args")))
+            starts.append((f"{label}/.claude-plugin/plugin.json: the `{LOCAL_MCP_SERVER_NAME}` server", server.get("command"), server.get("args")))
         for where, command, args in starts:
             if command != "node" or not isinstance(args, list) or not args:
                 errors.append(f"{where} is not started as `node <script>` with no shell, so it cannot start on Windows: {command!r} {args!r}")
@@ -2001,7 +2093,7 @@ def run_shared_checks(base_dir: Path) -> bool:
         "Checking every in-repo target renders for an in-repo platform...",
         check_target_platforms(base_dir),
         "FAIL: An in-repo target names a platform meant for outside targets only.",
-        "  Every in-repo target renders for claude, codex, mistral-vibe or chat.",
+        "  Every in-repo target renders for claude, codex, mistral-vibe or hosted-mcp.",
     )
 
     failed |= _run_check(
@@ -2124,28 +2216,34 @@ def run_shared_checks(base_dir: Path) -> bool:
         "  Every target carries the credential wiring the defaults declare.",
     )
     failed |= _run_check(
-        "Checking the chat target's packages name the console's build address and carry nothing else...",
-        check_chat_packages(base_dir),
-        "FAIL: A chat package names another server, carries another harness's files, or its two packages differ.",
-        "  Every chat package names the console's build address alone, and both packages carry the same skills.",
+        "Checking the Pipelex target's packages name the Pipelex MCP's address and carry nothing else...",
+        check_pipelex_plugin_packages(base_dir),
+        "FAIL: A Pipelex plugin package names another server, carries another harness's files, or its two packages differ.",
+        "  Every Pipelex plugin package names the Pipelex MCP's address alone, and both packages carry the same skills.",
     )
     failed |= _run_check(
-        "Checking the chat target's packages give no command...",
-        check_chat_no_command(base_dir),
-        "FAIL: A chat package invokes a shell or an interpreter, which a chat host never runs.",
-        "  No chat package gives a command.",
+        "Checking the Pipelex target's packages give no command...",
+        check_pipelex_plugin_no_command(base_dir),
+        "FAIL: A Pipelex plugin package invokes a shell or an interpreter, which its hosts never run.",
+        "  No Pipelex plugin package gives a command.",
     )
     failed |= _run_check(
-        "Checking the chat target's packages name no workshop tool...",
-        check_chat_tool_names(base_dir),
-        "FAIL: A chat package names an `mthds_*` tool the console does not have.",
-        "  No chat package names a workshop tool.",
+        "Checking the Pipelex target's packages name only the Pipelex MCP's tools...",
+        check_pipelex_plugin_tool_names(base_dir),
+        "FAIL: A Pipelex plugin package names an `mthds_*` tool, or a `pipelex_*` one the Pipelex MCP does not serve.",
+        "  Every tool a Pipelex plugin package names is the Pipelex MCP's.",
     )
     failed |= _run_check(
-        "Checking the test marketplace lists the chat plugins...",
-        check_chat_test_marketplace(base_dir),
-        f"FAIL: {CLAUDE_TEST_MARKETPLACE_PATH} disagrees with the chat targets.",
-        f"  {CLAUDE_TEST_MARKETPLACE_PATH} lists every chat plugin.",
+        "Checking the Pipelex plugin carries no coding skill and none needing a shell or Python...",
+        check_pipelex_plugin_skills(base_dir),
+        "FAIL: A Pipelex plugin names or ships a coding skill, or one needing a shell or Python.",
+        "  The Pipelex plugin carries none of the excluded skills.",
+    )
+    failed |= _run_check(
+        "Checking the test marketplace lists the Pipelex plugins...",
+        check_pipelex_plugin_test_marketplace(base_dir),
+        f"FAIL: {CLAUDE_TEST_MARKETPLACE_PATH} disagrees with the hosted-MCP targets.",
+        f"  {CLAUDE_TEST_MARKETPLACE_PATH} lists every Pipelex plugin.",
     )
 
     return failed

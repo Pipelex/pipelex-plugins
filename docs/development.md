@@ -4,10 +4,10 @@ How to build the plugin from its templates, check it, and run a change in your o
 
 ## The build
 
-The plugin is rendered from the Jinja2 templates in `templates/`, with the variables in `targets/`, into one checked-in output per agent: `pipelex/` for Claude Code, `pipelex-codex/` for Codex and `pipelex-vibe/` for Mistral Vibe. Never edit a generated output directly; the next build overwrites it, and `make check` fails while it differs from its source. Nor add a file to one: the build owns those directories and removes whatever no template or source produces, a `.j2` template and a file git ignores aside, so a file added there by hand is gone after the next build.
+The plugin is rendered from the Jinja2 templates in `templates/`, with the variables in `targets/`, into checked-in outputs: the Pipelex Code plugin's `pipelex-code/` for Claude Code, `pipelex-code-codex/` for Codex and `pipelex-code-vibe/` for Mistral Vibe, and the Pipelex plugin's `pipelex/` for Claude hosts and `pipelex-agent/` for ChatGPT ([build-targets.md](build-targets.md), "The Pipelex plugin"). Never edit a generated output directly; the next build overwrites it, and `make check` fails while it differs from its source. Nor add a file to one: the build owns those directories and removes whatever no template or source produces, a `.j2` template and a file git ignores aside, so a file added there by hand is gone after the next build.
 
 ```bash
-make build           # render every target (prod, codex, mistral-vibe)
+make build           # render every target (prod, codex, mistral-vibe, pipelex)
 make check           # template freshness, marketplace and version consistency, lint and type checks
 make agent-check     # fix unused imports, format and lint, then make check
 make agent-test      # the unit tests, quiet unless one fails
@@ -40,16 +40,16 @@ Point the `pipelex-plugins` marketplace at this checkout. Removing a marketplace
 ```
 /plugin marketplace remove pipelex-plugins
 /plugin marketplace add /absolute/path/to/pipelex-plugins
-/plugin install pipelex@pipelex-plugins
+/plugin install pipelex-code@pipelex-plugins
 /reload-plugins
 ```
 
-The marketplace serves the prod output, `pipelex/`. After each edit, run `make build`, then `/reload-plugins`.
+The marketplace serves the prod output, `pipelex-code/`. After each edit, run `make build`, then `/reload-plugins`.
 
 To try a change for one session without touching your global configuration, start Claude Code with the plugin directory instead:
 
 ```bash
-claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex
+claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code
 ```
 
 To go back to the published plugin, remove the marketplace and add it again as `Pipelex/pipelex-plugins`, as in [the install page](install.md#claude-code).
@@ -69,27 +69,27 @@ Restart Codex after `codex-use-local` or `codex-use-official`, and trust the hoo
 
 The Vibe setup in [the install page](install.md#mistral-vibe) already points at a checkout, so point it at this one and run `make build` after each edit.
 
-## A local build of `pipelex-mcp`
+## A local build of `pipelex-code-mcp`
 
-`pipelex-mcp` is the **local workshop** (npm `@pipelex/mcp`, over stdio), whose `mthds_*` tools the skills call and which resolves `{ path }` files straight from your working directory. The **hosted console** at `https://mcp.pipelex.com/mcp` (streamable HTTP), whose `pipelex_*` tools run saved methods for chatbots and take no files at all, is a separate server with a repository of its own. No tool name is registered by both. Public text calls them the Pipelex tools and the Pipelex MCP. The plugin always declares the workshop: an agent edits local `.mthds` files, which only the workshop can read. The console is never baked into the plugin; the reasoning is in [decisions.md](decisions.md), "Dual-MCP flip".
+`pipelex-code-mcp` is the **local workshop** (npm `@pipelex/code-mcp`, over stdio), whose `mthds_*` tools the skills call and which resolves `{ path }` files straight from your working directory. The **hosted console** at `https://mcp.pipelex.com/mcp` (streamable HTTP), whose `pipelex_*` tools run saved methods and, for a builder, hold a method's draft, and take no files at all, is a separate server with a repository of its own, `pipelex-mcp-console`. No tool name is registered by both. Public text calls them the Pipelex tools and the Pipelex MCP. The Pipelex Code plugin always declares the workshop, under the server key `pipelex-code`: an agent edits local `.mthds` files, which only the workshop can read. The console is the Pipelex plugin's server, under the key `pipelex`, and never the Pipelex Code plugin's; the reasoning is in [decisions.md](decisions.md), "Two plugins, two server keys".
 
-The plugin declares the workshop as `npx -y @pipelex/mcp@latest` in the `[vars.mcp_server]` block of `targets/defaults.toml`. To run the skills against another workshop, a local checkout of [`pipelex-mcp`](https://github.com/Pipelex/pipelex-mcp) or a published version, start your agent with one make target. Neither target changes a tracked file, so there is nothing to switch back before you commit.
+The plugin declares the workshop as `npx -y @pipelex/code-mcp@latest` in the `[vars.mcp_server]` block of `targets/defaults.toml`. To run the skills against another workshop, a local checkout of [`pipelex-code-mcp`](https://github.com/Pipelex/pipelex-code-mcp) or a published version, start your agent with one make target. Neither target changes a tracked file, so there is nothing to switch back before you commit.
 
 ```bash
-make claude-local-mcp                                  # Claude Code, with the workshop of ../pipelex-mcp
-make claude-local-mcp MCP=../_pipelex-mcp--my-topic    # any checkout or worktree of pipelex-mcp
+make claude-local-mcp                                  # Claude Code, with the workshop of ../pipelex-code-mcp
+make claude-local-mcp MCP=../_pipelex-code-mcp--my-topic    # any checkout or worktree of pipelex-code-mcp
 make claude-local-mcp MCP_VERSION=0.19.0               # a published version or dist-tag, to reproduce it
 make codex-local-mcp                                   # Codex, the same way, with the same variables
 make claude-local-mcp WORKDIR=~/my-methods ARGS='--model sonnet'
 ```
 
-A target given `MCP` first builds that checkout's workshop with its own `make build-local`, which writes `dist/main.js` at the checkout's root, and the agent then spawns it by absolute path. `MCP` defaults to `../pipelex-mcp`. The targets read `MCP`, `MCP_VERSION`, `WORKDIR` and `ARGS` from make's command line alone, so a variable of one of those names that your shell exports for another tool is neither taken by a target nor removed from the session it starts. The session never gets the `UV_PYTHON` the Makefile exports for this repository's own `.python-version`, nor a `PYTHON_VERSION` given on make's command line, so a project the agent works in, and the checkout `make build-local` builds, keep their own pin. A target given `MCP_VERSION` builds nothing: it asks npm which version that names and spawns exactly that one through `npx`, so a version npm does not know is refused before the agent starts. `WORKDIR` is where the session starts, which matters because the workshop resolves a `{ path }` file against it; it defaults to this checkout. `ARGS` goes to `claude` or `codex` as it is. An interactive session takes the place of the make process, so start one from a terminal of its own. A headless prompt runs to its end and returns, so an agent can also run one from its own shell to try a workshop change: `ARGS='-p "…"'` on Claude Code, and `ARGS='exec "…"'` on Codex, where `-p` names a configuration profile instead.
+A target given `MCP` first builds that checkout's workshop with its own `make build-local`, which writes `dist/main.js` at the checkout's root, and the agent then spawns it by absolute path. `MCP` defaults to `../pipelex-code-mcp`. The targets read `MCP`, `MCP_VERSION`, `WORKDIR` and `ARGS` from make's command line alone, so a variable of one of those names that your shell exports for another tool is neither taken by a target nor removed from the session it starts. The session never gets the `UV_PYTHON` the Makefile exports for this repository's own `.python-version`, nor a `PYTHON_VERSION` given on make's command line, so a project the agent works in, and the checkout `make build-local` builds, keep their own pin. A target given `MCP_VERSION` builds nothing: it asks npm which version that names and spawns exactly that one through `npx`, so a version npm does not know is refused before the agent starts. `WORKDIR` is where the session starts, which matters because the workshop resolves a `{ path }` file against it; it defaults to this checkout. `ARGS` goes to `claude` or `codex` as it is. An interactive session takes the place of the make process, so start one from a terminal of its own. A headless prompt runs to its end and returns, so an agent can also run one from its own shell to try a workshop change: `ARGS='-p "…"'` on Claude Code, and `ARGS='exec "…"'` on Codex, where `-p` names a configuration profile instead.
 
-- **Claude Code.** The target renders the Claude plugin from this checkout's templates, with the build's own renderer and the launcher pointed at the chosen workshop, into a directory of that workshop's own under `.local-mcp/`, which git ignores. It then starts `claude --plugin-dir` on that copy. A session reads the copy's launcher again whenever it restarts the Pipelex tools, so each workshop has its own copy, and starting another workshop never changes the one a running session uses; starting the same workshop again renders its copy afresh from this checkout's templates. Delete `.local-mcp/` whenever no session runs from it. The copy loads as `pipelex@inline` and takes the place of an installed `pipelex@pipelex-plugins` for that session only, so the skills you run are this checkout's too. Its plugin options arrive empty, since the key saved for the installed plugin is not the copy's, so the workshop takes the key exported in your shell as `PIPELEX_API_KEY`, and the target warns when there is none.
-- **Codex.** The target renders nothing: it starts `codex` with `-c` overrides of the `mcp_servers.pipelex` entry. An entry given that way replaces the plugin's whole, so the overrides forward the variables the target's `env_vars` names, `PIPELEX_API_KEY`, `PIPELEX_BASE_URL` and `PIPELEX_HOME`, by name as the plugin does, and the workshop takes the key from your shell. The skills are whichever copy of the plugin Codex has installed: the published one, or this checkout after `make codex-use-local`.
-- **Mistral Vibe.** There is no target. Set `command = ["node"]` and `args = ["/path/to/pipelex-mcp/dist/main.js"]` in the `pipelex` entry you appended to `~/.vibe/config.toml`, which Vibe reads instead of the fragment in this repository, after `make build-local` in that checkout. A checkout built while `pipelex-mcp` was an npm workspace still holds that layout's `packages/workshop/dist/main.js`, which nothing rebuilds any more and only `make clean` there removes, so never point Vibe at it.
+- **Claude Code.** The target renders the Claude plugin from this checkout's templates, with the build's own renderer and the launcher pointed at the chosen workshop, into a directory of that workshop's own under `.local-mcp/`, which git ignores. It then starts `claude --plugin-dir` on that copy. A session reads the copy's launcher again whenever it restarts the Pipelex tools, so each workshop has its own copy, and starting another workshop never changes the one a running session uses; starting the same workshop again renders its copy afresh from this checkout's templates. Delete `.local-mcp/` whenever no session runs from it. The copy loads as `pipelex-code@inline` and takes the place of an installed `pipelex-code@pipelex-plugins` for that session only, so the skills you run are this checkout's too. Its plugin options arrive empty, since the key saved for the installed plugin is not the copy's, so the workshop takes the key exported in your shell as `PIPELEX_API_KEY`, and the target warns when there is none.
+- **Codex.** The target renders nothing: it starts `codex` with `-c` overrides of the `mcp_servers.pipelex-code` entry. An entry given that way replaces the plugin's whole, so the overrides forward the variables the target's `env_vars` names, `PIPELEX_API_KEY`, `PIPELEX_BASE_URL` and `PIPELEX_HOME`, by name as the plugin does, and the workshop takes the key from your shell. The skills are whichever copy of the plugin Codex has installed: the published one, or this checkout after `make codex-use-local`.
+- **Mistral Vibe.** There is no target. Set `command = ["node"]` and `args = ["/path/to/pipelex-code-mcp/dist/main.js"]` in the `pipelex-code` entry you appended to `~/.vibe/config.toml`, which Vibe reads instead of the fragment in this repository, after `make build-local` in that checkout. A checkout built while `pipelex-code-mcp` was an npm workspace still holds that layout's `packages/workshop/dist/main.js`, which nothing rebuilds any more and only `make clean` there removes, so never point Vibe at it.
 
-The repository's `/pipelex-mcp-source` skill, under `.claude/skills/`, reports which version npm and a local build serve and which version the hosted console should serve, and says which target runs the one you want. Why these are make targets rather than a skill, and how their behaviour was verified, is in [decisions.md](decisions.md), "A local workshop is one make target".
+The repository's `/pipelex-code-mcp-source` skill, under `.claude/skills/`, reports which version npm and a local build serve and which version the hosted console should serve, and says which target runs the one you want. Why these are make targets rather than a skill, and how their behaviour was verified, is in [decisions.md](decisions.md), "A local workshop is one make target".
 
 ## Rendering for an outside target
 

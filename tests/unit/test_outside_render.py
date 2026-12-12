@@ -424,7 +424,7 @@ class TestOutsideRender:
             load_target_config(targets, "skills-only")
         assert check_target_platforms(tmp_path) == [
             "targets/skills-only.toml: platform 'agent-skills' is for outside targets only, rendered by scripts/outside_render.py; "
-            "an in-repo target renders for claude, codex, mistral-vibe or chat"
+            "an in-repo target renders for claude, codex, mistral-vibe or hosted-mcp"
         ]
 
     def test_the_target_s_name_and_layout_reach_the_templates(self, tmp_path: Path) -> None:

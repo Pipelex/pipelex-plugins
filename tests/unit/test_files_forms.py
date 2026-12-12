@@ -50,7 +50,7 @@ def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict
 
 
 def _skill(skill: str, selector: str) -> str:
-    """A skill's workspace form for the selector: the build assistant's `method_dir` or the chat target's `method_id`."""
+    """A skill's workspace form for the selector: the build assistant's `method_dir` or the Pipelex target's `method_id`."""
     return _render("workspace", [skill], selector)[Path(f"skills/{skill}/SKILL.md")]
 
 
@@ -253,7 +253,7 @@ class TestFilesForms:
     @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize", "pipelex-inputs"])
     def test_the_replacement_reads_what_it_overwrites_before_its_first_write(self, skill: str) -> None:
         """A restore can put the draft back only from what was read before the first write, and a landed write whose
-        verdict fails mid-replacement is not taken for a failed one; neither guard reaches the chat target's form,
+        verdict fails mid-replacement is not taken for a failed one; neither guard reaches the Pipelex target's form,
         which replaces no draft."""
         body = _skill(skill, "method_dir")
         read, write, failed = (

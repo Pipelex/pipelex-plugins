@@ -4,10 +4,10 @@ description: Carry an MTHDS method between a bundle directory and the Pipelex me
 {%- set skill_tools = ["Bash(git status:*)", "Read", "Grep", "Glob"] %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__{{ tools.list_methods }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.publish_method }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.get_method }}
+  - {{ claude_tool_prefix }}{{ tools.list_methods }}
+  - {{ claude_tool_prefix }}{{ tools.save_method }}
+  - {{ claude_tool_prefix }}{{ tools.publish_method }}
+  - {{ claude_tool_prefix }}{{ tools.get_method }}
 {%- endif %}
 ---
 
@@ -30,7 +30,7 @@ Every gesture between a bundle directory and the organization's catalog: [list a
 
 ## List and find
 
-`{{ tools.list_methods }}`: `query` matches name and description **server-side**, case-insensitively, and `cursor` takes a previous `next_cursor`. Report each method's **name and description** and the `mt_…` id of any method about to be acted on.
+`{{ tools.list_methods }}`: `query` matches name and description **server-side**, case-insensitively, and `cursor` a previous `next_cursor`. Report each method's **name and description** and the `mt_…` id of any method to be acted on.
 
 ## Save
 
@@ -38,7 +38,7 @@ The target is a bundle directory.
 
 1. **Gather the bundle's files** as the convention below says, and submit them as `files` with the **root file first** — the one carrying the bundle's `domain` header, usually `main.mthds` — because the platform derives the method's listed description from the first file and the workshop reads nothing above its directory. {% set validate_call_root_first = false %}{% set validate_call_inline %}gets no link file, and an inline update loses the guard against a newer draft. So **a save takes the path form**. When the workshop refuses a path, read [link-file.md](references/link-file.md) before offering to save inline, which waits for the user's yes.{% endset %}{% set validate_call_folder = false %}{% set validate_call_templates = false %}{% include "skills/shared/validate-call.md.j2" %}
 2. **Decide the arm from `pipelex-method.json` beside the root file.** When it is there, this is an **update**: pass its `method_id` and nothing else from it. **Never pass its `synced_updated_at` or its `name`** unless a reference says to: the workshop sends the link's token itself, and a `name` renames the method. When it is not, this is a **creation**: ask the user for the name, proposing the bundle's `description` in a few words or its `domain` in plain words (`summarize_pdf` → *Summarize PDF*). Never pass `link_dir`: omitted, the link goes beside the root file.
-3. **Decide `python`.** It replaces the stored Python as a set: omitting it preserves the stored set, sending files replaces them all, and sending `[]` clears them. **A bundle with no `PipeFunc` sends no `python` at all**, and `[]` goes only when the user has asked for the stored Python to be cleared. With a `PipeFunc`, read [python.md](references/python.md) before choosing any file: **which `.py` files are the method's is this skill's judgement, not the tool's**, and a file sent by mistake is uploaded to the catalog, where nothing validates it. When it is unclear, ask; do not sweep the directory.
+3. **Decide `python`.** It replaces the stored Python as a set: omitting it keeps the stored set, files replace them all, and sending `[]` clears them. **A bundle with no `PipeFunc` sends no `python` at all**, and `[]` goes only when the user has asked for the stored Python to be cleared. With a `PipeFunc`, read [python.md](references/python.md) before choosing any file: **which `.py` files are the method's is this skill's judgement, not the tool's**, and a file sent by mistake is uploaded to the catalog, where nothing validates it. When it is unclear, ask; do not sweep the directory.
 4. **Say what is about to happen, in one line**, then call `{{ tools.save_method }}`: *Saving the draft of **Summarize PDF** (`mt_abc123`) on `api.pipelex.com` from `methods/summarize_pdf/`*, or *Creating a new method **Summarize PDF***. With a `PipeFunc`, say in the same breath: {% include "skills/shared/pipefunc-warning.md.j2" %} {% include "skills/shared/template-not-stored.md.j2" %}
 5. **Report** `saved` (`created`, `updated` or `renamed`; a rename moves nothing on disk), the `method_id`, the new `updated_at` and the `api_host`, and **the tool's own words on what `mt_…@draft` and the bare id run now**. Relay `link_file`: on a fresh link, tell the user to **commit `pipelex-method.json`**, so a teammate's save writes this method's draft; on `written: false`, read [link-file.md](references/link-file.md) before saying anything about the link. **Never tell this directory it is unlinked** unless the tool says no link survives: that advice, a `method_id` passed by hand, is how somebody else's method gets overwritten.
 

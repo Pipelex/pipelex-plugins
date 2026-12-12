@@ -15,7 +15,7 @@ Pipelex lets you build AI methods with your coding agent and run them anywhere: 
 **2. Save your Pipelex key.** Run this once in a terminal, for every agent:
 
 ```bash
-npx -y @pipelex/mcp@latest login
+npx -y @pipelex/code-mcp@latest login
 ```
 
 It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your organization and saves it on your machine, where the Pipelex tools find it in every agent. It needs Node.js 24.14.1 or later on your `PATH`, as the plugin does, so check with `node --version` first. In Windows PowerShell, type `npx.cmd` where this line says `npx`.
@@ -57,7 +57,7 @@ mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
 ln -s ~/.local/share/pipelex-plugins/pipelex-vibe "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
 
 # Add the Pipelex tools to Vibe
-vibe mcp add pipelex --transport stdio --command npx --arg=-y --arg @pipelex/mcp@latest --startup-timeout-sec 60
+vibe mcp add pipelex --transport stdio --command npx --arg=-y --arg @pipelex/code-mcp@latest --startup-timeout-sec 60
 ```
 
 Then start a new Vibe session, where `/plugins` lists the plugin. Vibe has no plugin marketplace, so it loads the plugin from your copy of its repository, and the Pipelex tools go in your Vibe configuration, which starts them in your project. The tools use the key the login saved; to have the hook validate your methods too, export the key in the shell you start Vibe from, `export PIPELEX_API_KEY=plx_sk_...` (create one in your console at [app.pipelex.com](https://app.pipelex.com)). Requires Mistral Vibe 3.0.4 or later, on macOS or Linux. The plugin's hook and the Pipelex tools run on Node.js, so you need Node.js 24.14.1 or later on your `PATH`.
@@ -137,22 +137,22 @@ The tools the skills call to validate a method, prepare its inputs, run it, gene
 
 ## Other places it runs
 
-**Claude Code in the Claude desktop app's Code tab** shares the terminal's plugins, so a plugin installed with the commands above is there too. The Pipelex tools find the login's key there; for the hook's validation, set the key in the plugin's settings with `/plugin configure pipelex@pipelex-plugins`. **Codex in the ChatGPT desktop app**, on macOS, takes the plugin from the same marketplace, added once from the terminal, and a plugin installed with the commands above is there too. **Mistral Vibe's desktop app and VS Code extension** share the Vibe CLI's configuration, but the plugin is tested in the Vibe CLI only. [The Mistral Vibe install, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#mistral-vibe).
+**Claude Code in the Claude desktop app's Code tab** shares the terminal's plugins, so a plugin installed with the commands above is there too. The Pipelex tools find the login's key there; for the hook's validation, set the key in the plugin's settings with `/plugin configure pipelex-code@pipelex-plugins`. **Codex in the ChatGPT desktop app**, on macOS, takes the plugin from the same marketplace, added once from the terminal, and a plugin installed with the commands above is there too. **Mistral Vibe's desktop app and VS Code extension** share the Vibe CLI's configuration, but the plugin is tested in the Vibe CLI only. [The Mistral Vibe install, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#mistral-vibe).
 
 **On Windows**, the plugin runs in Claude Code, in the terminal and in the Claude desktop app, with PowerShell alone: it needs Node.js 24.14.1 or later and no Git Bash. Codex and Mistral Vibe on Windows are not covered yet. [Claude Code on Windows](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#claude-code-on-windows).
 
-Every agent's install from the terminal and from its desktop app, updates and removal, and which Pipelex product each app takes, are in [Install the Pipelex plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md).
+Every agent's install from the terminal and from its desktop app, updates and removal, and which Pipelex product each app takes, are in [Install the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md).
 
 ## Configuration
 
-- **API key.** `npx -y @pipelex/mcp@latest login` creates one in your browser and saves it in `~/.pipelex/.env`, where the Pipelex tools read it in every agent. A key you give the agent wins over it, and only such a key reaches the hook, which validates with it: in Claude Code, the plugin configuration dialog, which stores the key in your system keychain, or else `PIPELEX_API_KEY` in your environment; in Codex and Mistral Vibe, `PIPELEX_API_KEY` exported in your shell. Keys are also created in your console at [app.pipelex.com](https://app.pipelex.com). [The key, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#the-key-in-claude-code).
-- **Base URL.** Never asked for: the plugin uses the hosted API, `https://api.pipelex.com`. To reach another deployment, export `PIPELEX_BASE_URL` in the shell you start the agent from (in Mistral Vibe, which hands its tools no `PIPELEX_` variable, add `--env PIPELEX_BASE_URL=<api origin>` to its `vibe mcp add` command as well, the export being what the hook reads), or run the login as `PIPELEX_BASE_URL=<api origin> PIPELEX_APP_URL=<app origin> npx -y @pipelex/mcp@latest login`, which signs in to that deployment's app and saves its API's address beside the key in `~/.pipelex/.env`; the saved address is used only with the saved key, so leave the plugin dialog's key field empty and `PIPELEX_API_KEY` unset. [The base URL, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#another-pipelex-deployment).
+- **API key.** `npx -y @pipelex/code-mcp@latest login` creates one in your browser and saves it in `~/.pipelex/.env`, where the Pipelex tools read it in every agent. A key you give the agent wins over it, and only such a key reaches the hook, which validates with it: in Claude Code, the plugin configuration dialog, which stores the key in your system keychain, or else `PIPELEX_API_KEY` in your environment; in Codex and Mistral Vibe, `PIPELEX_API_KEY` exported in your shell. Keys are also created in your console at [app.pipelex.com](https://app.pipelex.com). [The key, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#the-key-in-claude-code).
+- **Base URL.** Never asked for: the plugin uses the hosted API, `https://api.pipelex.com`. To reach another deployment, export `PIPELEX_BASE_URL` in the shell you start the agent from (in Mistral Vibe, which hands its tools no `PIPELEX_` variable, add `--env PIPELEX_BASE_URL=<api origin>` to its `vibe mcp add` command as well, the export being what the hook reads), or run the login as `PIPELEX_BASE_URL=<api origin> PIPELEX_APP_URL=<app origin> npx -y @pipelex/code-mcp@latest login`, which signs in to that deployment's app and saves its API's address beside the key in `~/.pipelex/.env`; the saved address is used only with the saved key, so leave the plugin dialog's key field empty and `PIPELEX_API_KEY` unset. [The base URL, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#another-pipelex-deployment).
 - **Without a key**, the hook still lints and formats every edit and skips only the validation, and the skills that need the Pipelex tools stop and say how to set one: the login. The hook never blocks an edit because Node.js is missing or the API is unreachable.
 - **Privacy.** With a key set, each validation sends the edited file's method to the Pipelex API, as the tree a run would send: its `.mthds` files and every other file beside them that the MTHDS membership rule keeps, leaving out names starting with a dot, such as `.env`, a run's inputs file, and what a `.gitignore` inside the method's directory (the one holding its `METHODS.toml`, else the edited file's) or `METHODS.toml`'s `exclude` keeps out. Files that look like secrets, named like a key or credentials file or holding a private key or a provider's key, stay on your machine too, and the hook names them in a note. A `.gitignore` above that directory, such as your repository's root one, keeps nothing out, and the screen only recognizes well-known shapes, so keep keys and credentials out of a method's directory, or list them in a `.gitignore` inside it. Your test documents never join the method's tree: `/pipelex-inputs` uploads each of your files from where it lies and `/pipelex-synthetic-inputs` makes its files in a temporary directory, so the method's directory receives nothing but the `inputs.json` naming them, which the rule leaves out. Leave the key unset, in the dialog and in your environment, to keep the hook's checks on your machine.
 
 ## Documentation
 
-- [Install the Pipelex plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md): Claude Code, Codex and Mistral Vibe, from the terminal or the desktop app, with updates and removal, and which Pipelex product each app takes.
+- [Install the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md): Claude Code, Codex and Mistral Vibe, from the terminal or the desktop app, with updates and removal, and which Pipelex product each app takes.
 - [The skills and the Pipelex tools](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/skills.md): what each skill does and needs, and the tools it calls.
 - [The validation hook](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/hooks.md): the checks it runs, on each agent, and what it does when something is missing.
 - [Develop the plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/development.md): the build, the checks, and running your changes in your own agent.
@@ -161,7 +161,7 @@ Every agent's install from the terminal and from its desktop app, updates and re
 
 ## Develop
 
-The plugin is rendered from the Jinja2 templates in `templates/` into one output per agent. Edit the templates, never the generated `pipelex/`, `pipelex-codex/` or `pipelex-vibe/` trees.
+The repository ships two plugins rendered from the same Jinja2 templates in `templates/`: the Pipelex Code plugin, `pipelex-code`, for coding agents, with one output per agent, and the Pipelex plugin, `pipelex`, for agents that reach the hosted Pipelex MCP, in testing. Edit the templates, never the generated `pipelex-code/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` trees.
 
 ```bash
 make build         # render every target

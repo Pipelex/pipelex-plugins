@@ -1,7 +1,7 @@
-"""The Claude plugin's workshop launcher, `hooks/launch-pipelex-mcp.mjs`, started as the manifest says.
+"""The Claude plugin's workshop launcher, `hooks/launch-pipelex-code-mcp.mjs`, started as the manifest says.
 
-The manifest spawns `node <root>/hooks/launch-pipelex-mcp.mjs` with no shell, and the launcher spawns `npx -y
-@pipelex/mcp@latest`: by name on macOS and Linux, and on Windows through npm's `npx-cli.js` beside the Node binary, or
+The manifest spawns `node <root>/hooks/launch-pipelex-code-mcp.mjs` with no shell, and the launcher spawns `npx -y
+@pipelex/code-mcp@latest`: by name on macOS and Linux, and on Windows through npm's `npx-cli.js` beside the Node binary, or
 through the shell when that file is absent. The hermetic tests run the launcher on a copy of the Node binary whose
 directory holds a stand-in `npx-cli.js`, with a stand-in `npx` first on the `PATH`, so each test sees which way the
 launcher went. The last tests start the real workshop from npm and the real Claude Code CLI.
@@ -30,7 +30,7 @@ IS_WINDOWS = sys.platform == "win32"
 LAUNCHER_TIMEOUT_SECONDS = 60
 # The first `npx` start of the workshop fills the npm cache, which takes a while on a cold runner.
 WORKSHOP_TIMEOUT_SECONDS = 300
-SHIPPED_ARGS = ["-y", "@pipelex/mcp@latest"]
+SHIPPED_ARGS = ["-y", "@pipelex/code-mcp@latest"]
 # Set by the Windows job, which installs the Claude Code CLI: there a missing `claude` is a failure, never a skip.
 REQUIRE_CLAUDE_CLI = "PIPELEX_PLUGINS_REQUIRE_CLAUDE_CLI"
 # Set, to any value, it stops cmd.exe looking for a command in the current directory before the PATH.
@@ -380,7 +380,7 @@ class TestMcpLauncher:
         self, workshop: tuple[subprocess.Popen[str], _LineReader]
     ) -> None:
         """The proof the item asks for: `node <launcher>`, spawned with no shell from a root holding a space, reaches the real
-        `@pipelex/mcp` through `npx`, which completes an MCP `initialize` and lists its tools. Needs the npm registry."""
+        `@pipelex/code-mcp` through `npx`, which completes an MCP `initialize` and lists its tools. Needs the npm registry."""
         process, reader = workshop
         _send(
             process,
