@@ -16,6 +16,7 @@ import pytest
 
 from scripts.check import ARGUMENT_PLACEHOLDER_PATTERN, load_tool_vocabulary, load_version_floors
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 
 class TestPipelexIntegrateSkill:
@@ -91,7 +92,7 @@ class TestPipelexIntegrateSkill:
     )
 
     # `orphans[]` is always present and empty when clean; `drifts[]` is present only when non-empty
-    # (`pipelex-mcp/SPEC.md` → `drifts?: unknown[]; // present when non-empty`). So the field the
+    # (`pipelex-code-mcp/SPEC.md` → `drifts?: unknown[]; // present when non-empty`). So the field the
     # continuing branch is read off is ABSENT in exactly the case that branch must recognise, and a
     # region telling an agent to read two lists owes it that the missing one is the empty one.
     ABSENT_DRIFTS_IS_EMPTY = re.compile(r"present only when (?:it is )?non-empty", re.IGNORECASE)
@@ -307,7 +308,7 @@ class TestPipelexIntegrateSkill:
         assert "which is why the call site is typed and run against `main_pipe.pipe_ref`" in self.decisions
         # The skill keeps the condition, the pointer at it, and the stop a model must not talk its way past.
         pointer = self.the_line(body, "No `main_pipe` (")
-        assert "`@pipelex/mcp` {{ floors.pipelex_mcp }} or earlier" in pointer
+        assert "a workshop at {{ floors.pipelex_code_mcp }} or earlier" in pointer
         assert "[references/signature-fallback.md](references/signature-fallback.md) before step 4" in pointer
         assert "never guess the output concept" in self.the_line(body, "| no signature, by address or id |")
         # Two calls want the ceremonial envelope since `pipelex-explain` gained a
@@ -411,7 +412,7 @@ class TestPipelexIntegrateSkill:
         `is_current`; anything that also drifted ends the run.**
 
         What this test guards is the *condition*, because the condition is the whole decision and its
-        absence is what made the first implementation green and wrong. `pipelex-mcp` sets
+        absence is what made the first implementation green and wrong. `pipelex-code-mcp` sets
         `is_current: false` the moment a directory holds an orphan, so there is no
         success-with-orphans verdict to branch on: a branch phrased on the verdict is unreachable,
         and a branch phrased on nothing is a blanket exemption that swallows real drift. So the region
@@ -2186,7 +2187,7 @@ class TestPipelexIntegrateSkill:
         for rule in self.RULES:
             assert body.count(rule) == 1, f"{target_name}: {rule!r} is stated {body.count(rule)} times"
         if target_name == "prod":
-            assert "mcp__plugin_pipelex_pipelex__mthds_codegen" in body
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_codegen" in body
             assert "none means offering `/pipelex-scaffold`" in body
         else:
             assert "mcp__" not in body

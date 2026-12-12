@@ -238,7 +238,7 @@ class TestPipelexSyntheticInputsSkillShape:
         constants map from it."""
         body = self.render(target_name)
         assert "and an `xlsx`'s layout" in self.the_line(body, "- `constraints`:")
-        synthetic = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         assert "**A workbook's layout follows the steps that take it**" in synthetic
         assert "`layout: plain, sheet: Feuil1, header_row: 3, totals: yes`" in synthetic
         assert "`layout: table, name: Expenses`" in synthetic
@@ -267,7 +267,7 @@ class TestPipelexSyntheticInputsSkillShape:
         assert "prints this invocation's temporary directory" in self.the_line(body, "**Rung 1 — `uv --version` answers**")
         assert "./inputs/" not in body
         assert ".gitignore` holding `*`" not in body, "nothing the factory writes by default lies in a tree it must mark"
-        synthetic = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         assert "`<tmp>` being a temporary directory made once for the preparation with `node -p " in synthetic
         assert "For a case's copies, `<output_dir>/inputs/` stands in for `<tmp>`" in synthetic
         assert "No `target` lies beside the method" in synthetic

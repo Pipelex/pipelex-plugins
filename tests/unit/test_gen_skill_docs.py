@@ -19,6 +19,7 @@ from scripts.gen_skill_docs import (
     CODEX_DISCOVERY_MARKETPLACE_SRC,
     HOOK_TEMPLATES_BY_PLATFORM,
     INCLUDE_ONLY_SKILLS,
+    LOCAL_MCP_SERVER_NAME,
     MCP_TEMPLATES_BY_PLATFORM,
     SHARED_TEMPLATES,
     STATIC_HOOK_ASSETS_BY_PLATFORM,
@@ -39,6 +40,7 @@ from scripts.gen_skill_docs import (
     static_asset_mismatches,
     static_asset_outputs,
 )
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 DEFAULT_VARS: dict[str, str | bool] = {"marketplace_name": "pipelex-plugins", "plugin_name": "pipelex", "platform": "claude"}
 
@@ -64,14 +66,14 @@ FRONTMATTER_BODY = '{%- if platform == "claude" -%}\nallowed-tools:\n  - Bash\n{
 
 
 # Minimal hook templates for every platform. render_templates declares hooks
-# per platform (Claude: hooks.json + check-mthds.mjs + launch-pipelex-mcp.mjs; Codex: codex-hooks.json;
+# per platform (Claude: hooks.json + check-mthds.mjs + launch-pipelex-code-mcp.mjs; Codex: codex-hooks.json;
 # Vibe: ai.mistral.vibe/hooks.toml + check-mthds-vibe.sh + the mcp/vibe-mcp.toml
 # launcher fragment), so any test tree that reaches skill/hook rendering must
 # provide them or render fails with "hook template not found".
 HOOK_TEMPLATE_BODIES = {
     "hooks/hooks.json.j2": '{"hooks": {"PostToolUse": []}}\n',
     "hooks/check-mthds.mjs.j2": "process.exit(0);\n",
-    "hooks/launch-pipelex-mcp.mjs.j2": "process.exit(0);\n",
+    "hooks/launch-pipelex-code-mcp.mjs.j2": "process.exit(0);\n",
     "hooks/codex-hooks.json.j2": '{"hooks": {"PostToolUse": []}}\n',
     "hooks/check-mthds-codex.sh.j2": "#!/usr/bin/env bash\nexit 0\n",
     "ai.mistral.vibe/hooks.toml.j2": (
@@ -91,12 +93,14 @@ STATIC_ASSET_BODIES = {
 
 
 def _default_tool_names(text: str) -> str:
-    """`text` with each `{{ tools.<role> }}` replaced by the name `[vars.tools]` in targets/defaults.toml gives it.
+    """`text` with each `{{ tools.<role> }}` replaced by the name `[vars.tools]` in targets/defaults.toml gives it,
+    and each `{{ claude_tool_prefix }}` by the Pipelex Code plugin's derived prefix.
 
     A template names its tools through the vocabulary (docs/build-targets.md, "The tool vocabulary"), so a
     test that reads a template's source for a sentence naming a tool reads it as every in-repo target renders it.
     """
     tools = load_tool_vocabulary(Path(__file__).parents[2])
+    text = text.replace("{{ claude_tool_prefix }}", CLAUDE_TOOL_PREFIX)
     return re.sub(r"\{\{ tools\.([a-z_]+) \}\}", lambda match: tools[match.group(1)], text)
 
 
@@ -220,7 +224,7 @@ def _create_codex_tree(tmp_path: Path) -> Path:
     targets_dir.mkdir()
     (targets_dir / "defaults.toml").write_text(
         '[vars]\nmarketplace_name = "pipelex-plugins"\nplatform = "claude"\n\n'
-        '[vars.mcp_server]\ncommand = "npx"\nargs = ["-y", "@pipelex/mcp@latest"]\nenv_vars = ["PIPELEX_API_KEY", "PIPELEX_BASE_URL"]\n\n'
+        '[vars.mcp_server]\ncommand = "npx"\nargs = ["-y", "@pipelex/code-mcp@latest"]\nenv_vars = ["PIPELEX_API_KEY", "PIPELEX_BASE_URL"]\n\n'
         '[vars.mcp_server.user_config.api_key]\ntype = "string"\ntitle = "Pipelex API key"\ndescription = "Key."\nsensitive = true\n\n'
         '[vars.mcp_server.user_config.base_url]\ntype = "string"\ntitle = "Pipelex API base URL"\ndescription = "URL."\n'
     )
@@ -730,7 +734,7 @@ class TestTargetConfig:
         assert config.include_skills is None
 
     REPO_ROOT = Path(__file__).parents[2]
-    DEV_OVERRIDE = '\n[vars.mcp_server]\ncommand = "node"\nargs = ["../pipelex-mcp/dist/main.js"]\n'
+    DEV_OVERRIDE = '\n[vars.mcp_server]\ncommand = "node"\nargs = ["../pipelex-code-mcp/dist/main.js"]\n'
 
     def test_the_dev_override_keeps_the_credential_wiring(self, tmp_path: Path) -> None:
         """The override `docs/build-targets.md` advertises sets `command` and `args` alone.
@@ -748,24 +752,24 @@ class TestTargetConfig:
         defaults_server = load_defaults(self.REPO_ROOT / "targets")["mcp_server"]
         assert isinstance(defaults_server, dict)
         config = load_target_config(targets, "prod")
-        assert config.template_vars["mcp_server"] == {**defaults_server, "command": "node", "args": ["../pipelex-mcp/dist/main.js"]}
+        assert config.template_vars["mcp_server"] == {**defaults_server, "command": "node", "args": ["../pipelex-code-mcp/dist/main.js"]}
 
         manifest = make_plugin_json(self.REPO_ROOT, config)
         assert manifest["userConfig"] == defaults_server["user_config"]
         assert manifest["mcpServers"] == {
-            "pipelex": {
+            LOCAL_MCP_SERVER_NAME: {
                 "type": "stdio",
                 "command": "node",
-                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"],
                 "env": {"PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}"},
             }
         }
         rendered = render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, config.template_vars, include_skills=[], target_name="prod")
-        launcher = rendered[self.REPO_ROOT / "hooks" / "launch-pipelex-mcp.mjs"]
+        launcher = rendered[self.REPO_ROOT / "hooks" / "launch-pipelex-code-mcp.mjs"]
         hook = rendered[self.REPO_ROOT / "hooks" / "check-mthds.mjs"]
         assert "env.PIPELEX_API_KEY = process.env.PIPELEX_PLUGIN_API_KEY;" in launcher
         assert "env.PIPELEX_API_KEY = process.env.CLAUDE_PLUGIN_OPTION_API_KEY;" in hook
-        assert 'const COMMAND = "node";\nconst ARGS = ["../pipelex-mcp/dist/main.js"];' in launcher
+        assert 'const COMMAND = "node";\nconst ARGS = ["../pipelex-code-mcp/dist/main.js"];' in launcher
 
     def test_the_plugin_asks_for_the_key_alone(self) -> None:
         """The base URL is not a plugin option: the hosted API is the default, and another plane is
@@ -776,7 +780,7 @@ class TestTargetConfig:
         user_config = defaults_server["user_config"]
         assert isinstance(user_config, dict)
         assert set(cast("dict[str, object]", user_config)) == {"api_key"}
-        manifest = json.loads((self.REPO_ROOT / "pipelex" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.REPO_ROOT / "pipelex-code" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         assert set(manifest["userConfig"]) == {"api_key"}
         assert "PIPELEX_PLUGIN_BASE_URL" not in json.dumps(manifest)
 
@@ -833,7 +837,7 @@ class TestPluginManifests:
     def test_claude_plugin_json_declares_mcp_server_with_user_config(self, tmp_path: Path) -> None:
         """With a user_config block, the Claude manifest declares userConfig
         (prompted at enable time) and routes the MCP spawn through the
-        launch-pipelex-mcp.mjs launcher run by `node`, injecting each option as
+        launch-pipelex-code-mcp.mjs launcher run by `node`, injecting each option as
         PIPELEX_PLUGIN_<KEY> via `${user_config.*}` substitution — the only
         credential channel on GUI launches (Claude Desktop has no shell env).
 
@@ -849,10 +853,10 @@ class TestPluginManifests:
             "base_url": {"type": "string", "title": "Pipelex API base URL", "description": "URL."},
         }
         assert plugin_json["mcpServers"] == {
-            "pipelex": {
+            LOCAL_MCP_SERVER_NAME: {
                 "type": "stdio",
                 "command": "node",
-                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"],
                 "env": {
                     "PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}",
                     "PIPELEX_PLUGIN_BASE_URL": "${user_config.base_url}",
@@ -872,10 +876,10 @@ class TestPluginManifests:
         plugin_json = make_plugin_json(tree, config)
         assert "userConfig" not in plugin_json
         assert plugin_json["mcpServers"] == {
-            "pipelex": {
+            LOCAL_MCP_SERVER_NAME: {
                 "type": "stdio",
                 "command": "node",
-                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"],
+                "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"],
             }
         }
 
@@ -888,9 +892,9 @@ class TestPluginManifests:
         config = load_target_config(tree / "targets", "codex")
         plugin_json = make_plugin_json(tree, config)
         assert plugin_json["mcpServers"] == {
-            "pipelex": {
+            LOCAL_MCP_SERVER_NAME: {
                 "command": "npx",
-                "args": ["-y", "@pipelex/mcp@latest"],
+                "args": ["-y", "@pipelex/code-mcp@latest"],
                 "env_vars": ["PIPELEX_API_KEY", "PIPELEX_BASE_URL"],
             }
         }
@@ -993,16 +997,16 @@ class TestSkillFailureDiscipline:
         spawn. Renders the real templates with real target vars."""
         bodies, credentials = self._render_mcp_skills(target_name)
         for skill, body in bodies.items():
-            assert "the Pipelex MCP server isn't connected: STOP" in body, f"{target_name}/{skill}: the absent-tool stop left the skill"
+            assert "the Pipelex workshop isn't connected: STOP" in body, f"{target_name}/{skill}: the absent-tool stop left the skill"
             assert "(../shared/credentials.md#the-tool-is-absent)" in body, f"{target_name}/{skill}: the stop must point at the connection reference"
-        assert "npx -y @pipelex/mcp@latest" in credentials, f"{target_name}: stale launcher command in the connection message"
+        assert "npx -y @pipelex/code-mcp@latest" in credentials, f"{target_name}: stale launcher command in the connection message"
         if manifest_spawns:
             assert "plugin manifest spawns" in credentials, f"{target_name}: missing manifest-spawn diagnostic"
         else:
             absent = credentials.split("## The tool is absent", 1)[1].split("## Where the key comes from", 1)[0]
             assert "plugin manifest spawns" not in credentials, f"{target_name}: Vibe's plugin declares no server"
             assert "`mcp/vibe-mcp.toml`" in absent, f"{target_name}: Vibe's message must point at the shipped MCP fragment"
-            assert "append the plugin's `mcp/vibe-mcp.toml`, which is `plugins/pipelex/mcp/vibe-mcp.toml` in that file's directory" in absent, (
+            assert "append the plugin's `mcp/vibe-mcp.toml`, which is `plugins/pipelex-code/mcp/vibe-mcp.toml` in that file's directory" in absent, (
                 f"{target_name}: Vibe's message must say where the entry to append is, in words every shell's user can follow"
             )
             assert "`$VIBE_HOME/config.toml` when `VIBE_HOME` is set" in absent, f"{target_name}: name the file Vibe reads (L-260912-cd8054)"
@@ -1038,7 +1042,7 @@ class TestSkillFailureDiscipline:
                 f"{target_name}/{skill}: the credential sentence lives in shared/credentials.md"
             )
         # The user types it, so it names the spelling Windows PowerShell 5.1 runs too (L-261128-8b0b26).
-        login = "**`npx -y @pipelex/mcp@latest login`** (`npx.cmd` on Windows)"
+        login = "**`npx -y @pipelex/code-mcp@latest login`** (`npx.cmd` on Windows)"
         assert login in body, f"{target_name}: a key error is answered by the workshop's login"
         assert "does not count" not in body, f"{target_name}: a key saved by a login reaches the server now"
         assert "The pipelex CLI's `pipelex login` saves to the same file, so a key it saved counts too." in body
@@ -1090,9 +1094,9 @@ class TestSharedSkillIncludes:
 
     # A sentence from each shared block, and the include that owns it.
     SHARED_BLOCK_OWNERS: ClassVar[dict[str, str]] = {
-        "The Pipelex plugin's MCP server isn't connected —": "skills/shared/credentials.md.j2",
+        "The Pipelex Code plugin's MCP server isn't connected —": "skills/shared/credentials.md.j2",
         "The server authenticates to the API with": "skills/shared/credentials.md.j2",
-        "the Pipelex MCP server isn't connected: STOP": "skills/shared/mcp-requirements.md.j2",
+        "the Pipelex workshop isn't connected: STOP": "skills/shared/mcp-requirements.md.j2",
         "Prefer the path form ": "skills/shared/validate-call.md.j2",
         "now stale and offer": "skills/shared/stale-types-notice.md.j2",
         "`PipeFunc` is experimental": "skills/shared/pipefunc-warning.md.j2",
@@ -1225,7 +1229,7 @@ class TestSharedSkillIncludes:
     @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
     def test_the_submission_convention_names_the_workshop_s_path_containment(self, target_name: str) -> None:
         """`L-260923-019e50`: the local workshop refuses a `{ path }` item that resolves
-        outside its own working directory, an absolute one included (`pipelex-mcp`,
+        outside its own working directory, an absolute one included (`pipelex-code-mcp`,
         `src/local/files.ts`). The include used to say "pass an absolute one" as though
         that were enough, so a session launched below or beside the bundle met the
         refusal with no cure. Every skill that submits a bundle now names the refusal
@@ -1237,7 +1241,7 @@ class TestSharedSkillIncludes:
         Every skill but the catalog's save passes the bundle directory as `method_dir`, and the workshop
         finds the `.mthds` files and the template files their `PipeDocGen` steps name, lists
         what it sent in `files_sent`, and keeps out what a `.gitignore` inside the folder
-        excludes, which is how a saved run stays out of the method (`pipelex-mcp`, SPEC.md,
+        excludes, which is how a saved run stays out of the method (`pipelex-code-mcp`, SPEC.md,
         "The method folder"). Its sentence ends on the pointer to the language reference's
         fallback for a workshop older than the folder form, which lists the files instead.
         The catalog's save keeps the listing form, since `mthds_save_method` takes no folder.
@@ -1509,7 +1513,7 @@ class TestPipelexRunSkill:
 
     def test_a_refused_dir_is_retried_into_the_default_folder(self) -> None:
         """`dir` is relative to the workshop's own working directory and an absolute
-        path is refused before the run is read. Since `@pipelex/mcp` 0.18.0 an omitted
+        path is refused before the run is read. Since `@pipelex/code-mcp` 0.18.0 an omitted
         `dir` saves into `runs/<run_id>/`, not the working directory itself, so the retry
         without it lands where step 7 would have saved, and a completed run must not
         read as a failed save."""
@@ -1586,7 +1590,7 @@ class TestPipelexRunSkill:
         only a lab case keeps `inputs.json` naming its copies with the prepared values
         beside it. An example still writing a prepared file beside a method, or still
         saying that preparation never rewrites `inputs.json`, teaches the retired layout."""
-        references = self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references"
+        references = self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
         texts = {"SKILL.md.j2": self.inputs_skill} | {path.name: path.read_text(encoding="utf-8") for path in sorted(references.glob("*.md"))}
         for name, text in texts.items():
             for retired in (
@@ -1624,7 +1628,7 @@ class TestPipelexRunSkill:
         assert body.index("Skip the call for the Template strategy") < delete
         assert delete < body.index("Skip the call too **when every file-ish value is already")
         assert delete < body.index("If the user declines, stop before the call")
-        errors = (Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(
+        errors = (Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(
             encoding="utf-8"
         )
         assert "the skill's step 5 deleted any earlier one before the call" in errors
@@ -1637,7 +1641,7 @@ class TestPipelexRunSkill:
         upload the same bytes. A directory per list input, its files named by position,
         leaves no name two values can share — and a worked example is what a model
         copies, so none of them may show a list flat under `inputs/`."""
-        references = Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references"
+        references = Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
         user_data = (references / "user-data.md").read_text(encoding="utf-8")
         synthetic = (references / "synthetic.md").read_text(encoding="utf-8")
         assert "A list input's files go in a directory named after the input, each named by its position" in user_data
@@ -1648,11 +1652,13 @@ class TestPipelexRunSkill:
 
     def test_a_case_s_copy_is_never_linked(self) -> None:
         """The reference used to offer a symlink beside a copy in the bundle's folder, which the
-        workshop refuses as a method's folder (`pipelex-mcp`, SPEC.md, "The method folder"). Since
+        workshop refuses as a method's folder (`pipelex-code-mcp`, SPEC.md, "The method folder"). Since
         `L-260924-208499` only a lab case gets copies, and a link there names a path on this machine,
         so the case would not run from another clone. A link an earlier preparation left behind is
         replaced by a copy of its target."""
-        user_data = (Path(__file__).parents[2] / "pipelex" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(encoding="utf-8")
+        user_data = (Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(
+            encoding="utf-8"
+        )
         assert "or symlink" not in user_data
         assert "**Never link it there**: a link names a path on this machine, which no other clone holds." in user_data
         assert "A link an earlier preparation left in `inputs/` is replaced by a copy of the file it points to, under the same name" in user_data
@@ -1714,11 +1720,11 @@ class TestPipelexRunSkill:
         inputs = next(content for path, content in rendered.items() if path.match("skills/pipelex-inputs/SKILL.md"))
         run = next(content for path, content in rendered.items() if path.match("skills/pipelex-run/SKILL.md"))
         for tool in ("mthds_run", "mthds_run_status", "mthds_run_results", "mthds_download_artifacts"):
-            assert f"mcp__plugin_pipelex_pipelex__{tool}" not in inputs, f"{target_name}: pipelex-inputs still declares {tool}"
+            assert f"{CLAUDE_TOOL_PREFIX}{tool}" not in inputs, f"{target_name}: pipelex-inputs still declares {tool}"
         assert f"`{config.template_vars['skill_prefix']}pipelex-run`" in inputs, f"{target_name}: pipelex-inputs must hand the run over"
         if target_name == "prod":
             for tool in ("mthds_run", "mthds_run_status", "mthds_run_results", "mthds_download_artifacts"):
-                assert f"mcp__plugin_pipelex_pipelex__{tool}" in run, f"{target_name}: pipelex-run must declare {tool}"
+                assert f"{CLAUDE_TOOL_PREFIX}{tool}" in run, f"{target_name}: pipelex-run must declare {tool}"
 
     def test_prepare_writes_over_inputs_json_and_a_case_keeps_its_source(self) -> None:
         """The prepared file kept `inputs.json` readable with local paths, and was gitignored
@@ -1743,7 +1749,7 @@ class TestPipelexRunSkill:
     def test_design_points_at_the_run_without_running(self) -> None:
         design = _skill_source(self.TEMPLATES / "pipelex-design")
         assert "`{{ skill_prefix }}pipelex-run` runs the method" in design
-        assert "mcp__plugin_pipelex_pipelex__mthds_run" not in design
+        assert f"{CLAUDE_TOOL_PREFIX}mthds_run" not in design
 
 
 class TestPipelexCatalogSkill:
@@ -1828,7 +1834,7 @@ class TestPipelexCatalogSkill:
 
     def test_a_save_takes_the_path_form_and_an_unlinkable_one_waits_for_a_yes(self) -> None:
         """The workshop writes `pipelex-method.json` only beside a `{ path }` root file
-        (`pipelex-mcp`, `src/capabilities/catalog-write.ts`, `linkDirectoryOf`), and
+        (`pipelex-code-mcp`, `src/capabilities/catalog-write.ts`, `linkDirectoryOf`), and
         `link_dir` is bounded by the same working directory as a path is. So a method
         created from inline files is linked to nothing, and the directory's next save
         creates a second one, which only an admin can delete. The skill says it through
@@ -1949,7 +1955,7 @@ class TestPipelexCatalogSkill:
         the catalog's, so none declares those."""
         for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"):
             body = _skill_source(self.TEMPLATES / skill)
-            assert "mcp__plugin_pipelex_pipelex__mthds_save_method" in body, f"{skill} must declare the save tool"
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_save_method" in body, f"{skill} must declare the save tool"
             assert "mthds_publish_method" not in body, f"{skill} must not declare the publish tool"
             assert "mthds_get_method" not in body, f"{skill} must not declare the get tool"
         for skill in ("pipelex-design", "pipelex-edit"):
@@ -2123,7 +2129,7 @@ class TestPipelexCatalogSkill:
         body = next(content for path, content in rendered.items() if path.match("skills/pipelex-catalog/SKILL.md"))
         if target_name == "prod":
             for tool in ("mthds_list_methods", "mthds_save_method", "mthds_publish_method", "mthds_get_method"):
-                assert f"mcp__plugin_pipelex_pipelex__{tool}" in body, f"{target_name}: pipelex-catalog must declare {tool}"
+                assert f"{CLAUDE_TOOL_PREFIX}{tool}" in body, f"{target_name}: pipelex-catalog must declare {tool}"
             assert "mthds_validate" not in body, f"{target_name}: a save returns its own verdict"
             frontmatter = body.split("---")[1]
             assert "- Write" not in frontmatter, "a skill that writes no file pre-approves no writer"
@@ -2160,11 +2166,11 @@ class TestVibeMcpFragment:
         servers = tomllib.loads(self._fragment())["mcp_servers"]
         assert len(servers) == 1
         server = servers[0]
-        assert server["name"] == "pipelex"
+        assert server["name"] == LOCAL_MCP_SERVER_NAME
         assert server["transport"] == "stdio"
         assert server["command"] == [mcp_server["command"]]
         assert server["args"] == mcp_server["args"]
-        assert "npx -y @pipelex/mcp@latest" == " ".join([*server["command"], *server["args"]])
+        assert "npx -y @pipelex/code-mcp@latest" == " ".join([*server["command"], *server["args"]])
 
     def test_a_launcher_path_holding_a_space_stays_one_word(self) -> None:
         """Vibe splits a string command with `shlex`, so the fragment renders it as a one-element list (L-260912-0d6469)."""
@@ -2180,7 +2186,7 @@ class TestVibeMcpFragment:
         """The workshop reads the key its login saved in ~/.pipelex/.env, so the entry has no `env` table to paste one into."""
         server = tomllib.loads(self._fragment())["mcp_servers"][0]
         assert "env" not in server
-        assert "`npx -y @pipelex/mcp@latest login` saves in ~/.pipelex/.env" in self._fragment()
+        assert "`npx -y @pipelex/code-mcp@latest login` saves in ~/.pipelex/.env" in self._fragment()
 
     def test_fragment_outlasts_the_cold_npx_spawn(self) -> None:
         """Vibe's default startup timeout is 10 s and a first-ever npx spawn takes longer."""
@@ -2202,7 +2208,7 @@ class TestVibeMcpFragment:
         installed = tomllib.loads(self.VIBE_DEFAULT_CONFIG.replace("mcp_servers = []\n", "") + body)
         assert installed["active_model"] == "devstral-2"
         assert installed["connectors"] == []
-        assert [server["name"] for server in installed["mcp_servers"]] == ["pipelex"]
+        assert [server["name"] for server in installed["mcp_servers"]] == [LOCAL_MCP_SERVER_NAME]
         assert "delete the `mcp_servers = []` line" in body
         assert "refuses two servers of the same name" in body
         assert 'cat <this file> >> "${VIBE_HOME:-$HOME/.vibe}/config.toml"' in body
@@ -2224,7 +2230,7 @@ class TestVibeMcpFragment:
         assert hook["strict"] is False
         assert hook["timeout"] == 15.0
         assert hook["command"] == 'bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook'
-        assert "pipelex:check-mthds" in body, "the comment names the hook as Vibe lists it"
+        assert "pipelex-code:check-mthds" in body, "the comment names the hook as Vibe lists it"
 
     def test_the_vibe_manifest_base_declares_the_extension_the_hooks_file_needs(self) -> None:
         """Vibe reads a plugin's hooks file only when its manifest declares the `ai.mistral.vibe` extension."""
@@ -2254,7 +2260,7 @@ class TestPipelexInputsSizeLimitDiscipline:
 
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATE = REPO_ROOT / "templates" / "skills" / "pipelex-inputs" / "SKILL.md.j2"
-    REFERENCE = REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
+    REFERENCE = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
     SIZE_BRANCH = "## `upload_too_large`: a file over the storage size limit"
     NON_SIZE_BRANCH = "## A file the walk could not read or take"
     GUARDRAILS = (
@@ -2542,7 +2548,7 @@ class TestSyntheticInputsSkill:
         assert "leave that one input unfilled, carry on with the others" in inputs
         # The inline recipes moved out wholesale — no second home for "make a file",
         # the synthetic strategy's reference included.
-        synthetic = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         for text in (inputs, synthetic):
             assert "### PDF Documents" not in text
             assert "## Document Generation" not in text
@@ -2690,7 +2696,7 @@ class TestSyntheticInputsSkill:
         shutil.copytree(self.REPO_ROOT, tree, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "node_modules", ".DS_Store"))
         assert check_freshness(tree, "prod") == 0, "the copied tree should start fresh"
 
-        shipped = tree / "pipelex" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
+        shipped = tree / "pipelex-code" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
         shipped.write_text(shipped.read_text(encoding="utf-8") + "\nedited without a rebuild\n", encoding="utf-8")
         assert check_freshness(tree, "prod") == 1, "a stale reference copy must fail the freshness gate"
 
@@ -2703,11 +2709,11 @@ class TestPipelexExplainSkill:
 
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATE = REPO_ROOT / "templates" / "skills" / "pipelex-explain" / "SKILL.md.j2"
-    RENDERED = REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "SKILL.md"
+    RENDERED = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "SKILL.md"
     # The size diet's phase 6 moved the old step 8 — a catalog id or a published
     # address — to this reference, read before the first call on one; its guards
     # stayed in SKILL.md (`tests/unit/test_skill_guards.py`).
-    NOT_ON_DISK = REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
+    NOT_ON_DISK = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
 
     # Every pipe type the authoring reference documents. The old skill named
     # eight of them and left PipeCompose out entirely.
@@ -2778,7 +2784,7 @@ class TestPipelexExplainSkill:
         read something.
 
         This held for a **catalog id** too until `mthds_get_method` shipped in
-        `@pipelex/mcp` 0.16.0 — box F.4's own caveat, that an id is explained at
+        `@pipelex/code-mcp` 0.16.0 — box F.4's own caveat, that an id is explained at
         contract level "until the release that carries" the tool. Box H's phase
         spends that caveat: an id names the user's own organization's method, so
         it is now read in full, and only the address is bounded by design. The
@@ -2795,7 +2801,7 @@ class TestPipelexExplainSkill:
             assert "at the level of their contract" not in text, "the id and the address no longer share one reading"
 
     def test_one_selector_per_call(self) -> None:
-        """`pipelex-mcp/SPEC.md`: the tooling tools take exactly one of files, an
+        """`pipelex-code-mcp/SPEC.md`: the tooling tools take exactly one of files, an
         address or an id; a second is a no-verdict located at the extra field.
         Only a remote target can carry a second, so the rule is the not-on-disk
         reference's."""
@@ -2833,7 +2839,7 @@ class TestPipelexExplainSkill:
 
     def test_the_writing_skills_keep_the_default_tool_list(self) -> None:
         """Box M: explain gets the narrow list, the other skills keep today's."""
-        design = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-design" / "SKILL.md").read_text(encoding="utf-8")
+        design = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-design" / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = design.split("---")[1]
         for tool in ("  - Bash", "  - Read", "  - Write", "  - Edit", "  - Grep", "  - Glob"):
             assert tool in frontmatter, f"the default list lost {tool.strip()}"
@@ -3100,17 +3106,21 @@ class TestHookRendering:
         Every platform has an entry, an empty one where it has no hooks, so the renderer looks a platform
         up by index and an unmapped one fails instead of rendering Claude's hooks."""
         assert set(HOOK_TEMPLATES_BY_PLATFORM) == set(Platform)
-        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CLAUDE] == ["hooks/hooks.json.j2", "hooks/check-mthds.mjs.j2", "hooks/launch-pipelex-mcp.mjs.j2"]
+        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CLAUDE] == [
+            "hooks/hooks.json.j2",
+            "hooks/check-mthds.mjs.j2",
+            "hooks/launch-pipelex-code-mcp.mjs.j2",
+        ]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CODEX] == ["hooks/codex-hooks.json.j2", "hooks/check-mthds-codex.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.MISTRAL_VIBE] == ["ai.mistral.vibe/hooks.toml.j2", "hooks/check-mthds-vibe.sh.j2"]
         assert HOOK_TEMPLATES_BY_PLATFORM[Platform.AGENT_SKILLS] == []
-        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.CHAT] == []
+        assert HOOK_TEMPLATES_BY_PLATFORM[Platform.HOSTED_MCP] == []
         assert MCP_TEMPLATES_BY_PLATFORM == {
             Platform.CLAUDE: [],
             Platform.CODEX: [],
             Platform.MISTRAL_VIBE: ["mcp/vibe-mcp.toml.j2"],
             Platform.AGENT_SKILLS: [],
-            Platform.CHAT: [],
+            Platform.HOSTED_MCP: [],
         }
 
     def test_agent_skills_renders_skills_and_shared_files_alone(self, tmp_path: Path) -> None:
@@ -3131,7 +3141,7 @@ class TestHookRendering:
         output_names = {path.name for path in results}
         assert "hooks.json" in output_names
         assert "check-mthds.mjs" in output_names
-        assert "launch-pipelex-mcp.mjs" in output_names
+        assert "launch-pipelex-code-mcp.mjs" in output_names
         assert "codex-hooks.json" not in output_names
 
     def test_codex_renders_only_codex_hook(self, tmp_path: Path) -> None:
@@ -3279,7 +3289,7 @@ class TestPublishedAddressTarget:
     @property
     def inputs_address_reference(self) -> str:
         """`pipelex-inputs`' address branch, read at step 1 when the target is a `method_ref` (size diet, phase 3)."""
-        return (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(encoding="utf-8")
+        return (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(encoding="utf-8")
 
     @property
     def run_address_reference(self) -> str:
@@ -3370,7 +3380,7 @@ class TestPublishedAddressTarget:
         assert "refused at `files`" in self.inputs_skill
         body = self.inputs_address_reference
         assert "Provide MTHDS files or a method_id" in body
-        assert "npx -y @pipelex/mcp@latest" in body
+        assert "npx -y @pipelex/code-mcp@latest" in body
         assert "predates the selector" in body
         # The refresh is not a cure on its own: the launcher decides what the NEXT spawn
         # fetches, and a workshop that carries the selector has to exist to be fetched.
@@ -3562,7 +3572,7 @@ class TestCatalogIdInEverySkill:
 
     def test_a_linked_run_sends_the_id_beside_the_files(self) -> None:
         """Box A step 5. A folder or files + `method_id` is the one legal selector pair
-        (`pipelex-mcp/SPEC.md`'s Method Selectors): the folder runs and the id is
+        (`pipelex-code-mcp/SPEC.md`'s Method Selectors): the folder runs and the id is
         run-history linkage."""
         body = self.skill("pipelex-run")
         assert "pipelex-method.json" in body
@@ -3628,7 +3638,7 @@ class TestCatalogIdInEverySkill:
     def test_explain_declares_only_the_read_half_of_the_catalog(self) -> None:
         """A read-only skill gains a catalog tool; the write ones stay out."""
         body = self.skill("pipelex-explain")
-        assert "mcp__plugin_pipelex_pipelex__mthds_get_method" in body
+        assert f"{CLAUDE_TOOL_PREFIX}mthds_get_method" in body
         assert "mthds_save_method" not in body
         assert "mthds_list_methods" not in body
 
@@ -3665,14 +3675,14 @@ class TestCatalogIdInEverySkill:
         used to be named as a second cause, back when it served the same tool
         names; its tools are `pipelex_*` now, so it answers none of them, and
         the reference says its tools are no stand-in either. The cure is stated
-        without a version, because `floors.pipelex_mcp` is a ceiling about the
+        without a version, because `floors.pipelex_code_mcp` is a ceiling about the
         main-pipe signature and quoting it here would name the wrong release.
         The cause is the not-on-disk reference's since the size diet, and the
         skill's stop row names it through it."""
         body = self.skill("pipelex-explain")
-        reference = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
         assert "a local workshop that predates the tool" in reference
-        assert "npx -y @pipelex/mcp@latest" in reference
+        assert "npx -y @pipelex/code-mcp@latest" in reference
         assert "hosted console" not in reference, "the console serves no `mthds_*` tool, so it is no cause of this one's absence"
         assert "`pipelex_*` tools" in reference
         assert "name the cause [not-on-disk.md](references/not-on-disk.md) gives" in body
@@ -3680,7 +3690,7 @@ class TestCatalogIdInEverySkill:
     def test_explain_validates_the_bare_id_where_suffixes_are_refused(self) -> None:
         """A platform that does not resolve versions yet refuses `mt_…@draft`, and its hint says a bare
         id reads the draft there, so the explanation keeps its verdict by validating the bare id."""
-        reference = (self.REPO_ROOT / "pipelex" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
         assert "A platform that does not resolve versions yet refuses the suffix" in reference
         assert "validate the bare id then" in reference
 
@@ -3769,7 +3779,7 @@ class TestRenderedFrontmatterShape:
 
     REPO_ROOT = Path(__file__).parents[2]
 
-    @pytest.mark.parametrize("target", ["pipelex", "pipelex-codex", "pipelex-vibe"])
+    @pytest.mark.parametrize("target", ["pipelex-code", "pipelex-code-codex", "pipelex-code-vibe"])
     def test_no_blank_line_inside_the_frontmatter(self, target: str) -> None:
         for skill_md in sorted((self.REPO_ROOT / target / "skills").glob("*/SKILL.md")):
             text = skill_md.read_text(encoding="utf-8")

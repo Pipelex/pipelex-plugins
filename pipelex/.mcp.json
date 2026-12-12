@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "pipelex": {
+      "type": "http",
+      "url": "https://mcp.pipelex.com/mcp"
+    }
+  }
+}

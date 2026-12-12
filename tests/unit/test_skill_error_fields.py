@@ -11,7 +11,7 @@ verdict's `validation_errors[]`, a failed run's `failure` object and `failure_me
 
 The workshop now answers a no-verdict call with one `problem`, the caller's view of the problem document (`code`,
 `domain`, `retry`, `next_step`, `params`, a structured `location`, `errors` items, `request_id`), a verdict's faults as
-`errors[]`, and a failed run's problem as `run_error`, or `error` on the status tool (pipelex-mcp's `SPEC.md`, "Verdicts
+`errors[]`, and a failed run's problem as `run_error`, or `error` on the status tool (pipelex-code-mcp's `SPEC.md`, "Verdicts
 and errors"). A skill still naming an old field would branch on something that never arrives.
 
 `validation_errors` is the one old name the workshop keeps: `mthds_save_method` and `mthds_publish_method` still carry

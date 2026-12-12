@@ -1,0 +1,31 @@
+{
+  "author": {
+    "name": "Pipelex staff",
+    "email": "oss@pipelex.com"
+  },
+  "repository": "https://github.com/Pipelex/pipelex-plugins",
+  "license": "Elastic-2.0",
+  "name": "pipelex-code",
+  "description": "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools.",
+  "version": "0.28.5",
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Pipelex API key",
+      "description": "API key for the hosted Pipelex API, which validates bundles and runs methods. Get one at https://app.pipelex.com. Leave empty to use the key saved by `npx -y @pipelex/code-mcp@latest login` (`npx.cmd` on Windows), or PIPELEX_API_KEY from your shell; the validation hook validates only with a key given here or in your shell, and otherwise lints and formats.",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "pipelex-code": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"
+      ],
+      "env": {
+        "PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}"
+      }
+    }
+  }
+}

@@ -66,7 +66,7 @@ def shipped_text_files() -> list[Path]:
     """Every Markdown and Jinja source the plugin ships from or renders, the vendored corpus and the hook bundle
     aside, which this repository never edits."""
     roots = [REPO_ROOT / "templates" / "skills", REPO_ROOT / "skills"]
-    roots += [REPO_ROOT / output / "skills" for output in ("pipelex", "pipelex-codex", "pipelex-vibe")]
+    roots += [REPO_ROOT / output / "skills" for output in ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe")]
     return sorted(path for root in roots for path in root.rglob("*") if path.is_file() and path.suffix in {".md", ".j2"})
 
 
@@ -225,7 +225,7 @@ class TestLanguageReference:
         assert "at most 16 `.mthds` files of at most 1 MiB each, which a folder is held to before anything is sent" in docgen
         assert "its `.html` templates at most 512 KiB in all, which the runner refuses past that as too large" in docgen
         assert "**A workshop older than template files refuses one** as *Path is not a .mthds file*" in docgen
-        assert "refresh with `npx -y @pipelex/mcp@latest`" in docgen
+        assert "refresh with `npx -y @pipelex/code-mcp@latest`" in docgen
         assert "Never rewrite the step to do without its template to get past it." in docgen
         assert "write an inline `template` for a `pdf`, or none for the layout, in its place" not in docgen
 
@@ -254,7 +254,7 @@ class TestLanguageReference:
         older = docgen[docgen.index("**A workshop older than the folder form does not take `method_dir`**") :]
         older = older[: older.index("\n\n")]
         assert "*Provide MTHDS files, a method_ref address, or a method_id.*" in older
-        assert "refresh with `npx -y @pipelex/mcp@latest`, which takes effect once the host restarts the server" in older
+        assert "refresh with `npx -y @pipelex/code-mcp@latest`, which takes effect once the host restarts the server" in older
         assert "Say so, and until then list the bundle's files, saying that you do." in older
         listing = (
             "Submit every `.mthds` file beneath the bundle directory **except anything under a `runs/` directory**,"

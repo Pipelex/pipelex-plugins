@@ -63,12 +63,12 @@ def repo(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
-    """A pipelex-mcp checkout whose `make build-local` has run, under a path holding a space."""
-    root = tmp_path / "my checkouts" / "pipelex-mcp"
+    """A pipelex-code-mcp checkout whose `make build-local` has run, under a path holding a space."""
+    root = tmp_path / "my checkouts" / "pipelex-code-mcp"
     bundle = root / WORKSHOP_BUNDLE
     bundle.parent.mkdir(parents=True)
     bundle.write_text("// the workshop\n", encoding="utf-8")
-    (root / WORKSHOP_MANIFEST).write_text('{"name": "@pipelex/mcp", "version": "1.2.3"}\n', encoding="utf-8")
+    (root / WORKSHOP_MANIFEST).write_text('{"name": "@pipelex/code-mcp", "version": "1.2.3"}\n', encoding="utf-8")
     return root
 
 
@@ -104,7 +104,7 @@ def _npm_answers(mocker: MockerFixture, *, stdout: str, stderr: str = "", return
 
 
 def _exec_line(launcher: Launcher) -> str:
-    """How `launch-pipelex-mcp.mjs` names the workshop it spawns: Jinja's `tojson` of the command and the arguments."""
+    """How `launch-pipelex-code-mcp.mjs` names the workshop it spawns: Jinja's `tojson` of the command and the arguments."""
     return f"const COMMAND = {htmlsafe_json_dumps(launcher.command)};\nconst ARGS = {htmlsafe_json_dumps(launcher.args)};"
 
 
@@ -127,10 +127,10 @@ class TestLauncher:
     def test_a_checkout_runs_its_build_by_absolute_path(self, checkout: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """The harness spawns the workshop from the session's directory, so a relative path would name another file."""
         monkeypatch.chdir(checkout.parent)
-        launcher = _built(Path("pipelex-mcp"))
+        launcher = _built(Path("pipelex-code-mcp"))
         assert launcher.command == "node"
         assert launcher.args == [str(checkout.resolve() / WORKSHOP_BUNDLE)]
-        assert "@pipelex/mcp 1.2.3" in launcher.label
+        assert "@pipelex/code-mcp 1.2.3" in launcher.label
 
     def test_a_checkout_whose_build_writes_no_workshop_is_refused(self, checkout: Path) -> None:
         (checkout / WORKSHOP_BUNDLE).unlink()
@@ -219,7 +219,7 @@ class TestLauncher:
 
     def test_a_published_version_is_pinned_to_the_one_npm_resolves(self) -> None:
         launcher = _published("latest")
-        assert (launcher.command, launcher.args) == ("npx", ["-y", "@pipelex/mcp@0.20.0"])
+        assert (launcher.command, launcher.args) == ("npx", ["-y", "@pipelex/code-mcp@0.20.0"])
 
     def test_npm_resolves_a_spec_to_one_version(self, mocker: MockerFixture) -> None:
         _npm_answers(mocker, stdout='"0.20.0"\n')
@@ -237,7 +237,7 @@ class TestLauncher:
 
     def test_a_spec_npm_answers_nothing_for_is_refused(self, mocker: MockerFixture) -> None:
         _npm_answers(mocker, stdout="")
-        with pytest.raises(SystemExit, match="No published @pipelex/mcp matches"):
+        with pytest.raises(SystemExit, match="No published @pipelex/code-mcp matches"):
             npm_resolve("0.0.1")
 
     def test_a_range_matching_several_versions_is_refused(self, mocker: MockerFixture) -> None:
@@ -251,11 +251,11 @@ class TestClaudeCopy:
         """The copy cannot drift from what ships: the same files, byte for byte and mode for mode, once the launcher is swapped back."""
         launcher = _built(checkout)
         copy = render_claude_copy(repo, launcher)
-        assert copy == repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex"
+        assert copy == repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex-code"
 
         shipped_config = load_target_config(repo / "targets", "prod")
         write_files(build_target(repo, shipped_config).files)
-        shipped_dir = repo / "pipelex"
+        shipped_dir = repo / "pipelex-code"
         server = shipped_config.template_vars["mcp_server"]
         assert isinstance(server, dict)
         shipped = Launcher(command=str(server["command"]), args=[str(arg) for arg in cast("list[object]", server["args"])], label="shipped")
@@ -273,17 +273,17 @@ class TestClaudeCopy:
                 content = content.replace(local_text, shipped_text)
             assert content == (shipped_dir / rel).read_text(encoding="utf-8"), f"{rel} differs from the shipped file beyond the workshop"
             swapped.append(rel)
-        assert Path("hooks/launch-pipelex-mcp.mjs") in swapped
+        assert Path("hooks/launch-pipelex-code-mcp.mjs") in swapped
 
     def test_the_launcher_keeps_the_credential_promotion(self, repo: Path, checkout: Path) -> None:
         copy = render_claude_copy(repo, _built(checkout))
-        launcher = (copy / "hooks" / "launch-pipelex-mcp.mjs").read_text(encoding="utf-8")
+        launcher = (copy / "hooks" / "launch-pipelex-code-mcp.mjs").read_text(encoding="utf-8")
         assert "env.PIPELEX_API_KEY = process.env.PIPELEX_PLUGIN_API_KEY;" in launcher
         assert _exec_line(_built(checkout)) in launcher
 
     def test_the_launcher_hands_the_workshop_a_path_the_shell_would_act_on_as_it_is(self, repo: Path, tmp_path: Path, node: str) -> None:
         """A checkout is any directory, so its path reaches the launcher's spawn with whatever it holds."""
-        odd = tmp_path / 'a $HOME `true` "quoted" back\\slash' / "pipelex-mcp"
+        odd = tmp_path / 'a $HOME `true` "quoted" back\\slash' / "pipelex-code-mcp"
         (odd / WORKSHOP_BUNDLE).parent.mkdir(parents=True)
         (odd / WORKSHOP_BUNDLE).write_text("// the workshop\n", encoding="utf-8")
         copy = render_claude_copy(repo, _built(odd))
@@ -294,7 +294,7 @@ class TestClaudeCopy:
         (bin_dir / "node").chmod(0o755)
         environment = {"PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "HOME": str(tmp_path)}
         completed = subprocess.run(
-            [node, str(copy / "hooks" / "launch-pipelex-mcp.mjs")], capture_output=True, text=True, check=False, env=environment
+            [node, str(copy / "hooks" / "launch-pipelex-code-mcp.mjs")], capture_output=True, text=True, check=False, env=environment
         )
         assert completed.returncode == 0, completed.stderr
         assert completed.stdout == str(odd.resolve() / WORKSHOP_BUNDLE)
@@ -306,7 +306,7 @@ class TestClaudeCopy:
         again = render_claude_copy(repo, _built(checkout))
         assert again == copy
         assert not (copy / "stray.txt").exists()
-        assert sorted(path.name for path in copy.parent.iterdir()) == [".lock", "pipelex"]
+        assert sorted(path.name for path in copy.parent.iterdir()) == [".lock", "pipelex-code"]
 
     def test_another_workshop_gets_a_copy_of_its_own_and_leaves_the_first_as_it_was(self, repo: Path, checkout: Path) -> None:
         """A session reads its launcher again at every respawn, so a shared copy would switch the workshop under it."""
@@ -316,7 +316,7 @@ class TestClaudeCopy:
         second = render_claude_copy(repo, _published("latest"))
         assert second != first
         assert _tree(first) == before
-        assert 'const ARGS = ["-y", "@pipelex/mcp@0.20.0"];' in (second / "hooks" / "launch-pipelex-mcp.mjs").read_text(encoding="utf-8")
+        assert 'const ARGS = ["-y", "@pipelex/code-mcp@0.20.0"];' in (second / "hooks" / "launch-pipelex-code-mcp.mjs").read_text(encoding="utf-8")
 
     def test_renders_of_one_workshop_at_once_each_swap_in_a_whole_copy(self, repo: Path, checkout: Path) -> None:
         """Two starts at the same moment render apart and swap in turn, so neither fails and neither leaves a partial copy."""
@@ -324,9 +324,9 @@ class TestClaudeCopy:
         whole = _tree(render_claude_copy(repo, launcher))
         with ThreadPoolExecutor(max_workers=4) as pool:
             copies = [future.result() for future in [pool.submit(render_claude_copy, repo, launcher) for _ in range(4)]]
-        assert set(copies) == {repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex"}
+        assert set(copies) == {repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex-code"}
         assert _tree(copies[0]) == whole
-        assert sorted(path.name for path in copies[0].parent.iterdir()) == [".lock", "pipelex"]
+        assert sorted(path.name for path in copies[0].parent.iterdir()) == [".lock", "pipelex-code"]
 
     def test_the_render_writes_nothing_outside_the_local_directory(self, repo: Path, checkout: Path) -> None:
         before = _tree(repo, skip=LOCAL_DIR_NAME)
@@ -348,9 +348,9 @@ class TestCodexOverrides:
         assert overrides[0::2] == ["-c", "-c", "-c"]
         parsed = {key: tomllib.loads(f"v = {value}")["v"] for key, value in (item.split("=", 1) for item in overrides[1::2])}
         assert parsed == {
-            "mcp_servers.pipelex.command": "node",
-            "mcp_servers.pipelex.args": [str(checkout.resolve() / WORKSHOP_BUNDLE)],
-            "mcp_servers.pipelex.env_vars": ["PIPELEX_API_KEY", "PIPELEX_BASE_URL"],
+            "mcp_servers.pipelex-code.command": "node",
+            "mcp_servers.pipelex-code.args": [str(checkout.resolve() / WORKSHOP_BUNDLE)],
+            "mcp_servers.pipelex-code.env_vars": ["PIPELEX_API_KEY", "PIPELEX_BASE_URL"],
         }
 
     @pytest.mark.parametrize("value", ["plain", "with space", 'a "quote"', "back\\slash", "tab\tand\nnewline", "accentué ✓ 😀", "del\x7f"])
@@ -402,7 +402,7 @@ class TestStart:
         launcher = _built(checkout)
         with pytest.raises(Launched) as launched:
             start(Harness.CLAUDE, launcher, tmp_path, ["-p", "hello"], repo)
-        copy = repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex"
+        copy = repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex-code"
         assert launched.value.argv == ["/usr/local/bin/claude", "--plugin-dir", str(copy), "-p", "hello"]
         assert harness_calls == [tmp_path]
 
@@ -492,7 +492,7 @@ class TestMakeTargets:
         both spellings are run too.
         """
         parent = tmp_path / "a $b \"q\" 's' `true` back\\slash" if spelling == "shell-special" else tmp_path
-        checkout = parent / "pipelex-mcp"
+        checkout = parent / "pipelex-code-mcp"
         checkout.mkdir(parents=True)
         (checkout / "Makefile").write_text(
             (
@@ -501,7 +501,7 @@ class TestMakeTargets:
             ),
             encoding="utf-8",
         )
-        mcp = "~/pipelex-mcp" if spelling == "home-relative" else str(checkout)
+        mcp = "~/pipelex-code-mcp" if spelling == "home-relative" else str(checkout)
         completed = self._make("claude-local-mcp", f"MCP={mcp}", "ARGS=--model sonnet", f"WORKDIR={parent}", "PYTHON_VERSION=3.14", home=tmp_path)
         assert "built with ARGS=[its-own] MCP=[] MCP_VERSION=[] WORKDIR=[] PYTHON_VERSION=[] UV_PYTHON=[]" in completed.stdout
         assert f"does not exist after `make build-local` in {checkout.resolve()}." in completed.stderr
@@ -523,7 +523,7 @@ class TestMakeTargets:
         exported = {"MCP": "/from/the/shell", "MCP_VERSION": "9.9.9", "WORKDIR": "/elsewhere", "ARGS": "--from-shell"}
         completed = self._make("-n", "codex-local-mcp", environment=exported)
         assert completed.returncode == 0, completed.stderr
-        assert "scripts/local_mcp.py codex --mcp '../pipelex-mcp' --workdir '.' -- \n" in completed.stdout
+        assert "scripts/local_mcp.py codex --mcp '../pipelex-code-mcp' --workdir '.' -- \n" in completed.stdout
 
     def test_args_reaches_the_harness_unexpanded_by_make(self) -> None:
         completed = self._make("-n", "claude-local-mcp", "MCP_VERSION=0.20.0", "ARGS=-p 'it costs $5' --model sonnet")

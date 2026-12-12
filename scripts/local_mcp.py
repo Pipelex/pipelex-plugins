@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Start Claude Code or Codex with a Pipelex workshop the plugin does not ship, touching no tracked file.
 
-`make claude-local-mcp` and `make codex-local-mcp` run this. The workshop is a `pipelex-mcp` checkout's
+`make claude-local-mcp` and `make codex-local-mcp` run this. The workshop is a `pipelex-code-mcp` checkout's
 own build (`--mcp`, which runs the checkout's `make build-local` first), spawned as
-`node <checkout>/dist/main.js`, or a published `@pipelex/mcp` (`--mcp-version`),
+`node <checkout>/dist/main.js`, or a published `@pipelex/code-mcp` (`--mcp-version`),
 spawned through `npx` at the exact version npm resolves it to.
 
 - **Claude Code.** The Claude target is rendered by the build's own renderer, with `[vars.mcp_server]`
   `command` and `args` pointed at that workshop and the rest of the table kept, into a directory of
   that workshop's own under `.local-mcp/`, which git ignores, and Claude Code starts with `--plugin-dir` on it. The copy
-  loads as `pipelex@inline` and takes the place of an installed `pipelex@pipelex-plugins` for that
+  loads as `pipelex-code@inline` and takes the place of an installed `pipelex-code@pipelex-plugins` for that
   session, so its skills are this checkout's.
-- **Codex.** Nothing is rendered. Codex starts with `-c` overrides of its `mcp_servers.pipelex` entry,
+- **Codex.** Nothing is rendered. Codex starts with `-c` overrides of its `mcp_servers.pipelex-code` entry,
   which replace the plugin's entry whole, so they carry the `env_vars` the plugin forwards as well as
   the command. The skills are whichever copy of the plugin Codex has installed.
 
@@ -40,7 +40,7 @@ from pathlib import Path
 from typing import NoReturn, cast
 
 from scripts.gen_skill_docs import (
-    MCP_SERVER_NAME,
+    LOCAL_MCP_SERVER_NAME,
     TARGETS_DIR_NAME,
     build_target,
     load_target_config,
@@ -52,10 +52,10 @@ from scripts.gen_skill_docs import (
 # Where the Claude copies are rendered, one per workshop, relative to the repository root. `.gitignore` lists it.
 LOCAL_DIR_NAME = ".local-mcp"
 
-# What `make build-local` writes in a pipelex-mcp checkout, and the manifest npm publishes it from.
+# What `make build-local` writes in a pipelex-code-mcp checkout, and the manifest npm publishes it from.
 WORKSHOP_BUNDLE = Path("dist/main.js")
 WORKSHOP_MANIFEST = Path("package.json")
-WORKSHOP_PACKAGE = "@pipelex/mcp"
+WORKSHOP_PACKAGE = "@pipelex/code-mcp"
 
 # make's own variables, which carry the command line of the make that ran this script to every
 # make started below it. None of them reaches the checkout's build or the harness.
@@ -69,7 +69,7 @@ TARGET_VARIABLES = frozenset({"MCP", "MCP_VERSION", "WORKDIR", "ARGS"})
 # The interpreter the Makefile exports to every recipe, so that its own uv commands use this
 # repository's `.python-version` (or the `PYTHON_VERSION` or `UV_PYTHON` that asked for another).
 # It is this repository's pin, and in the session it would override the `.python-version` of the
-# project the agent works in, as it would the pin of the pipelex-mcp checkout `make build-local`
+# project the agent works in, as it would the pin of the pipelex-code-mcp checkout `make build-local`
 # builds. So `UV_PYTHON` is always withheld: make sets it on every run, so one from the user's shell
 # cannot be told from it. `PYTHON_VERSION` is withheld as a target variable is, only when make's
 # command line gave it, and one the user's shell exports stays.
@@ -132,20 +132,20 @@ def build_checkout(root: Path) -> None:
 
 
 def checkout_launcher(checkout: Path, build: Callable[[Path], None] = build_checkout) -> Launcher:
-    """The workshop of a `pipelex-mcp` checkout or worktree, built now and spawned by absolute path.
+    """The workshop of a `pipelex-code-mcp` checkout or worktree, built now and spawned by absolute path.
 
     Absolute, because the harness spawns the workshop from the session's working directory, which is
     neither this repository nor the checkout.
     """
     root = checkout.expanduser().resolve()
     if not root.is_dir():
-        msg = f"There is no pipelex-mcp checkout at {root}: pass MCP=<path to a checkout or worktree of pipelex-mcp>."
+        msg = f"There is no pipelex-code-mcp checkout at {root}: pass MCP=<path to a checkout or worktree of pipelex-code-mcp>."
         raise SystemExit(msg)
     build(root)
     bundle = root / WORKSHOP_BUNDLE
     if not bundle.is_file():
         msg = (
-            f"{bundle} does not exist after `make build-local` in {root}. MCP must name a checkout of pipelex-mcp recent enough to build "
+            f"{bundle} does not exist after `make build-local` in {root}. MCP must name a checkout of pipelex-code-mcp recent enough to build "
             "its workshop there: one from before the workshop moved to the repository root builds it under packages/workshop/, "
             "so pull it or rebase its branch."
         )
@@ -272,13 +272,13 @@ def codex_env_vars(base_dir: Path) -> list[str]:
 
 
 def codex_overrides(launcher: Launcher, env_vars: list[str]) -> list[str]:
-    """The `-c` arguments that point Codex's `mcp_servers.pipelex` entry at `launcher`.
+    """The `-c` arguments that point Codex's `mcp_servers.pipelex-code` entry at `launcher`.
 
     An entry at the configuration tier replaces the plugin's whole rather than merging into it, and
     Codex spawns a server with a minimal environment, so the names the plugin forwards are set again
     here or the workshop starts without the shell's key.
     """
-    entry = f"mcp_servers.{MCP_SERVER_NAME}"
+    entry = f"mcp_servers.{LOCAL_MCP_SERVER_NAME}"
     return [
         "-c",
         f"{entry}.command={toml_string(launcher.command)}",
@@ -323,10 +323,12 @@ def start(harness: Harness, launcher: Launcher, workdir: Path, passthrough: list
         case Harness.CLAUDE:
             plugin_dir = render_claude_copy(base_dir, launcher)
             command = [program, "--plugin-dir", str(plugin_dir), *passthrough]
-            lines.append(f"• Plugin: {plugin_dir}, this checkout's skills, loaded as pipelex@inline in place of an installed pipelex")
+            lines.append(
+                f"• Plugin: {plugin_dir}, this checkout's skills, loaded as {plugin_dir.name}@inline in place of an installed {plugin_dir.name}"
+            )
         case Harness.CODEX:
             command = [program, *codex_overrides(launcher, codex_env_vars(base_dir)), *passthrough]
-            lines.append("• Plugin: the one Codex has installed, its pipelex server entry overridden for this session")
+            lines.append(f"• Plugin: the one Codex has installed, its {LOCAL_MCP_SERVER_NAME} server entry overridden for this session")
     lines.append(f"• Starting {harness.value} in {workdir}")
     if not os.environ.get(KEY_VARIABLE):
         lines.append(
@@ -351,7 +353,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("harness", choices=[harness.value for harness in Harness], help="The agent to start.")
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--mcp", type=Path, help="A pipelex-mcp checkout or worktree, built with its `make build-local` first (the Makefile's MCP).")
+    source.add_argument(
+        "--mcp", type=Path, help="A pipelex-code-mcp checkout or worktree, built with its `make build-local` first (the Makefile's MCP)."
+    )
     source.add_argument("--mcp-version", help=f"A published {WORKSHOP_PACKAGE} version or dist-tag (the Makefile's MCP_VERSION).")
     parser.add_argument("--workdir", type=Path, default=Path(), help="Where the session starts, and so where the workshop resolves a { path } file.")
     return parser.parse_args(argv)

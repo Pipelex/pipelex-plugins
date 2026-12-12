@@ -352,7 +352,7 @@ class TestVibeTargetArtifacts:
     REPO_ROOT = Path(__file__).parents[2]
     VALID_MANIFEST: ClassVar[dict[str, object]] = {
         "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-        "name": "pipelex",
+        "name": "pipelex-code",
         "version": "0.1.0",
         "author": {"name": "Pipelex staff", "email": "oss@pipelex.com"},
         "extensions": {"ai.mistral.vibe": {"schemaVersion": 1}},
@@ -363,16 +363,16 @@ class TestVibeTargetArtifacts:
         f"command = '{HOOK_COMMAND}'\ntimeout = 15.0\nstrict = false\n"
     )
 
-    VALID_MCP_FRAGMENT = '[[mcp_servers]]\nname = "pipelex"\ntransport = "stdio"\ncommand = ["npx"]\nargs = ["-y", "@pipelex/mcp@latest"]\n'
+    VALID_MCP_FRAGMENT = '[[mcp_servers]]\nname = "pipelex-code"\ntransport = "stdio"\ncommand = ["npx"]\nargs = ["-y", "@pipelex/code-mcp@latest"]\n'
 
-    def _vibe_target(self, tmp_path: Path, *, skill_prefix: str | None = "/pipelex:") -> Path:
+    def _vibe_target(self, tmp_path: Path, *, skill_prefix: str | None = "/pipelex-code:") -> Path:
         """Write a prod + Mistral Vibe target pair with a valid native Vibe output, and return that output."""
-        _write_target_configs(tmp_path, {"prod": {"name": "pipelex", "version": "0.1.0", "source": "pipelex/"}})
+        _write_target_configs(tmp_path, {"prod": {"name": "pipelex-code", "version": "0.1.0", "source": "pipelex/"}})
         prefix_line = f'skill_prefix = "{skill_prefix}"\n' if skill_prefix is not None else ""
         (tmp_path / "targets" / "mistral-vibe.toml").write_text(
-            f'[plugin]\nname = "pipelex"\nversion = "0.1.0"\nsource = "pipelex-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n{prefix_line}'
+            f'[plugin]\nname = "pipelex-code"\nversion = "0.1.0"\nsource = "pipelex-code-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n{prefix_line}'
         )
-        output = tmp_path / "pipelex-vibe"
+        output = tmp_path / "pipelex-code-vibe"
         (output / "hooks").mkdir(parents=True)
         (output / "plugin.json").write_text(json.dumps(self.VALID_MANIFEST))
         (output / "ai.mistral.vibe").mkdir()
@@ -407,13 +407,13 @@ class TestVibeTargetArtifacts:
     def test_rejects_another_harness_manifest(self, tmp_path: Path, dirname: str) -> None:
         (self._vibe_target(tmp_path) / dirname).mkdir()
         assert check_vibe_target_artifacts(tmp_path) == [
-            f"[mistral-vibe] {dirname}/ found in Vibe output pipelex-vibe/, which Vibe would refuse as ambiguous"
+            f"[mistral-vibe] {dirname}/ found in Vibe output pipelex-code-vibe/, which Vibe would refuse as ambiguous"
         ]
 
     def test_rejects_an_mcp_json(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "mcp.json").write_text("{}")
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] mcp.json found in Vibe output pipelex-vibe/; it would start the workshop outside the project"
+            "[mistral-vibe] mcp.json found in Vibe output pipelex-code-vibe/; it would start the workshop outside the project"
         ]
 
     @pytest.mark.parametrize(
@@ -423,7 +423,7 @@ class TestVibeTargetArtifacts:
             ("$schema", "https://example.com/plugin.schema.json", "plugin.json must declare $schema"),
             ("name", "Pipelex", "plugin.json name 'Pipelex' is not a name Vibe accepts"),
             ("name", "pipe--lex", "plugin.json name 'pipe--lex' is not a name Vibe accepts"),
-            ("name", "other", "plugin.json name is 'other', targets/mistral-vibe.toml has 'pipelex'"),
+            ("name", "other", "plugin.json name is 'other', targets/mistral-vibe.toml has 'pipelex-code'"),
             ("author", {"name": "Pipelex", "twitter": "@pipelex"}, "plugin.json author carries twitter"),
             ("extensions", {"ai.mistral.vibe": "on"}, "extension must be an object"),
             ("extensions", {"ai.mistral.vibe": {"schemaVersion": 2}}, "extension must set schemaVersion = 1"),
@@ -463,7 +463,7 @@ class TestVibeTargetArtifacts:
             (HOOK_COMMAND, '"${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook', "command must be"),
             (HOOK_COMMAND, 'bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh', "command must be"),
             (HOOK_COMMAND, "bash ${PLUGIN_ROOT}/hooks/check-mthds-vibe.sh --plugin-hook", "command must be"),
-            (HOOK_COMMAND, '"${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex/hooks/check-mthds-vibe.sh"', "command must be"),
+            (HOOK_COMMAND, '"${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex-code/hooks/check-mthds-vibe.sh"', "command must be"),
             ("[[hooks]]", "[[hooks]\n", "not valid TOML"),
         ],
     )
@@ -493,7 +493,7 @@ class TestVibeTargetArtifacts:
         """Vibe runs a user's hooks file beside the plugin's, under another name, so shipping the old entry checks each edit twice."""
         (self._vibe_target(tmp_path) / "hooks" / "vibe-hooks.toml").write_text(self.VALID_HOOKS)
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] hooks/vibe-hooks.toml found in Vibe output pipelex-vibe/; the hook ships in the plugin as "
+            "[mistral-vibe] hooks/vibe-hooks.toml found in Vibe output pipelex-code-vibe/; the hook ships in the plugin as "
             "ai.mistral.vibe/hooks.toml, and an entry appended to the user's hooks file would check each edit twice"
         ]
 
@@ -501,7 +501,7 @@ class TestVibeTargetArtifacts:
         (self._vibe_target(tmp_path) / "hooks" / "check-mthds-vibe.sh").chmod(0o644)
         assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] hooks/check-mthds-vibe.sh is not executable"]
 
-    @pytest.mark.parametrize("filename", ["check-mthds.mjs", "launch-pipelex-mcp.mjs", "hooks.json", "codex-hooks.json"])
+    @pytest.mark.parametrize("filename", ["check-mthds.mjs", "launch-pipelex-code-mcp.mjs", "hooks.json", "codex-hooks.json"])
     def test_rejects_another_hook_artifact(self, tmp_path: Path, filename: str) -> None:
         (self._vibe_target(tmp_path) / "hooks" / filename).write_text("")
         assert check_vibe_target_artifacts(tmp_path) == [f"[mistral-vibe] hooks/{filename} is not an artifact of the native Vibe plugin"]
@@ -513,8 +513,11 @@ class TestVibeTargetArtifacts:
     @pytest.mark.parametrize(
         ("fragment", "expected"),
         [
-            ('[[mcp_servers]]\nname = "pipelex"\ntransport = "streamable-http"\nurl = "https://example.com/mcp"\n', 'must use transport = "stdio"'),
-            (VALID_MCP_FRAGMENT.replace('"pipelex"', '"pipelex-local"'), 'must name the server "pipelex"'),
+            (
+                '[[mcp_servers]]\nname = "pipelex-code"\ntransport = "streamable-http"\nurl = "https://example.com/mcp"\n',
+                'must use transport = "stdio"',
+            ),
+            (VALID_MCP_FRAGMENT.replace('"pipelex-code"', '"pipelex-other"'), 'must name the server "pipelex-code"'),
             (VALID_MCP_FRAGMENT * 2, "exactly one [[mcp_servers]] entry"),
             ("[[mcp_servers]\nname = \n", "not valid TOML"),
             (VALID_MCP_FRAGMENT.replace('["npx"]', '"npx"'), "must set command as a one-element list"),
@@ -529,7 +532,7 @@ class TestVibeTargetArtifacts:
     def test_the_skill_prefix_is_the_plugin_namespace(self, tmp_path: Path) -> None:
         self._vibe_target(tmp_path, skill_prefix="/")
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] skill_prefix is '/', but Vibe names a plugin's skill /pipelex:<skill>, so a skill named another way is never found"
+            "[mistral-vibe] skill_prefix is '/', but Vibe names a plugin's skill /pipelex-code:<skill>, so a skill named another way is never found"
         ]
 
     def test_a_target_without_a_skill_prefix_fails(self, tmp_path: Path) -> None:
@@ -546,7 +549,7 @@ class TestCredentialWiring:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    DEV_OVERRIDE = '\n[vars.mcp_server]\ncommand = "node"\nargs = ["../pipelex-mcp/dist/main.js"]\n'
+    DEV_OVERRIDE = '\n[vars.mcp_server]\ncommand = "node"\nargs = ["../pipelex-code-mcp/dist/main.js"]\n'
 
     def _built_tree(self, tmp_path: Path, override: str = "") -> Path:
         """The repository's targets, `override` appended to each, built from its templates into `tmp_path`."""
@@ -576,30 +579,30 @@ class TestCredentialWiring:
     @pytest.mark.parametrize(
         ("generated", "old", "new", "expected"),
         [
-            ("pipelex/.claude-plugin/plugin.json", '"userConfig"', '"userConfigGone"', "userConfig offers no `api_key` option"),
-            ("pipelex/.claude-plugin/plugin.json", '"sensitive": true', '"sensitive": false', "userConfig `api_key` is no longer sensitive"),
-            ("pipelex/.claude-plugin/plugin.json", '"${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"', '"-y"', "does not spawn"),
-            ("pipelex/.claude-plugin/plugin.json", '"command": "node"', '"command": "npx"', "does not spawn"),
-            ("pipelex/.claude-plugin/plugin.json", '"PIPELEX_PLUGIN_API_KEY"', '"PIPELEX_API_KEY"', "does not set PIPELEX_PLUGIN_API_KEY"),
+            ("pipelex-code/.claude-plugin/plugin.json", '"userConfig"', '"userConfigGone"', "userConfig offers no `api_key` option"),
+            ("pipelex-code/.claude-plugin/plugin.json", '"sensitive": true', '"sensitive": false', "userConfig `api_key` is no longer sensitive"),
+            ("pipelex-code/.claude-plugin/plugin.json", '"${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"', '"-y"', "does not spawn"),
+            ("pipelex-code/.claude-plugin/plugin.json", '"command": "node"', '"command": "npx"', "does not spawn"),
+            ("pipelex-code/.claude-plugin/plugin.json", '"PIPELEX_PLUGIN_API_KEY"', '"PIPELEX_API_KEY"', "does not set PIPELEX_PLUGIN_API_KEY"),
             (
-                "pipelex/hooks/check-mthds.mjs",
+                "pipelex-code/hooks/check-mthds.mjs",
                 "env.PIPELEX_API_KEY = process.env.CLAUDE_PLUGIN_OPTION_API_KEY;",
                 "// dropped",
                 "hooks/check-mthds.mjs: does not promote CLAUDE_PLUGIN_OPTION_API_KEY to PIPELEX_API_KEY",
             ),
             (
-                "pipelex/hooks/launch-pipelex-mcp.mjs",
+                "pipelex-code/hooks/launch-pipelex-code-mcp.mjs",
                 "if (process.env.PIPELEX_PLUGIN_API_KEY) {",
                 "if (true) {",
-                "hooks/launch-pipelex-mcp.mjs: does not promote PIPELEX_PLUGIN_API_KEY to PIPELEX_API_KEY when it is non-empty",
+                "hooks/launch-pipelex-code-mcp.mjs: does not promote PIPELEX_PLUGIN_API_KEY to PIPELEX_API_KEY when it is non-empty",
             ),
             (
-                "pipelex-codex/.codex-plugin/plugin.json",
+                "pipelex-code-codex/.codex-plugin/plugin.json",
                 '"env_vars"',
                 '"env_vars_gone"',
                 "forwards no PIPELEX_API_KEY, PIPELEX_BASE_URL, PIPELEX_HOME",
             ),
-            ("pipelex-codex/.codex-plugin/plugin.json", ',\n        "PIPELEX_HOME"', "", "forwards no PIPELEX_HOME"),
+            ("pipelex-code-codex/.codex-plugin/plugin.json", ',\n        "PIPELEX_HOME"', "", "forwards no PIPELEX_HOME"),
         ],
     )
     def test_a_target_that_lost_its_wiring_fails(self, tmp_path: Path, generated: str, old: str, new: str, expected: str) -> None:

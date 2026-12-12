@@ -1,0 +1,67 @@
+---
+name: pipelex-build
+description: Build an AI method with Pipelex from this chat — create a method's draft or open one, write and check its files through the Pipelex console, try it in its run form, and publish it when the user asks. Use when the user wants to build, create, design, change, fix, explain, try or publish a Pipelex or MTHDS method, names one by its catalog id (mt_…), or asks which methods they have. Read it before any pipelex_draft_write or pipelex_create_method call.
+---
+
+# Build a method with Pipelex
+
+**Works best with Sonnet 5.5 or Opus 5.5 with extended thinking on Claude, and GPT-6.2 Sol at medium or high reasoning on ChatGPT.** On another model, say once that a method may take more rounds of fixing.
+
+A method is a set of `.mthds` files that turn inputs into results with AI steps. It lives in the user's Pipelex organization as a **draft**, named by its catalog id (`mt_…`), which nobody runs by the bare id until it is published. This skill opens the work, tries the method and publishes it; the skills beside it write and read it.
+
+## Requirements
+
+- **The Pipelex console's tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required: nothing here builds a method without them.
+- **If the console's tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the plugin's Pipelex connector isn't connected: tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.
+- **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
+- **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
+
+## Guards
+
+- **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
+- **Never start a run where the run form is shown**: the user's click on Run is the approval to spend inference credit, and a run of yours beside it would run the method twice.
+- **Never mix these tools with the coding plugin's workshop**, whose tools may be signed in to another organization.
+- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+
+## Process
+
+### 1. Open the method
+
+- **An id the user gives** (`mt_…`): work on that method's draft.
+- **A method named without its id**: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
+- **A new method**: once the user wants one built, never for a question, call `pipelex_create_method` with a short name for it. It returns the method's `mt_…` id and its Pipelex Studio link.
+
+**Give the Studio link once, the first time a method opens in this conversation**: the user can watch the method change there as you write it.
+
+### 2. Write it
+
+Open the skill for the work and follow it:
+
+| The user wants | Open |
+|---|---|
+| a new method, or a step added, removed or rewired | `../pipelex-design/SKILL.md` |
+| a prompt, a model or a name changed | `../pipelex-edit/SKILL.md` |
+| its form, result and run's wording | `../pipelex-meaning/SKILL.md` |
+| its files regrouped | `../pipelex-organize/SKILL.md` |
+| to know what it does | `../pipelex-explain/SKILL.md` |
+| sample inputs to try it with | `../pipelex-inputs/SKILL.md` |
+
+Read the verdict each write returns and fix the method before going on; `pipelex_draft_validate` gives the verdict on the whole draft again when you need it. A file the user attached to this conversation is read here as text and never becomes a file of the method; it reaches a run only as step 3 says.
+
+### 3. Try it
+
+Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `pipelex_show_method` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and the run form, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
+
+Where the host shows no form, its summary says what to ask and how each file comes in, an attached one included: follow it, and call `pipelex_run` on `mt_…@draft` only on the user's go-ahead in the conversation, then `pipelex_run_status` and `pipelex_run_results` with the run id.
+
+### 4. Publish, when the user asks
+
+Call `pipelex_publish_method` with the method's id. It answers `published`, `unchanged` or `refused` with its reason: report it as given. A host that asks the user to confirm this call is right to.
+
+## Stops
+
+| Condition | Do this |
+|---|---|
+| a write or the creation is refused for the user's role | say their role in the organization cannot change methods, and stop |
+| the same construct fails twice after your fix | show the user the verdict instead of thrashing |
+| the user wants a command run, a file made, or a Word, Excel or PowerPoint template built | say nothing here runs a command or makes a file, and that the Pipelex Studio takes a template file |

@@ -760,7 +760,7 @@ class TestMethodAppBranch:
             assert row.startswith("| `refused: no-key` | STOP and offer, running none until the user picks: ")
             # Creating a method app reads the key the Pipelex login saved (L-261128-bcd0e2), so the login comes
             # first, in the spelling Windows PowerShell 5.1 runs as well, then the shell and the hand-written file.
-            login = "first the login they run, `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), then retry;"
+            login = "first the login they run, `npx -y @pipelex/code-mcp@latest login` (`npx.cmd` on Windows), then retry;"
             shell = "a harness restarted from a shell exporting the key;"
             hand_written = '`"no-create": true` in `options` and a `<dir>/.env.local` they write'
             assert login in row and shell in row and hand_written in row

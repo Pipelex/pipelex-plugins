@@ -9,6 +9,7 @@ import pytest
 
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 TARGETS = ("prod", "codex", "mistral-vibe")
 
@@ -213,7 +214,7 @@ class TestPipelexDesignSkill:
         assert "{%" not in body
         assert "{{" not in body
         if target_name == "prod":
-            assert "mcp__plugin_pipelex_pipelex__mthds_validate" in body
-            assert "mcp__plugin_pipelex_pipelex__mthds_inputs_template" in body
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_validate" in body
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_inputs_template" in body
         else:
             assert "mcp__" not in body

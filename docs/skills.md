@@ -68,4 +68,4 @@ The tools reach the Pipelex API with your key, the same one the hook uses. Each 
 - **`mthds_list_methods`**, **`mthds_save_method`** and **`mthds_get_method`** list the methods saved in your organization, save a method's draft, and fetch a draft or a published version.
 - **`mthds_publish_method`** publishes a method's draft as its next version, which is what callers of its bare id run. Only `/pipelex-catalog` calls it, and only when you ask for a publish.
 
-The full reference for each tool is in [`pipelex-mcp`'s tools reference](https://github.com/Pipelex/pipelex-mcp/blob/main/docs/tools.md).
+The full reference for each tool is in [`pipelex-code-mcp`'s tools reference](https://github.com/Pipelex/pipelex-code-mcp/blob/main/docs/tools.md).

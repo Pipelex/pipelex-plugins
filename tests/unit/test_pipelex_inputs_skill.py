@@ -12,6 +12,7 @@ import pytest
 
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 TARGETS = ("prod", "codex", "mistral-vibe")
 
@@ -27,7 +28,7 @@ class TestPipelexInputsSkill:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    REFERENCES_DIR = REPO_ROOT / "pipelex" / "skills" / "pipelex-inputs" / "references"
+    REFERENCES_DIR = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
     REFERENCES = ("synthetic.md", "user-data.md", "published-address.md", "prepare-errors.md")
 
     def render(self, target_name: str) -> str:
@@ -161,7 +162,7 @@ class TestPipelexInputsSkill:
         assert "**`mthds_list_files`** are optional" in self.the_line(body, "**`mthds_list_methods`** and")
         frontmatter = body.split("\n---\n", 1)[0]
         if target_name == "prod":
-            assert "  - mcp__plugin_pipelex_pipelex__mthds_list_files" in frontmatter
+            assert f"  - {CLAUDE_TOOL_PREFIX}mthds_list_files" in frontmatter
         else:
             assert "mcp__" not in frontmatter
         team_files = self.shared(target_name, "team-files.md")
@@ -182,7 +183,7 @@ class TestPipelexInputsSkill:
         assert "An Office file under a `Document` input is passed by its address like any other" in team_files
         assert "Put the chosen file's `uri`, its `pipelex-storage://` address exactly as listed" in team_files
         assert "Never download a team file to upload it again" in team_files
-        assert "`npx -y @pipelex/mcp@latest`" in team_files
+        assert "`npx -y @pipelex/code-mcp@latest`" in team_files
         assert "its absence never stops the skill" in team_files
 
     def test_the_factory_s_files_go_up_as_the_method_s_test_files(self) -> None:
@@ -448,7 +449,7 @@ class TestPipelexInputsSkill:
         assert "{%" not in body
         assert "{{" not in body
         if target_name == "prod":
-            assert "mcp__plugin_pipelex_pipelex__mthds_prepare_inputs" in body
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_prepare_inputs" in body
         else:
             assert "mcp__" not in body
             prefix = load_target_config(self.REPO_ROOT / "targets", target_name).template_vars["skill_prefix"]

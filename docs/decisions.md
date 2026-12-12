@@ -10,9 +10,13 @@ This records the decisions that shaped the repo, for anyone joining later. The b
 
 ## Brand boundaries
 
+> **Superseded in part (2026-12-12):** the repository now ships two plugins, the Pipelex Code plugin `pipelex-code`, with outputs `pipelex-code/`, `pipelex-code-codex/` and `pipelex-code-vibe/`, and the Pipelex plugin `pipelex`, with outputs `pipelex/` and `pipelex-agent/` — see "Two plugins, two server keys" below and the design of the campaign `L-261211-387a21` in the workspace ledger. What stands: the language stays MTHDS, and the skills are `pipelex-*`.
+
 The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, plugin `pipelex`, outputs `pipelex/`, `pipelex-codex/`, `pipelex-vibe/`. The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are renamed `mthds-*` → `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
 
 ## Targets
+
+> **Superseded in part (2026-12-12):** the plugin named `pipelex` is no longer for coding hosts only. The coding targets, Claude Code, Codex and Mistral Vibe, render the Pipelex Code plugin, `pipelex-code`, and a fourth target, `targets/pipelex.toml`, renders the Pipelex plugin for every agent that reaches the hosted Pipelex MCP — see "Two plugins, two server keys" below.
 
 Per-platform targets: **Claude Code**, **Codex**, **Mistral Vibe**. The `dev` and `sandbox` targets from `mthds-plugins` are left behind — `dev` exists to test container-local CLI install paths (exactly what a CLI-free plugin doesn't need); `sandbox` can be added later if the app chatbot migrates.
 
@@ -71,6 +75,8 @@ Codex 0.144.x loads MCP servers from installed plugins; verified both from the `
 - If auth lands on the hosted MCP later, Codex's server config supports `bearer_token_env_var` and `http_headers`/`env_http_headers` (a raw `bearer_token` is rejected for HTTP transports) — env indirection exists for auth even though URL templating doesn't.
 
 ## Dual-MCP flip: every baked declaration is the local workshop launcher (2026-07-21)
+
+> **Superseded in part (2026-12-12):** the hosted Pipelex MCP is now a plugin's declaration, the Pipelex plugin's, under the server key `pipelex` — see "Two plugins, two server keys" and "One Pipelex MCP" below. What stands: every declaration the Pipelex Code plugin bakes is the local workshop launcher, now `npx -y @pipelex/code-mcp@latest` under the server key `pipelex-code`. The hosted server signs each caller in by OAuth, which the host drives, so no key needs baking.
 
 `pipelex-mcp` ships two servers from one capability core: the hosted **Skybridge console** (streamable HTTP, on Alpic) and the npm-distributed **local workshop** (`@pipelex/mcp`, stdio, resolves `{ path }` items from disk with cwd containment). Since `@pipelex/mcp` 0.5.0 the console is bring-your-own-key: it holds no server-side `PIPELEX_API_KEY`, and a plugin bakes a *literal* config with no channel for a per-user key — so a baked hosted URL produces verdicts for no one. Meanwhile the builder hosts the plugin serves (Claude Code, Codex — terminal, node present) are exactly where the launcher works, and the workshop was always their intended server: submitting local files through the hosted console pays the LLM hand-copy penalty, which no auth mechanism fixes. Full rationale: §8 (revision 2026-07-21) of the design behind `L-260826-3016bf` in the workspace ledger. The decisions:
 
@@ -686,6 +692,8 @@ Louis ruled on 2026-09-25 on the question the section above left open, and the t
 
 ## An agent may have both Pipelex servers, and the plugin's tools are the ones it uses (2026-09-25)
 
+> **Superseded in part (2026-12-12):** what stands is an agent holding the Pipelex Code plugin beside the Pipelex MCP connector a Claude account syncs in, whose tools never share a name. The two plugins, though, are never installed in the same agent: their skills carry the same names, each driving its own server, possibly signed in to different organizations — see "Two plugins, two server keys" below.
+
 Until the console's own release, the hosted console and the local workshop registered the same `mthds_*` tool names with contradictory schemas: the workshop took a `{ path }` to a file on disk and the console refused one, so nothing said which of two same-named tools the model would call. The install page therefore told every app to take one Pipelex product and never both, and told Claude Code users to turn off the Pipelex connector that claude.ai syncs into their coding sessions. `pipelex-mcp` then gave each server its own tool set: the console's tools are `pipelex_*`, name a method by catalog id or published address only and take no files, and the workshop, which names itself `pipelex-plugin` on its handshake, keeps the `mthds_*` tools the skills call. No tool name is shared, and both servers' instructions tell the model to use the `mthds_*` tools for all method work when both are present and never to mix the two, since each can be signed in to a different organization.
 
 - **The one-product rule is retired.** An app needs only one of the two, and an agent that has both works: the install page's section on it now says so, names the `mthds_*` tools as the ones an agent uses, and keeps the three ways to turn the connector off as an option for a shorter tool list rather than as a requirement.
@@ -1156,6 +1164,8 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 
 ## A chat plugin, rendered from the same templates (2026-12-11)
 
+> **Superseded in part (2026-12-12):** the chat plugin is now the Pipelex plugin, `pipelex`, rendered by `targets/pipelex.toml` on the `hosted-mcp` platform into `pipelex/` and `pipelex-agent/`; its server is the Pipelex MCP at `https://mcp.pipelex.com/mcp`, with no `build` profile; its checks are `check_pipelex_plugin_*`, its tests `tests/unit/test_pipelex_target.py`, its zips come from `make zips`, and it enters the public marketplace once production serves the build tools — see the three entries below. What stands: one render, two packages, the workspace forms, the split reference and linked files only.
+
 **Decision.** `pipelex-build` is a target of this repository, `targets/pipelex-build.toml`, on the `chat` platform: one render writes a Claude plugin and an Agent Plugins 1.0 package with the same skills, both declaring the console's `build` profile as their only server. Its skills are a new entry skill and the workspace forms of design, edit, meaning, organize, explain and inputs, with `method_id` as the selector; the skills that run commands or need a disk are left out. The language reference is split by topic for this target alone, and only the files a shipped skill links are shipped.
 
 **Why.** A chat host has no disk and runs no command, and the hosts that take a plugin cap a file and a skill's size. A fork of the skills for chat would drift from the coding plugin's the week it shipped, so the differences are forms in the shared templates, selected by `files`, `[vars.workspace]` and the tool vocabulary, and the build assistant renders the same forms with `method_dir`. Both hosts' formats come from one render so their skills cannot differ, and the console's address is a variable with a dev variant so a test zip never needs a hand edit. The split keeps each reference file small enough for a host's file limit while one index lists every section. Shipping linked files only keeps out the static references that name the workshop's tools, which a chat host would look for and not find.
@@ -1171,6 +1181,30 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 **Why.** The hand-offs said passively that the user tries the method in the run form, "which `pipelex-build` shows for the draft", and the graph-page sentence told the model to give the flow as text. The model then ended with the flow as text and a mention of a form nobody had drawn; in the claude.ai acceptance of 0.28.4 the show came only when the request also asked for a test (`L-261211-c6d438`). The show is the one gesture that draws the graph and the form, and the user's click on Run, not the model's call, is what spends credit, so showing it unasked costs nothing. The build assistant's `method_dir` form is unchanged, since the Studio's Preview form is on screen without a call, and so are the disk targets, which have no form.
 
 **Held by.** `TestSharedSkillIncludes` in `tests/unit/test_gen_skill_docs.py` and the chat target's tests in `tests/unit/test_chat_target.py`.
+
+## Two plugins, two server keys (2026-12-12)
+
+**Decision.** The repository ships two plugins from the same templates. The **Pipelex Code plugin**, `pipelex-code`, is for coding agents, Claude Code, Codex and Mistral Vibe: its targets are `prod`, `codex` and `mistral-vibe`, its outputs `pipelex-code/`, `pipelex-code-codex/` and `pipelex-code-vibe/`, and its server is the local workshop, `@pipelex/code-mcp` from `pipelex-code-mcp`, under the server key `pipelex-code`. The **Pipelex plugin**, `pipelex`, is for every agent that reaches the hosted Pipelex MCP: its target is `targets/pipelex.toml`, its outputs `pipelex/` and `pipelex-agent/`, and its server is the Pipelex MCP under the server key `pipelex`. The entry skill keeps its name, `pipelex-build`, which names the act rather than the old plugin. Claude Code's prefix for a plugin's tools is derived by the generator as `claude_tool_prefix`, never written by hand: `mcp__plugin_<plugin>_<server>__`, every character outside `[A-Za-z0-9_-]` turned to `_`, so the Pipelex Code plugin's tools go by `mcp__plugin_pipelex-code_pipelex-code__`. A person installs one of the two plugins in a given agent, never both.
+
+**Why.** The doctrine of the design of the campaign `L-261211-387a21` in the workspace ledger: the main plugin is for every agent, and the coding plugin is for coders working on method files on disk. In Claude Code a plugin's server key is scoped to its plugin, but in Codex and in Vibe it is a global key, so a coder holding both plugins there would have two servers under one key; `pipelex` as a server key means the Pipelex MCP, and the workshop takes `pipelex-code`. The hyphen in the prefix was read from a live Claude Code 2.1.346 session, whose `/mcp` gave the full name `mcp__plugin_pipelex-code_pipelex-code__mthds_list_methods` for the built `pipelex-code/` loaded with `--plugin-dir`, so the templates depend on a spelling Claude Code itself shows. The two plugins share their skills' names, so an agent holding both would see two of each, each driving a different server, possibly in two organizations; no technical guard is added, and the install pages say which one to take.
+
+**Held by.** `LOCAL_MCP_SERVER_NAME`, `PIPELEX_MCP_SERVER_NAME` and `claude_tool_prefix` in `scripts/gen_skill_docs.py`, which every manifest and template reads; the tests read the prefix from the generator (`tests/unit/claude_plugin.py`). `check_pipelex_plugin_skills` in `scripts/check.py` names the skills the Pipelex plugin never carries, `pipelex-integrate`, `pipelex-scaffold`, `pipelex-lab` and `pipelex-synthetic-inputs`, and refuses each in its include list or its packages.
+
+## One Pipelex MCP (2026-12-12)
+
+**Decision.** The Pipelex plugin names the Pipelex MCP by one address with no query, `https://mcp.pipelex.com/mcp`, and the dev variant `https://mcp-dev.pipelex.com/mcp`. The `?profile=build` address is retired: the Pipelex MCP serves one tool set and filters it by each signed-in person's role on the platform, so a builder sees the build tools on the plain address. The two tools named by bare nouns are renamed, `pipelex_models` to `pipelex_list_models` and `pipelex_branding` to `pipelex_show_branding`, and the draft family keeps its names.
+
+**Why.** A profile in the address let a package decide what a person may do, which is the platform's call; with the role read from the platform, the address carries nothing to choose. The bare nouns read as things, not gestures, beside `pipelex_list_methods` and `pipelex_show_method`. Rationale in full: the design of the campaign `L-261211-387a21` in the workspace ledger, sections 2 and 9 (its first decision box).
+
+**Held by.** `check_pipelex_plugin_packages` refuses any address on the Pipelex plugin's MCP entries, and on its target's `[vars.console].url`, that is not `https` with the path `/mcp`, or that carries a query or a fragment. `check_pipelex_plugin_tool_names` refuses any `pipelex_*` name outside `PIPELEX_MCP_TOOLS`, the tools the Pipelex MCP serves, so a retired name in a skill fails the build rather than sending the model after a tool that is not there.
+
+## The Pipelex plugin enters the public marketplace with the production promotion (2026-12-12)
+
+**Decision.** `.claude-plugin/marketplace.json` takes the Pipelex plugin only once production serves the build tools; until then the test marketplace, `packaging/claude-test-marketplace.json`, renamed from `pipelex-build-test` to `pipelex-test`, serves it for the proof lab and the test accounts.
+
+**Why.** The condition was "until its evals pass", and they passed. What still stands between the plugin and the public is production: a production package names `mcp.pipelex.com`, which serves the build tools only once the Pipelex MCP is promoted, and the owner placed that promotion after the campaign. Rationale: the design of the campaign `L-261211-387a21` in the workspace ledger, section 9 (its second decision box).
+
+**Held by.** `check_marketplace_plugins` refuses the Pipelex plugin in the public marketplace, and `check_pipelex_plugin_test_marketplace` holds the test marketplace to the hosted-MCP targets. Listing it is a change to that check in the same pull request as the listing.
 
 ## License & distribution
 

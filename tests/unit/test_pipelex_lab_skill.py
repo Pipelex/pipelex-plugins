@@ -12,6 +12,7 @@ import pytest
 
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 TARGETS = ("prod", "codex", "mistral-vibe")
 REPO_ROOT = Path(__file__).parents[2]
@@ -196,7 +197,7 @@ class TestPipelexLabSkill:
         `/pipelex-edit` or `/pipelex-design`. So on Claude it pre-approves the tools that read a run and none that
         starts one, saves a method or validates a bundle."""
         frontmatter = render("prod").split("\n---\n", 1)[0]
-        tools = re.findall(r"mcp__plugin_pipelex_pipelex__(\w+)", frontmatter)
+        tools = re.findall(rf"{re.escape(CLAUDE_TOOL_PREFIX)}(\w+)", frontmatter)
         assert sorted(tools) == ["mthds_download_artifacts", "mthds_run_results", "mthds_run_status"]
 
     def test_the_workshop_stops_only_the_loop(self) -> None:

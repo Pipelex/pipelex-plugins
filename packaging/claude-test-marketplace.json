@@ -1,21 +1,21 @@
 {
-  "name": "pipelex-build-test",
+  "name": "pipelex-test",
   "owner": {
     "name": "Pipelex staff",
     "email": "oss@pipelex.com"
   },
   "metadata": {
-    "description": "Test accounts only: the pipelex-build plugin for building AI methods from a chat, before it is listed in the public pipelex-plugins marketplace.",
+    "description": "Test accounts only: the Pipelex plugin, which builds and runs AI methods through the Pipelex MCP, before it is listed in the public pipelex-plugins marketplace.",
     "version": "0.28.5"
   },
   "plugins": [
     {
-      "name": "pipelex-build",
-      "description": "Build AI methods with Pipelex from a chat, through the Pipelex console's build address.",
+      "name": "pipelex",
+      "description": "Build AI methods with Pipelex from your agent, through the Pipelex MCP.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/Pipelex/pipelex-plugins.git",
-        "path": "pipelex-build",
+        "path": "pipelex",
         "ref": "dev"
       }
     }
