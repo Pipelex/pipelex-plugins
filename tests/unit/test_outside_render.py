@@ -45,7 +45,17 @@ TARGET_FILE = "outside-fixture.toml"
 PLACEHOLDER = "sha256:computed-by-the-test"
 WRONG_HASH = "sha256:" + "0" * 64
 # The directories of this repository an outside render could write into if it went wrong.
-UPSTREAM_WATCHED = ("templates", "skills", "targets", "pipelex", "pipelex-codex", "pipelex-vibe", ".agents")
+UPSTREAM_WATCHED = (
+    "templates",
+    "skills",
+    "targets",
+    "pipelex-code",
+    "pipelex-code-codex",
+    "pipelex-code-vibe",
+    "pipelex",
+    "pipelex-agent",
+    ".agents",
+)
 
 Mutation = Callable[[Path], Path]
 

@@ -137,7 +137,7 @@ The last line is the login from [Before you start](#before-you-start), which sav
 
 **Check that it works.**
 
-1. In your project, `claude mcp list` shows the plugin's server, `plugin:pipelex:pipelex`, as connected. The first start takes longer, while `npx` fetches the tools.
+1. In your project, `claude mcp list` shows the plugin's server, `plugin:pipelex-code:pipelex-code`, as connected. The first start takes longer, while `npx` fetches the tools.
 2. In a session, ask the agent to write this method as `hello.mthds`. Its last line is a field no pipe takes:
 
     ```toml
@@ -166,7 +166,7 @@ The last line is the login from [Before you start](#before-you-start), which sav
 claude plugin marketplace remove pipelex-plugins
 ```
 
-**From a clone, for development.** The repository holds the built plugin, so a clone runs as it is, with no build step, which matters on Windows, where there is no `make`. In a session, run `/plugin marketplace add C:\path\to\pipelex-plugins`, then `/plugin install pipelex-code@pipelex-plugins` and `/reload-plugins`, after removing the published marketplace if you added it. For one session only, start `claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex"`, with the quotes, so a path holding a space stays whole. [The development page](development.md#claude-code) has the rest.
+**From a clone, for development.** The repository holds the built plugin, so a clone runs as it is, with no build step, which matters on Windows, where there is no `make`. In a session, run `/plugin marketplace add C:\path\to\pipelex-plugins`, then `/plugin install pipelex-code@pipelex-plugins` and `/reload-plugins`, after removing the published marketplace if you added it. For one session only, start `claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex-code"`, with the quotes, so a path holding a space stays whole. [The development page](development.md#claude-code) has the rest.
 
 **WSL.** Inside WSL the plugin behaves as on Linux, provided Claude Code and Node.js 24.14.1 or later are both installed inside WSL: a Node.js installed on Windows does not serve it. Run the login inside WSL as well, since WSL has a home folder of its own.
 
@@ -283,7 +283,7 @@ You can then delete the copy in `~/.local/share/pipelex-plugins`. To turn the pl
 
 If an earlier version of this page had you set Vibe up by hand, or under the names `pipelex` and `pipelex-vibe`, clean up as follows:
 
-- **The plugin's old names.** The plugin was called `pipelex` and linked from `pipelex-vibe`. Remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`, then run the commands above. The name `pipelex` now belongs to the Pipelex MCP.
+- **The plugin's old names.** The plugin was called `pipelex` and linked from `pipelex-vibe`. Remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`. If you already have the clone in `~/.local/share/pipelex-plugins`, update it with `git -C ~/.local/share/pipelex-plugins pull` instead of cloning again, then run the `ln -s` and `vibe mcp add` commands above; otherwise run them all. The name `pipelex` now belongs to the Pipelex MCP.
 - **A key in the entry.** An entry holding your key in an `env` table works, but Vibe copies its configuration into its session logs, and the login keeps the key out of them; to switch, run `vibe mcp remove pipelex-code`, then the `vibe mcp add` command above.
 - **An old hook entry.** Delete any `check-mthds` hook from `~/.vibe/hooks.toml` and from a project's `.vibe/hooks.toml`. The plugin ships its own hook now, and the old entry checks nothing any more, so it is only clutter.
 - **An old skills path.** Remove any `skill_paths` entry naming `pipelex-vibe/skills` or `pipelex-code-vibe/skills` from your Vibe configuration: the plugin brings the skills, and that entry loads them a second time.
@@ -330,4 +330,4 @@ The saved address is used only with the saved key, so leave the plugin's key set
 
 ### Running the tools from a local build
 
-Developers working on the Pipelex tools themselves can point Claude Code or Codex at a local build of [`pipelex-code-mcp`](https://github.com/Pipelex/pipelex-code-mcp) without changing their installed plugin: see [the development page](development.md#a-local-build-of-pipelex-mcp).
+Developers working on the Pipelex tools themselves can point Claude Code or Codex at a local build of [`pipelex-code-mcp`](https://github.com/Pipelex/pipelex-code-mcp) without changing their installed plugin: see [the development page](development.md#a-local-build-of-pipelex-code-mcp).

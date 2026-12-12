@@ -9,7 +9,7 @@ spawned through `npx` at the exact version npm resolves it to.
 - **Claude Code.** The Claude target is rendered by the build's own renderer, with `[vars.mcp_server]`
   `command` and `args` pointed at that workshop and the rest of the table kept, into a directory of
   that workshop's own under `.local-mcp/`, which git ignores, and Claude Code starts with `--plugin-dir` on it. The copy
-  loads as `pipelex@inline` and takes the place of an installed `pipelex@pipelex-plugins` for that
+  loads as `pipelex-code@inline` and takes the place of an installed `pipelex-code@pipelex-plugins` for that
   session, so its skills are this checkout's.
 - **Codex.** Nothing is rendered. Codex starts with `-c` overrides of its `mcp_servers.pipelex-code` entry,
   which replace the plugin's entry whole, so they carry the `env_vars` the plugin forwards as well as
@@ -323,10 +323,12 @@ def start(harness: Harness, launcher: Launcher, workdir: Path, passthrough: list
         case Harness.CLAUDE:
             plugin_dir = render_claude_copy(base_dir, launcher)
             command = [program, "--plugin-dir", str(plugin_dir), *passthrough]
-            lines.append(f"• Plugin: {plugin_dir}, this checkout's skills, loaded as pipelex@inline in place of an installed pipelex")
+            lines.append(
+                f"• Plugin: {plugin_dir}, this checkout's skills, loaded as {plugin_dir.name}@inline in place of an installed {plugin_dir.name}"
+            )
         case Harness.CODEX:
             command = [program, *codex_overrides(launcher, codex_env_vars(base_dir)), *passthrough]
-            lines.append("• Plugin: the one Codex has installed, its pipelex server entry overridden for this session")
+            lines.append(f"• Plugin: the one Codex has installed, its {LOCAL_MCP_SERVER_NAME} server entry overridden for this session")
     lines.append(f"• Starting {harness.value} in {workdir}")
     if not os.environ.get(KEY_VARIABLE):
         lines.append(

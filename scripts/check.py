@@ -519,7 +519,7 @@ def check_marketplace_plugins(base_dir: Path) -> list[str]:
 def check_codex_marketplace_plugins(base_dir: Path) -> list[str]:
     """Check that the tracked Codex packaging marketplace matches Codex targets and required fields.
 
-    The canonical source.path here points at the build-output dir (e.g. ``./pipelex-codex``),
+    The canonical source.path here points at the build-output dir (e.g. ``./pipelex-code-codex``),
     which is what `codex plugin marketplace add` reads when adding a local marketplace.
     """
     marketplace_path = base_dir / CODEX_MARKETPLACE_PATH

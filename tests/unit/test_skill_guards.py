@@ -402,7 +402,7 @@ def _on_demand_files(target: str, skill: str) -> list[Path]:
 
 
 def _spelled_for(target: str, guard: str) -> str:
-    """A guard as the target names a skill in it: `/pipelex-x` on Claude Code and Codex, `/pipelex:pipelex-x` on Vibe.
+    """A guard as the target names a skill in it: `/pipelex-x` on Claude Code and Codex, `/pipelex-code:pipelex-x` on Vibe.
 
     Only a skill name in backticks is respaced, since that is how a skill names another; a literal such as the
     gate file's `Copied verbatim into a project by /pipelex-integrate` line reads the same on every target.

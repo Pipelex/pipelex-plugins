@@ -23,7 +23,7 @@ skill_dir = "${CLAUDE_SKILL_DIR}"
 # What a skill writes before another skill's name when it names that skill as
 # the user would type it: `/pipelex-design` on Claude Code and Codex. Mistral
 # Vibe names a plugin's skills `<plugin>:<skill>` and finds a typed skill by
-# that whole name alone, so its target sets `/pipelex:`. A template never spells
+# that whole name alone, so its target sets `/pipelex-code:`. A template never spells
 # a skill's slash name: it writes `{{ skill_prefix }}pipelex-design`.
 skill_prefix = "/"
 

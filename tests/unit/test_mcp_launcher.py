@@ -24,6 +24,7 @@ from typing import Any, NamedTuple, cast
 
 import pytest
 
+from scripts.gen_skill_docs import LOCAL_MCP_SERVER_NAME
 from tests.unit.claude_plugin import clean_environment, copy_built_plugin, mcp_server_command
 
 IS_WINDOWS = sys.platform == "win32"
@@ -431,5 +432,7 @@ class TestMcpLauncher:
             check=False,
         )
         output = completed.stdout + completed.stderr
-        [line] = [line for line in output.splitlines() if line.startswith("plugin:pipelex:pipelex:")] or [f"no plugin server listed:\n{output}"]
+        plugin_name = json.loads((plugin_root / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["name"]
+        listed = f"plugin:{plugin_name}:{LOCAL_MCP_SERVER_NAME}:"
+        [line] = [line for line in output.splitlines() if line.startswith(listed)] or [f"no plugin server listed:\n{output}"]
         assert "Connected" in line and "Failed" not in line, output
