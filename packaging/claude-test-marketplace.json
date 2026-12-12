@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Test accounts only: the Pipelex plugin, which builds and runs AI methods through the Pipelex MCP, before it is listed in the public pipelex-plugins marketplace.",
-    "version": "0.29.0"
+    "version": "0.29.1"
   },
   "plugins": [
     {
