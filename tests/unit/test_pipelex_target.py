@@ -216,17 +216,18 @@ class TestPipelexTarget:
             assert f"`{tool}`" in reference, tool
 
     def test_the_run_where_no_form_is_drawn_is_the_run_skill_s(self) -> None:
-        """`pipelex-build`'s try step and the hand-off where a build ends send a run with no form to `pipelex-run`, by its
-        path, rather than restating it (L-261212-b49dab); neither names the run tools any more."""
+        """`pipelex-build`'s try step and the hand-off where a build ends offer a run where no form is drawn, never start one
+        unasked, and send it to `pipelex-run` by its path rather than restating it (L-261212-b49dab); neither names the run
+        tools any more."""
         files = _rendered()
         entry = files["pipelex/skills/pipelex-build/SKILL.md"]
-        assert "open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`" in entry
+        assert "offer to run the draft in the conversation, and on a yes open [`pipelex-run`](../pipelex-run/SKILL.md)" in entry
         assert "| `../pipelex-run/SKILL.md` |" in entry
         for tool in ("pipelex_run`", "pipelex_run_status", "pipelex_run_results"):
             assert tool not in entry, tool
         for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
             text = files[f"pipelex/skills/{skill}/SKILL.md"]
-            assert "run the draft in this conversation as [`pipelex-run`](../pipelex-run/SKILL.md) says" in text, skill
+            assert "Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes." in text, skill
             assert "`pipelex-build`'s step 3" not in text, skill
 
     def test_the_run_skill_shows_first_and_asks_for_inputs_in_chat_where_no_form_is_drawn(self) -> None:

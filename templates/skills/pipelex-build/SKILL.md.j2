@@ -64,7 +64,7 @@ Read the verdict each write returns and fix the method before going on; `{{ tool
 
 Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
 
-Where no form is drawn, as in Claude Code's terminal, or the user asks to run the draft in the conversation, open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`: it takes the inputs in chat, files included, asks before the paid run, follows the run and hands over what it made.
+Where no form is drawn, as in Claude Code's terminal, offer to run the draft in the conversation, and on a yes open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`: it takes the inputs in chat, files included, asks before the paid run, follows the run and hands over what it made.
 
 ### 4. Publish, when the user asks
 

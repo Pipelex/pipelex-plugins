@@ -38,7 +38,7 @@ Call `pipelex_show_method` with the target, and with `inputs_in_chat: true` when
 
 Then do as its result says:
 
-- **The form is drawn**: send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Values the user types in chat, and a file attached to the conversation, go into the form.
+- **The form is drawn**: send the user to the form, and stop there: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. Values the user types in chat, and a file attached to the conversation, go into the form.
 - **The result says a form is drawn, but none shows where you run**: show the method again with the same arguments and `inputs_in_chat: true`.
 - **No form is drawn**: step 3.
 
