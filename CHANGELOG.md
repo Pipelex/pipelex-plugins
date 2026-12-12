@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Every skill of the Pipelex plugin states its draft guards itself**: `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize`, `pipelex-explain` and `pipelex-inputs` now say in their requirements, as `pipelex-build` does, to change part of a file with `pipelex_draft_edit` after its first write, unless a step writes it whole on purpose, and grow a method by several modest files, since a host may refuse a large tool input, never to mix these tools with the Pipelex Code plugin's, and to give the Studio link once; before, only `pipelex-build` said so, and a skill invoked by name went without them. `pipelex-explain`, which writes nothing, takes the last two. A method with no id yet is now sent to `pipelex-build` by a link to its `SKILL.md`, which the model can open. The Pipelex Code plugin renders as before.
+
 ## [0.29.1] - 2026-12-12
 
 ### Fixed

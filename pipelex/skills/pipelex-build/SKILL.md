@@ -14,14 +14,15 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **The Pipelex MCP's build tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required: nothing here builds a method without them.
 - **If the Pipelex MCP's build tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
+- **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
 ## Guards
 
 - **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 - **Never start a run where the run form is shown**: the user's click on Run is the approval to spend inference credit, and a run of yours beside it would run the method twice.
-- **Never mix these tools with the coding plugin's workshop**, whose tools may be signed in to another organization.
-- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 
 ## Process
 
@@ -30,8 +31,6 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
 - **A new method**: once the user wants one built, never for a question, call `pipelex_create_method` with a short name for it. It returns the method's `mt_…` id and its Pipelex Studio link.
-
-**Give the Studio link once, the first time a method opens in this conversation**: the user can watch the method change there as you write it.
 
 ### 2. Write it
 

@@ -21,6 +21,10 @@ under `templates/skills/shared/` counts like one written in the skill's own temp
 registered under every skill that includes it: `git-ignore.md.j2`'s tracked-path guard sits under
 `pipelex-inputs`, `pipelex-lab` and `pipelex-run` alike. A partial ships nowhere on its own, so it is
 never one of the files read on demand that the second assertion searches.
+
+The Pipelex plugin's two packages render the workspace forms of its skills, whose sentences differ from the disk
+forms the main registry holds, so its guards have a registry of their own, `PIPELEX_PLUGIN_GUARDS`, held by the same
+two assertions on both packages.
 """
 
 from __future__ import annotations
@@ -35,8 +39,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TARGET_OUTPUTS = ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe")
 # The prefix each target output names a skill with, from its target's `skill_prefix`.
 SKILL_PREFIXES = {
-    resolve_output_dir(REPO_ROOT, config.source).name: str(config.template_vars["skill_prefix"])
+    resolve_output_dir(REPO_ROOT, source).name: str(config.template_vars["skill_prefix"])
     for config in (load_target_config(REPO_ROOT / "targets", name) for name in list_targets(REPO_ROOT / "targets"))
+    for source in config.sources
 }
 
 GUARDS: dict[str, tuple[str, ...]] = {
@@ -391,7 +396,40 @@ GUARDS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-CASES = [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards]
+# The Pipelex plugin's Claude plugin and Agent Plugins 1.0 package, one rendering of the same skills.
+PIPELEX_PLUGIN_OUTPUTS = ("pipelex", "pipelex-agent")
+# The guards `shared/mcp-requirements.md.j2` gives every skill of the Pipelex plugin (L-261212-c15d6f), which
+# `pipelex-build` alone stated before, out of reach of a specialist skill invoked by name. Explain writes nothing, so it
+# takes no write guard.
+_PIPELEX_PLUGIN_WRITE_GUARD = (
+    "**To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill"
+    " writes it whole on purpose"
+)
+_PIPELEX_PLUGIN_SESSION_GUARDS = (
+    "**Never mix these tools with the Pipelex Code plugin's tools**",
+    "**Give the Studio link once, the first time a method opens in this conversation**",
+)
+# The same guards as any target would spell them: the write guard's parts that name no tool, since another target
+# renders `file_edit` under another name, so a leak of the bullet outside the hosted-MCP branch is still caught.
+_PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
+    "**To change part of a file after its first write, use `",
+    "unless a step of this skill writes it whole on purpose",
+    "grow a method by several modest files rather than one large one",
+    *_PIPELEX_PLUGIN_SESSION_GUARDS,
+)
+PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
+    "pipelex-build": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-design": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-edit": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-meaning": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-organize": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-inputs": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
+}
+
+CASES = [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards] + [
+    (target, skill, guard) for target in PIPELEX_PLUGIN_OUTPUTS for skill, guards in PIPELEX_PLUGIN_GUARDS.items() for guard in guards
+]
 
 
 def _on_demand_files(target: str, skill: str) -> list[Path]:
@@ -435,3 +473,18 @@ def test_a_guard_never_moves_to_a_file_read_on_demand(target: str, skill: str, g
 def test_the_registry_names_shipped_skills() -> None:
     shipped = {path.parent.name for path in (REPO_ROOT / "templates" / "skills").glob("*/SKILL.md.j2")}
     assert set(GUARDS) <= shipped, f"the registry names skills that do not exist: {sorted(set(GUARDS) - shipped)}"
+
+
+def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
+    for target in PIPELEX_PLUGIN_OUTPUTS:
+        shipped = {path.parent.name for path in (REPO_ROOT / target / "skills").glob("*/SKILL.md")}
+        assert set(PIPELEX_PLUGIN_GUARDS) == shipped, f"{target}: the registry and the skills shipped differ"
+
+
+def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
+    """The draft guards are the Pipelex MCP's: the Pipelex Code plugin works on disk and is the plugin they warn against."""
+    for target in TARGET_OUTPUTS:
+        for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
+            text = skill_md.read_text(encoding="utf-8")
+            for guard in _PIPELEX_PLUGIN_GUARDS_ANY_TOOL:
+                assert guard not in text, f"{skill_md.relative_to(REPO_ROOT)} states the Pipelex plugin's guard {guard!r}"
