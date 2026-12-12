@@ -8,13 +8,15 @@
    from here, so a PDF's HTML template is written in the kit's colours, a Word,
    Excel or PowerPoint template reaches the method only through the user (the
    Pipelex Studio, or a `template_input`), a deck's format is never switched to
-   PDF without asking, and a step never names a `template_role`. Strips its own trailing newline (the
+   PDF without asking, and a step never names a `template_role`. The Pipelex
+   plugin's form, parked on plain HTML (L-261212-dd4381), drops the kit's
+   colours from the PDF's template. Strips its own trailing newline (the
    closing comment below), so the including template supplies the line break. -#}
 ## The team's own templates
 
 A team can keep document templates in its branding kit, each under a role: `letterhead`, `report`, `invoice` or a word of its own, such as `quote`. `document_templates` lists them, each with its `role` and its `format` (`docx`, `xlsx`, `pptx` or `html`). **None of them can be copied into the method from here, and no Word, Excel or PowerPoint template can be written here at all**, the team's or one of your own: such a template reaches a method only as a file the user adds to it in the Pipelex Studio, or as a `template_input` each run supplies. So, by the step's format:
 
-- **A PDF**: write the step's HTML template yourself, as below, in the kit's colours.
+- **A PDF**: write the step's HTML template yourself, as below{% if platform != "hosted-mcp" %}, in the kit's colours{% endif %}.
 - **A Word document or an Excel workbook** lays its inputs out itself, without the brand. When the kit holds a template of that format for the document, tell the user before you write the step how it could print on that template: they add it to the method in the Pipelex Studio, or the method takes it as a `template_input` each run supplies.
 - **A PowerPoint deck** needs a template, so ask the user before you write the step: the method takes the deck as a `template_input` each run supplies, they add a template to the method in the Pipelex Studio, or the step prints a PDF instead. **Never switch the format to PDF without their answer.**
 

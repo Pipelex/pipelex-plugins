@@ -13,6 +13,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 - **If the tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again. Do not write `.mthds` files without validation available.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim. Never silently skip validation.
 - **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem**: remove what [branded-documents.md](../shared/branded-documents.md) lists, then retry.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
@@ -32,7 +33,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 **When the request also says where its input comes from, where the result goes, when it runs or what it acts on, read [fit.md](../shared/fit.md) before fixing the contract, and design only the method's part.**
 
-**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**, call `pipelex_show_branding` with the method's `method_id` and read [branded-documents.md](../shared/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**, read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML, since this host refuses styled HTML for now**, and a styled or branded look is the Pipelex Studio's to build.
 
 Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
@@ -97,4 +98,4 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 - [writing-mthds.md](../shared/writing-mthds.md): before writing any `.mthds` file.
 - [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
 - [re-entry.md](references/re-entry.md): a re-entry.
-- [branded-documents.md](../shared/branded-documents.md): when the method prints a document, before choosing its layout or writing its template.
+- [branded-documents.md](../shared/branded-documents.md): when the method prints a document.
