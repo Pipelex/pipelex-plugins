@@ -37,7 +37,14 @@
    plugin's; give the Studio link once. They were `pipelex-build`'s alone, and
    a specialist skill invoked by name never read them; a rule inside the
    running skill is obeyed where a pointer to another skill is skipped, and
-   this partial keeps them in one source. A read-only skill
+   this partial keeps them in one source.
+   Beside the write guard, a bare 403 page answering a write is read as the
+   host's edge refusing styled HTML, never as a sign-in problem, while the
+   Pipelex plugin is parked on plain HTML (L-261212-dd4381); the markup is
+   removed only from a template the skill writes itself or on the user's yes,
+   never from content the method or the user already held (a moved, edited or
+   restored file, a test input), which stops the skill instead. A skill whose
+   own step meets that case, organize's swap and rollback, says so there. A read-only skill
    (`workspace_files_read_only`, set by explain before the include) writes
    nothing, so it takes the last two alone. The Pipelex Code plugin and an
    outside target render none of them: their files are on disk or in the
@@ -50,6 +57,7 @@
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.{{ mcp_config_suffix | default("") }}
 {%- if not (workspace_files_read_only | default(false)) %}
 - **To change part of a file after its first write, use `{{ tools.file_edit }}` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md]({{ shared_dir }}/branded-documents.md) says when you may.
 {%- endif %}
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.

@@ -19,7 +19,16 @@
    (branded-documents-logos.md.j2). Upstream, they say what the Pipelex plugin
    can do from the Pipelex MCP. The guard that sends the model here, call the
    branding tool first and say so in the closing message, is
-   branding-pointer.md.j2, in the skill. -#}
+   branding-pointer.md.j2, in the skill.
+
+   The Pipelex plugin's form, `platform == "hosted-mcp"`, is parked on plain
+   HTML (L-261212-dd4381): the edge in front of the Pipelex MCP refuses a tool
+   call whose first 8 KB carries styling markup (L-261212-1c836c), so its
+   branch teaches a template free of it, sends a styled or branded look to
+   the Pipelex Studio and explains the bare 403 page. Every other form, the
+   outside target's included, renders the styled sections unchanged; the
+   parking is undone by deleting the hosted-mcp branches once the host lets
+   styling through. -#}
 {% if files == "workspace" -%}
 # Branded documents for a PipeDocGen step
 
@@ -31,10 +40,43 @@ Call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the m
 
 - **A workspace with no branding** answers one line: design the document in neutral colours and say nothing of a brand.
 - **A call that fails** leaves the document neutral too, and your closing message says in one plain line that you could not read the team's branding.
-- **Otherwise** the answer says what the team has, then gives its logos under `wide_logo` and `square_logo`, its colours under `print_colors`, and the templates its kit holds under `document_templates`, and ends with what can be done with them here, which you follow.
+- **Otherwise** the answer says what the team has, then gives its logos under `wide_logo` and `square_logo`, its colours under `print_colors`, and the templates its kit holds under `document_templates`, and ends with what can be done with them here, which you follow{% if platform == "hosted-mcp" %}, save its colours: a template here carries none, as "Plain HTML only, for now" says{% endif %}.
 
 {% include "skills/shared/branded-documents-kit.md.j2" %}
+{% if platform == "hosted-mcp" %}
+## Plain HTML only, for now
 
+**This host refuses styled HTML for now.** Its edge filter answers a `{{ tools.file_write }}` or `{{ tools.file_edit }}` whose content carries styling markup with a bare `403 Forbidden` page, before Pipelex ever sees the call. So a PDF's template written here, inline in the step's `template` or in an `.html` `template_file`, is semantic HTML alone: headings, paragraphs, lists, tables, `<strong>`, `<em>`, `<br>`, `<hr>`, `<a href>` and `<img src>`, with the `$var` and `@var` sigils and Jinja's tags. It holds none of these, not even inside a comment, in a Jinja string or escaped as `&lt;style`:
+
+- a `<style>` element, or a `style="…"` attribute on any tag;
+- a `<!DOCTYPE>`, `<meta>` or `<link>` tag;
+- a `<script>`, `<svg>`, `<iframe>`, `<object>` or `<embed>` element;
+- an event-handler attribute, such as `onclick=` or `onload=`.
+
+**Write a fragment, not a whole document**: the engine wraps a fragment in its own print stylesheet, with a running header and page numbers, which is the best look a document built here can have, while a whole document of its own prints bare.
+
+```html
+<h1>Inspection report for $report.site</h1>
+<p>Inspected on $report.date by $report.inspector.</p>
+<table>
+  <tr><th>Area</th><th>Finding</th></tr>
+  {% raw %}{% for area in report.areas %}<tr><td>{{ area.name }}</td><td>{{ area.finding }}</td></tr>{% endfor %}{% endraw %}
+</table>
+```
+
+**A bare `403 Forbidden` HTML page answering a write or an edit is that filter**: never a sign-in problem, so never ask the user to reconnect. What to do depends on whose content the call carried:
+
+- **A template you are writing yourself, or a plain version the user agreed to**: find the construct above that the content carries, remove it, and send the call again.
+- **Content the method or the user already held**: a template already in the method, such as one made in the Pipelex Studio, that a move, an edit, a rewrite or a restore carries, or a value the user gave, such as an `Html` input in `inputs.json`. Never strip it: stop, tell the user in one line that the host refused to write it, and ask whether to make a plain version, which changes how the document looks. Keep it as it is when they say no. When a restore is refused that way, say which files still hold the changed content.
+
+Never pad, encode or split content to get styling past the filter.
+
+## A styled or branded look
+
+When the user asks for colours, fonts, a page size, a letterhead, CSS or the team's brand on a document, say plainly, in one line, that a styled document cannot be built through this connector yet and that the Pipelex Studio builds one. Then offer the plain version, and build it if they want it. A template the user supplies, or one already in the method, keeps its look: ask before you make it plain, unless they asked you to, and keep it as it is when they say no. One with styling in it cannot be written here as it is: say so, and offer its plain version or the Studio.
+
+When the team has a brand, your closing message says in one plain line how the document prints, by the layout its step uses: from a plain template written here, or laid out by the engine itself, it prints in the engine's plain look, since this connector cannot style it yet, and the Pipelex Studio can; on a template the user supplies, a `template_input` or one added in the Studio, it prints in that template's own look.
+{%- else %}
 ## When the brand applies
 
 A method that prints a document for a team with a brand gets a template, so that the document can wear the brand: a step left to lay its inputs out by itself prints in the engine's own look. So for such a team, build the template even when the user did not ask for a layout of their own.
@@ -71,6 +113,7 @@ Write the colours in the template's CSS, each as `print_colors` gives it:
 </style>
 <div class="letterhead">$report.title</div>
 ```
+{%- endif %}
 
 {% include "skills/shared/branded-documents-logos.md.j2" %}
 {% endif -%}

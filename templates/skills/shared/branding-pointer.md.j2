@@ -15,7 +15,14 @@
    words, in bold. The reference is a shared file, so an outside target's
    in-each-skill layout copies it into each skill that links it.
 
+   The Pipelex plugin's form (`platform == "hosted-mcp"`) is parked on plain
+   HTML (L-261212-dd4381): its host's edge refuses styling markup
+   (L-261212-1c836c), so its guard is the plain template and the Studio for a
+   styled look; the branding tool's call, now read only for the kit's
+   templates and whether the team has a brand, and the closing line move into
+   the reference's "Read the brand first" and "A styled or branded look".
+
    Strips its own trailing newline (the closing comment below), so the including
    template supplies the line break. -#}
-{{ branding_when }}, call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the method's `method_id`{% endif %} and read [branded-documents.md]({{ shared_dir }}/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+{% if platform == "hosted-mcp" %}{{ branding_when }}, read [branded-documents.md]({{ shared_dir }}/branded-documents.md): **a template here is plain HTML for now**, and a styled or branded look is the Pipelex Studio's to build.{% else %}{{ branding_when }}, call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the method's `method_id`{% endif %} and read [branded-documents.md]({{ shared_dir }}/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.{% endif %}
 {#- -#}
