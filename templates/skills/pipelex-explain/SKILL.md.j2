@@ -21,8 +21,8 @@ Read a method and say what it does, in plain language. Reading costs and changes
 ## Requirements
 
 - **`{{ tools.validate }}`** adds the verdict line, and **`{{ tools.show_method }}`** shows a published version's or address's contract.
-{% include "skills/shared/mcp-requirements.md.j2" %}
 {% set workspace_files_read_only = true -%}
+{% include "skills/shared/mcp-requirements.md.j2" %}
 {% include "skills/shared/workspace-files.md.j2" %}
 {%- elif files == "workspace" -%}
 - **The method open in the workspace**: every `.mthds` file of its tree outside `runs/`, read as one library.
