@@ -1,11 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.29.1] - 2026-12-12
 
 ### Fixed
 
-- **The README no longer says the repository ships the Pipelex plugin**: its opening line, its quick start's closing paragraph and its development section now say the repository holds the source of both plugins and that its marketplace lists the Pipelex Code plugin, with no "in testing" status, since no released marketplace lists the Pipelex plugin yet.
-- **The README installs the Pipelex Code plugin by its own name**: its quick start now saves the key with `npx -y @pipelex/code-mcp@latest login`, installs with `claude plugin install pipelex-code@pipelex-plugins` and `codex plugin add pipelex-code@pipelex-plugins`, configures Claude Code with `/plugin configure pipelex-code@pipelex-plugins`, and links `pipelex-code-vibe/` into Vibe as `pipelex-code` with `vibe mcp add pipelex-code … --arg @pipelex/code-mcp@latest`, where it still gave the retired `pipelex` ids that install nothing. The README's opening line, its section headings, its quick start's closing line and its license section now say which of the repository's two plugins they mean, the Pipelex Code plugin or the Pipelex plugin.
+- **The README installs the Pipelex Code plugin by its own name**: its quick start now saves the key with `npx -y @pipelex/code-mcp@latest login`, installs with `claude plugin install pipelex-code@pipelex-plugins` and `codex plugin add pipelex-code@pipelex-plugins`, configures Claude Code with `/plugin configure pipelex-code@pipelex-plugins`, and links `pipelex-code-vibe/` into Vibe as `pipelex-code` with `vibe mcp add pipelex-code … --arg @pipelex/code-mcp@latest`, where it still gave the retired `pipelex` ids that install nothing. The README's opening line, its section headings, its quick start's closing line and its license section now say which of the repository's two plugins they mean, the Pipelex Code plugin or the Pipelex plugin, and that the repository holds the source of both while its marketplace lists the Pipelex Code plugin, with no "in testing" status, since no released marketplace lists the Pipelex plugin yet.
 
 ## [0.29.0] - 2026-12-12
 
