@@ -165,7 +165,7 @@ This skill runs a method and hands over what it made: it shows the method in {{ 
 - **A draft**, `mt_…@draft`: what its last write holds. A runner's role runs no draft, and the tools refuse it saying so: relay that.
 - **A published version**: a bare `mt_…` is the latest published version, `mt_…@<n>` version n. A bare id never published is refused as `pipelex.catalog.not_published`: say so, and offer its draft.
 - **A published address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref` and alone in every call, only when the user gives it. Without a tag it floats to the default branch's head: say so in one line, recommend a tag, and go on.
-- **A method named without its id**: `{{ tools.list_methods }}` with a word of its name as `query`; choose by name and description, and ask when several fit. **When none fits, or the user wants a ready-made method**: `{{ tools.list_templates }}`, choosing by description. A template runs by its `method_id` like a published method, in the user's organization and on its credit.
+- **A method named without its id**: `{{ tools.list_methods }}` with a word of its name as `query`; choose by name and description, and ask when several fit. **When none fits, or the user wants a ready-made method**: `{{ tools.list_templates }}`, choosing by description. A template runs by its `method_id` like a published method, in the user's organization and on its credit, and takes a member's role: a runner is refused it.
 
 **When two targets are in hand, ask which one is meant; never pick one yourself**: a run is paid. The pipe is the entry pipe unless the user named another: pass its qualified `pipe_ref` (`domain.pipe_code`) in every call.
 
@@ -233,7 +233,7 @@ Report an unknown run id in the tool's own words.
 | Condition | Do this |
 |---|---|
 | `pipelex.catalog.not_published` on a bare id | say no version is published; a builder may run `mt_…@draft`, so ask |
-| a draft or an address refused for the user's role | relay the problem: their role runs the organization's published versions only |
+| a draft, an address or a template refused for the user's role (`auth.forbidden`) | relay the problem: their role runs the organization's own published versions only |
 | `mt_…@<n>` not found | one the show pinned from a bare id: show it again by the bare id, as `next_step` says. One the user named: say so and offer the latest, which step 4 asks about |
 | `request.pipe_not_found` or `request.pipe_ambiguous` | pass a `pipe_ref` the problem names |
 
