@@ -4,7 +4,7 @@
    names: production in the committed packages, the dev Pipelex MCP in a dev zip. -#}
 # Pipelex
 
-Build AI methods with Pipelex from your agent. This plugin gives the agent's own model the skills to design, write, check and explain a method, and connects it to the Pipelex MCP at `{{ console.url }}`, where the method's draft lives in your Pipelex organization. You try the method in its run form and open it in the Pipelex Studio.
+Build AI methods with Pipelex from your agent. This plugin gives the agent's own model the skills to design, write, check and explain a method, and connects it to the Pipelex MCP at `{{ console.url }}`, where the method's draft lives in your Pipelex organization. You run a method in its run form, or in the conversation where your host draws none, and open it in the Pipelex Studio.
 
 It is not the Pipelex Code plugin, `pipelex-code`, which works on methods in a project on your disk through a local workshop.
 
@@ -14,6 +14,13 @@ It is not the Pipelex Code plugin, `pipelex-code`, which works on methods in a p
 - **ChatGPT**: a workspace admin publishes the plugin's ZIP to the workspace. Each person then connects Pipelex from the plugin and signs in.
 - **Claude Code**: install this plugin or the Pipelex Code plugin, `pipelex-code`, **never both**. The two carry skills of the same names that drive different Pipelex servers, which may be signed in to different organizations.
 - **Mistral Vibe Code**: install the Agent Plugins package, then sign in with `/mcp login`.
+
+## Skills
+
+- `pipelex-build` opens or creates a method, sends the work to the skills below, tries the method and publishes it when you ask.
+- `pipelex-design` designs a method and writes its files; `pipelex-edit` changes a prompt, a model or a name; `pipelex-meaning` writes what the method tells people; `pipelex-organize` regroups its files.
+- `pipelex-explain` says what a method does; `pipelex-inputs` writes its test inputs.
+- `pipelex-run` runs a draft, a published method or a ready-made one, in its run form or in the conversation where no form is drawn, asks before the paid run, and hands over the result, its pictures and its files.
 
 ## Allow the draft tools
 

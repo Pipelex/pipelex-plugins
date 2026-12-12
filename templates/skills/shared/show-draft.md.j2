@@ -9,7 +9,12 @@
    `method_id` selector); meaning shows the draft only when design or edit did
    not invoke it, since theirs show it after the pass.
 
+   The hand-off to the form is `run-form-handoff.md.j2`, which `pipelex-run`
+   says word for word; where no form is drawn, the run in conversation is
+   offered, never started unasked, and made by `pipelex-run`, linked by its
+   path (L-261212-b49dab).
+
    Strips its own trailing newline (the closing comment below), so it can be
    included mid-paragraph. -#}
-**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `{{ skill_prefix }}pipelex-build`'s step 4 says; then call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, which draws the method's graph and {{ workspace.run_form }}, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `{{ skill_prefix }}pipelex-build`'s step 3 says.
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `{{ skill_prefix }}pipelex-build`'s step 4 says; then call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, which draws its graph and {{ workspace.run_form }}, {% include "skills/shared/run-form-handoff.md.j2" %} Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
 {#- -#}

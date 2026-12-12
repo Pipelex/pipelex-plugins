@@ -115,6 +115,17 @@ class TestFilesForms:
             build_target(tmp_path, config)
         assert not (tmp_path / config.source).exists(), "the refusal comes before the build writes or copies anything"
 
+    @pytest.mark.parametrize(
+        ("files", "selector", "shipped"), [("disk", "method_dir", False), ("workspace", "method_dir", False), ("workspace", "method_id", True)]
+    )
+    def test_a_reference_that_renders_empty_is_not_shipped(self, files: str, selector: str, shipped: bool) -> None:
+        """`pipelex-run`'s `files-in-chat.md` is the hosted form's alone: every other form, which links no such
+        reference, renders it empty, and the renderer then leaves it out rather than ship a file nothing names."""
+        rendered = _render(files, ["pipelex-run"], selector)
+        assert (Path("skills/pipelex-run/references/files-in-chat.md") in rendered) is shipped
+        links = "](references/files-in-chat.md)" in rendered[Path("skills/pipelex-run/SKILL.md")]
+        assert links is shipped
+
     def test_an_outside_target_replaces_the_template_rather_than_the_file(self, tmp_path: Path) -> None:
         """A static file at a rendered reference's path, which is how the build assistant's replacement of the
         reference looked before it moved upstream, is refused with the template to replace instead."""

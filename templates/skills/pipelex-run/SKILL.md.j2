@@ -1,3 +1,21 @@
+{#- Two forms. The disk form, the first, is the Pipelex Code plugin's
+   and every other target's: a bundle directory, a catalog id or an address,
+   validated, its inputs read from disk, run through the workshop and saved
+   under `runs/`.
+
+   The hosted form (`files = "workspace"` with the `method_id` selector) is the
+   Pipelex plugin's (L-261212-b49dab): the Pipelex MCP's tools alone, with no
+   disk and no command. It shows the method first, which on a host that draws
+   the run form hands the run to the user's click on Run; where no form is
+   drawn, as in Claude Code's terminal, which the MCP reads as a views host and
+   which therefore passes `inputs_in_chat` (L-261212-c38f7f), or Mistral Vibe,
+   it takes the inputs in chat, asks before the paid run, follows the run with
+   `run_results` and `wait_seconds`, never a status call first, and hands over
+   pictures only when asked and files as download links. How a file reaches a
+   run in chat is its one reference, `files-in-chat.md`, rendered for this form
+   alone. -#}
+{% set chat_form = files == "workspace" and workspace.selector == "method_id" -%}
+{% if not chat_form -%}
 ---
 name: pipelex-run
 description: Run an MTHDS method on the hosted Pipelex API, and follow a run that is already going. Use when the user says "run this method", "run the pipeline", "execute the method", "run mt_abc123", "run the draft", "run github.com/Pipelex/methods/documents", "how is run X going", "what's the status of that run", "get the results of run X", "do a dry run first", or "download the files from yesterday's run". Takes a bundle directory, a catalog id (mt_…) or a published address (github.com/owner/repo, optional /selector and @tag), with run-ready inputs from {{ skill_prefix }}pipelex-inputs. A run spends inference credit, so this skill never starts one nobody asked for.
@@ -114,3 +132,113 @@ Report an unknown run id in the tool's own words.
 {% include 'skills/shared/reference-names.md.j2' %}- [by-id.md](references/by-id.md), [published-address.md](references/published-address.md): an `mt_…` or a `method_ref` target, before the first call.
 - [failed-run.md](references/failed-run.md): a failed run, before routing it.
 - [linked-run.md](references/linked-run.md): a linked run whose id is unknown.
+{%- else -%}
+---
+name: pipelex-run
+description: Run a Pipelex method and hand over what it made — a method's draft, a published version or address, or a ready-made method — in its run form where the host draws one, and in this conversation where it does not. Use when the user says "run this method", "run the draft", "run mt_abc123", "run github.com/Pipelex/methods/documents", "which ready-made methods are there", "how is that run going", "get the results of run X", or "give me the file it made". A run spends inference credit, so this skill never starts one nobody asked for.
+{%- include "skills/shared/frontmatter.md.j2" %}
+---
+
+# Run a method
+
+This skill runs a method and hands over what it made: it shows the method in {{ workspace.run_form }} where the host draws one, and runs it in this conversation where none is drawn, as in Claude Code's terminal or Mistral Vibe. It changes nothing in a method: creating or changing one starts in [`pipelex-build`](../pipelex-build/SKILL.md).
+
+## Requirements
+
+- **`{{ tools.show_method }}`, `{{ tools.run }}` and `{{ tools.run_results }}`** are required: they show the method and its inputs, start the run and read what it made.
+{% set mcp_absent_lead %}the run tools are{% endset -%}
+{% set mcp_absent_suffix %} Never improvise a run id, a status or an output.{% endset -%}
+{% set mcp_absent_builds = false -%}
+{% set workspace_files_read_only = true -%}
+{% include "skills/shared/mcp-requirements.md.j2" %}
+- **`{{ tools.list_methods }}`, `{{ tools.list_templates }}`, `{{ tools.list_files }}`, `{{ tools.upload_link }}`, `{{ tools.run_status }}`, `{{ tools.show_images }}` and `{{ tools.file_links }}`** are optional: never stop for one. **`{{ tools.upload_attachments }}`** is offered on ChatGPT alone.
+
+## Guards
+
+- **Never start a run nobody asked for**: `{{ tools.run }}` spends inference credit.
+- **Never call `{{ tools.run }}` while {{ workspace.run_form }} may be in use**: the user's click on Run there is the approval, and a run of yours beside it would run the method twice.
+
+## Process
+
+### 1. What to run
+
+- **A draft**, `mt_…@draft`: what its last write holds. A runner's role runs no draft, and the tools refuse it saying so: relay that.
+- **A published version**: a bare `mt_…` is the latest published version, `mt_…@<n>` version n. A bare id never published is refused as `pipelex.catalog.not_published`: say so, and offer its draft.
+- **A published address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref` and alone in every call, only when the user gives it. Without a tag it floats to the default branch's head: say so in one line, recommend a tag, and go on.
+- **A method named without its id**: `{{ tools.list_methods }}` with a word of its name as `query`; choose by name and description, and ask when several fit. **When none fits, or the user wants a ready-made method**: `{{ tools.list_templates }}`, choosing by description. A template runs by its `method_id` like a published method, in the user's organization and on its credit, and takes a member's role: a runner is refused it.
+
+**When two targets are in hand, ask which one is meant; never pick one yourself**: a run is paid. The pipe is the entry pipe unless the user named another: pass its qualified `pipe_ref` (`domain.pipe_code`) in every call.
+
+### 2. Show it
+
+Call `{{ tools.show_method }}` with the target, and with `inputs_in_chat: true` when no form is drawn where you run, as in Claude Code's terminal. It runs nothing and spends nothing. **Carry the `method_id` it returns into every later call**: a bare id comes back pinned to the version shown. When it is not runnable (`is_runnable: false`), report its `errors` and run nothing: a draft goes to [`pipelex-edit`](../pipelex-edit/SKILL.md), or to [`pipelex-design`](../pipelex-design/SKILL.md) for a structural fault, and a published method is not the user's to repair here.
+
+Then do as its result says:
+
+- **The form is drawn**: {% include "skills/shared/run-form-handoff.md.j2" %} Values the user types in chat, and a file attached to the conversation, go into the form.
+- **The result says a form is drawn, but none shows where you run**: show the method again with the same arguments and `inputs_in_chat: true`.
+- **No form is drawn**: step 3.
+
+### 3. The inputs, in chat
+
+Fill the template the show returned (`inputs`) in place, keeping its `{concept, content}` envelopes, and ask for each value by the label of its "What to ask the user" list, never by the input's name. For a draft, `{{ tools.inputs_template }}` with its `method_id` and `explicit: false` gives the template when the show gave none, and the draft's `inputs.json`, read with `{{ tools.file_read }}`, holds the test inputs the form would start from: offer them.
+
+**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.** Before asking for a file, read [team-files.md]({{ shared_dir }}/team-files.md), since the team may hold it already, then [files-in-chat.md](references/files-in-chat.md): a link the user gives, a file on their device through `{{ tools.upload_link }}`'s upload page, or on ChatGPT a file attached to the conversation through `{{ tools.upload_attachments }}`.
+
+### 4. Ask before the paid run
+
+Say in one line the method and which version or address, the pipe, the inputs and where each file comes from, and that the run spends inference credit. **Call `{{ tools.run }}` only on the user's go-ahead in this conversation**: a request to run it that gave every input is one; inputs gathered over several turns end on that line and a question, and the run waits for the yes. **A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**
+
+> Running version 3 of `mt_abc123` on `nda.pdf`, which you uploaded, in French. This spends inference credit. Shall I start it?
+
+### 5. Run it
+
+Call `{{ tools.run }}` with the `method_id` the show returned, or the `method_ref`, the `pipe_ref` if one was named, and the filled template as `inputs`. **Report the run id the moment it returns**, with the version it runs (`method_version`) or, for an address, its `method_provenance`: the address, its tag and the resolved commit. Give the run's page in the Pipelex Studio when the summary names it.
+
+A start refused before it ran spent nothing: fix what the problem names with the user, and call again. **A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**, with `{{ tools.run_status }}` on the `pipeline_run_id` the problem carries; with none, tell the user a run may have started and ask before another.
+
+### 6. Follow it
+
+Call `{{ tools.run_results }}` with the run id and `wait_seconds: 15`, again each time it answers `state: "running"`, at most four calls. **Never call `{{ tools.run_status }}` before them**: each returns the results as soon as the run ends. Still running after the fourth: tell the user so, give the run's page and its id, and offer to check later. Then go on by its `state`: step 7 on `completed`, step 8 on `failed`.
+
+### 7. Hand over what it made
+
+On `completed`, relay the main output, `main_stuff`, in the user's words. When it was cut (`truncated: true`), say so, and read a part past the cap with `field`, a `$`-rooted path.
+
+- **Pictures** (`image_candidates`): **show them with `{{ tools.show_images }}` only when the user asks**, or when the result says to because the output is nothing but pictures: a shown picture stays in the conversation for good.
+- **Files the run made**: say what they are and offer their download links. **Call `{{ tools.file_links }}` only when the user asks for them**: a link lets whoever holds it download the file. Give each link with its file's name, saying that it works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
+
+### 8. A failed run
+
+Relay its `failure` as the result words it: why it failed, what to do (`next_step`), whether running it again can help (`retry`), and the support line with the run id. Then route once, by its `domain`:
+
+- `input`: ask again for the inputs at fault; a new run waits for the go-ahead.
+- `method`: on a draft, a prompt, a model or a setting goes to [`pipelex-edit`](../pipelex-edit/SKILL.md) and a structure or a contract to [`pipelex-design`](../pipelex-design/SKILL.md); a published version, a template or an address is reported, since the method is not the user's to repair here.
+- `runtime`, `account` or `operator`: relay its `next_step`.
+
+**Never run it again with altered inputs to see what happens**: that spends credit on a guess.
+
+## Follow a run
+
+A run id alone, with nothing shown or started:
+
+- **"how is run X going"** → `{{ tools.run_status }}`, once: report its state and its progress line. **A `degraded` status is the last-known one: never call the run stuck or failed from it.**
+- **"get the results of run X"** → step 6, which goes on by the run's `state`.
+- **"give me its files"** → `{{ tools.file_links }}`, as step 7 says.
+
+Report an unknown run id in the tool's own words.
+
+## Stops
+
+| Condition | Do this |
+|---|---|
+| `pipelex.catalog.not_published` on a bare id | say no version is published; a builder may run `mt_…@draft`, so ask |
+| a draft, an address or a template refused for the user's role (`auth.forbidden`) | relay the problem: their role runs the organization's own published versions only |
+| `mt_…@<n>` not found | one the show pinned from a bare id: show it again by the bare id, as `next_step` says. One the user named: say so and offer the latest, which step 4 asks about |
+| `request.pipe_not_found` or `request.pipe_ambiguous` | pass a `pipe_ref` the problem names |
+
+## References
+
+- [team-files.md]({{ shared_dir }}/team-files.md): a file the team may hold, before asking for any file.
+- [files-in-chat.md](references/files-in-chat.md): a link, a file on the user's device or a ChatGPT attachment, before asking for it.
+{%- endif %}

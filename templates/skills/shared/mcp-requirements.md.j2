@@ -17,6 +17,9 @@
      mcp_config_suffix        — a sentence appended to the account-problem bullet
      mcp_requirements_extra   — a bullet rendered after the account-problem bullet,
                                 for a skill whose own tool note sits there
+     mcp_absent_builds        — false for a skill whose required tools a runner's
+                                role is offered too (the Pipelex plugin's run), so
+                                their absence means no connection, never a role
 
    The Pipelex plugin's form names the Pipelex MCP, which each person
    connects and signs in to on the plugin's page, and points at no
@@ -43,7 +46,7 @@
    The fragment strips its own trailing newline (the closing comment below), so
    it can be included inline as well as on a line of its own. -#}
 {% if platform == "hosted-mcp" -%}
-- **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.{{ mcp_absent_suffix | default("") }}
+- **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, STOP. {% if mcp_absent_builds | default(true) %}When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected{% else %}The Pipelex MCP isn't connected{% endif %}: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.{{ mcp_absent_suffix | default("") }}
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.{{ mcp_config_suffix | default("") }}
 {%- if not (workspace_files_read_only | default(false)) %}
 - **To change part of a file after its first write, use `{{ tools.file_edit }}` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.

@@ -36,8 +36,9 @@ from scripts.reference_split import ReferenceSplit, SplitError, SplitPart, parse
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL_MD_MAX_CHARS = 13_000
-# What the Pipelex plugin's hosts cannot do for the user: run a command, read a disk, or hold the workshop's catalog.
-LEFT_OUT = ("pipelex-run", "pipelex-catalog", "pipelex-integrate", "pipelex-scaffold", "pipelex-lab", "pipelex-synthetic-inputs")
+# What the Pipelex plugin's hosts cannot do for the user: run a command, read a disk, or hold the workshop's catalog. A run
+# is not among them: `pipelex-run` has a hosted form, which runs through the Pipelex MCP alone.
+LEFT_OUT = ("pipelex-catalog", "pipelex-integrate", "pipelex-scaffold", "pipelex-lab", "pipelex-synthetic-inputs")
 
 
 # A small reference to split: a repeated heading, and a heading-like line inside a fence.
@@ -92,6 +93,7 @@ class TestPipelexTarget:
             "pipelex-organize",
             "pipelex-explain",
             "pipelex-inputs",
+            "pipelex-run",
         }
         assert not skills & set(LEFT_OUT)
 
@@ -155,6 +157,8 @@ class TestPipelexTarget:
         assert "which `pipelex-build` shows for the draft" not in text
         assert text.count("**Once `inputs.json` is saved, show the draft again**") == 1
         assert 'call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there' in text
+        assert "Where none is drawn, offer that run instead, and stop there." in text
+        assert "or where none is drawn on a yes to the run `pipelex-run` makes in the conversation" in text
 
     @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"])
     def test_a_method_with_no_id_links_the_entry_skill_by_path(self, skill: str) -> None:
@@ -231,10 +235,52 @@ class TestPipelexTarget:
 
     def test_an_attached_file_follows_the_console_s_route_where_no_form_shows(self) -> None:
         files = _rendered()
-        entry = files["pipelex/skills/pipelex-build/SKILL.md"]
-        assert "its summary says what to ask and how each file comes in, an attached one included: follow it" in entry
         inputs = files["pipelex/skills/pipelex-inputs/SKILL.md"]
         assert "nothing here uploads a file" not in inputs and "never reaches a run" not in inputs
+        assert "as [`pipelex-run`](../pipelex-run/SKILL.md) says" in inputs
+        reference = files["pipelex/skills/pipelex-run/references/files-in-chat.md"]
+        for tool in ("pipelex_upload_link", "pipelex_list_files", "pipelex_upload_attachments"):
+            assert f"`{tool}`" in reference, tool
+
+    def test_the_run_where_no_form_is_drawn_is_the_run_skill_s(self) -> None:
+        """`pipelex-build`'s try step and the hand-off where a build ends offer a run where no form is drawn, never start one
+        unasked, and send it to `pipelex-run` by its path rather than restating it (L-261212-b49dab); neither names the run
+        tools any more."""
+        files = _rendered()
+        entry = files["pipelex/skills/pipelex-build/SKILL.md"]
+        assert "offer to run the draft in the conversation, and on a yes open [`pipelex-run`](../pipelex-run/SKILL.md)" in entry
+        assert "| `../pipelex-run/SKILL.md` |" in entry
+        for tool in ("pipelex_run`", "pipelex_run_status", "pipelex_run_results"):
+            assert tool not in entry, tool
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
+            text = files[f"pipelex/skills/{skill}/SKILL.md"]
+            assert "Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes." in text, skill
+            assert "`pipelex-build`'s step 3" not in text, skill
+
+    def test_the_run_skill_shows_first_and_asks_for_inputs_in_chat_where_no_form_is_drawn(self) -> None:
+        """The hosted run shows the method, hands a drawn form to the user's click, and where none is drawn asks the show
+        for the inputs with `inputs_in_chat`, then follows the run with the results tool, never a status call first."""
+        text = _rendered()["pipelex/skills/pipelex-run/SKILL.md"]
+        show, inputs, run, follow = (
+            text.index("### 2. Show it"),
+            text.index("### 3. The inputs, in chat"),
+            text.index("### 5. Run it"),
+            text.index("### 6. Follow it"),
+        )
+        assert show < inputs < run < follow
+        assert "`inputs_in_chat: true`" in text[show:inputs]
+        assert "`wait_seconds: 15`" in text[follow:]
+        assert "step 7 on `completed`, step 8 on `failed`" in text[follow:]
+        assert '"get the results of run X"** → step 6, which goes on by the run\'s `state`' in text
+        assert "runner's role, which runs methods and builds none" not in text
+        for tool in ("pipelex_list_templates", "pipelex_file_links", "pipelex_show_images", "pipelex_upload_link"):
+            assert f"`{tool}`" in text, tool
+
+    def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
+        """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
+        assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()
+        for output in ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe"):
+            assert not (REPO_ROOT / output / "skills" / "pipelex-run" / "references" / "files-in-chat.md").exists(), output
 
     def test_a_published_contract_is_shown_never_refused(self) -> None:
         reference = _rendered()["pipelex/skills/pipelex-explain/references/not-on-disk.md"]

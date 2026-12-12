@@ -432,6 +432,26 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-organize": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-inputs": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
+    # The run skill's hosted form writes nothing in a draft, so it takes the session guards alone, as explain does.
+    "pipelex-run": (
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        "Never improvise a run id, a status or an output.",
+        "**Never start a run nobody asked for**: `pipelex_run` spends inference credit.",
+        "**Never call `pipelex_run` while the run form may be in use**: the user's click on Run there is the approval",
+        "never start one yourself, and never list or ask for the inputs",
+        "**When two targets are in hand, ask which one is meant; never pick one yourself**",
+        "**Carry the `method_id` it returns into every later call**",
+        "**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.**",
+        "**Call `pipelex_run` only on the user's go-ahead in this conversation**",
+        "**A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**",
+        "**Report the run id the moment it returns**",
+        "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
+        "**Never call `pipelex_run_status` before them**",
+        "**show them with `pipelex_show_images` only when the user asks**",
+        "**Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file.",
+        "**Never run it again with altered inputs to see what happens**: that spends credit on a guess.",
+        "**A `degraded` status is the last-known one: never call the run stuck or failed from it.**",
+    ),
 }
 
 CASES = [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards] + [
