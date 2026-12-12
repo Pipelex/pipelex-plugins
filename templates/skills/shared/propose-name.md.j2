@@ -11,12 +11,14 @@
    Two places settle a new method's purpose: `pipelex-build`'s opening step,
    when the request already says what the method does, and `pipelex-design`'s
    contract, when it takes a question or two. Both include this sentence, from
-   this one source, and "never twice in this conversation" keeps the second
-   from naming it again. Only the `hosted-mcp` platform renders it: the
+   this one source, and "never twice on one method" keeps the second from
+   naming again what the first named. The rule is per method, not per
+   conversation: a conversation may create several methods, and each is
+   named once (a review of L-261212-f6219b, 2026-12-12). Only the `hosted-mcp` platform renders it: the
    Pipelex Code plugin works on disk and has no such tool, and the build
    assistant's own system prompt carries its rule.
 
    Include-only; strips its own trailing newline (the closing comment), so it
    can be included inline. -#}
-**Name a method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `{{ tools.propose_method_name }}` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"), or the name the user gave it. **Never call it on a method that already holds a bundle, and never twice in this conversation**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
+**Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `{{ tools.propose_method_name }}` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"), or the name the user gave it. **Never call it on a method that already holds a bundle, and never twice on one method**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
 {#- -#}

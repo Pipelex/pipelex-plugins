@@ -4,7 +4,7 @@
 
 ### Changed
 
-- **The Pipelex plugin names a new method once it knows what the method does**: `pipelex-build` now creates a method with no name, so it holds the Pipelex MCP's "Untitled method" placeholder, and then names it once with `pipelex_propose_method_name`, as soon as what the method does is settled and before its first file is written, as the Studio's build assistant does. `pipelex-design` does the same when the method's purpose is settled only by its contract. The name is never proposed for a method that already holds a bundle, never twice in a conversation, and never replaces a name you set. Before, the method was named at creation, before what it does was settled, and never named again. The Pipelex Code plugin renders as before.
+- **The Pipelex plugin names a new method once it knows what the method does**: `pipelex-build` now creates a method with no name, so it holds the Pipelex MCP's "Untitled method" placeholder, and then names it once with `pipelex_propose_method_name`, as soon as what the method does is settled and before its first file is written, as the Studio's build assistant does. `pipelex-design` does the same when the method's purpose is settled only by its contract. The name is never proposed for a method that already holds a bundle or twice for one method, each new method of a conversation is named, and a name you set is never replaced. Before, the method was named at creation, before what it does was settled, and never named again. The Pipelex Code plugin renders as before.
 
 ### Fixed
 
