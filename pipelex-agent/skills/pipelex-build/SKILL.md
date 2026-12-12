@@ -30,7 +30,9 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: once the user wants one built, never for a question, call `pipelex_create_method` with a short name for it. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A new method**: once the user wants one built, never for a question, call `pipelex_create_method` with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+
+**Name a method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"), or the name the user gave it. **Never call it on a method that already holds a bundle, and never twice in this conversation**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
 
 ### 2. Write it
 

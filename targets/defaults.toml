@@ -79,9 +79,11 @@ file_write = "workspace_write"
 file_edit = "workspace_edit"
 file_delete = "workspace_delete"
 file_search = "workspace_search"
-# The console's own tools, which only the Pipelex plugin's entry skill names: creating a method's empty
-# draft, and showing a method with its run form, a draft's included on the build address.
+# The console's own tools, which only the Pipelex plugin's skills name: creating a method's empty
+# draft, naming a method this conversation created once what it does is settled, and showing a method
+# with its run form, a draft's included on the build address.
 create_method = "pipelex_create_method"
+propose_method_name = "pipelex_propose_method_name"
 show_method = "pipelex_show_method"
 
 # How a host without a disk works on a method (`files = "workspace"`), read only by the workspace

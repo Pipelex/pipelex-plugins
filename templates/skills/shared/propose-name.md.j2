@@ -1,0 +1,22 @@
+{#- How the Pipelex plugin names a method it created (L-261212-f6219b): the
+   entry skill creates a new method with no name, so it holds the placeholder
+   the Pipelex MCP gives it, and the method is named once, as soon as what it
+   does is settled, by the propose-name tool, as the Studio's build assistant
+   does (`pipelex-studio/managed-agent/agents/build-assistant.prod.md`, its
+   `propose_method_name` rule, whose wording and conditions this mirrors). The
+   tool applies the name only while the placeholder stands and never over a
+   name the user set, so the call is harmless when it comes late; it is made
+   once all the same, before the first file is written.
+
+   Two places settle a new method's purpose: `pipelex-build`'s opening step,
+   when the request already says what the method does, and `pipelex-design`'s
+   contract, when it takes a question or two. Both include this sentence, from
+   this one source, and "never twice in this conversation" keeps the second
+   from naming it again. Only the `hosted-mcp` platform renders it: the
+   Pipelex Code plugin works on disk and has no such tool, and the build
+   assistant's own system prompt carries its rule.
+
+   Include-only; strips its own trailing newline (the closing comment), so it
+   can be included inline. -#}
+**Name a method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `{{ tools.propose_method_name }}` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"), or the name the user gave it. **Never call it on a method that already holds a bundle, and never twice in this conversation**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
+{#- -#}

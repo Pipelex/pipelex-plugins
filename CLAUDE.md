@@ -80,6 +80,7 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── catalog-id-pointer.md.j2   # The pointer design, edit, meaning and organize place at a catalog id, with the bridge's two guards (include-only)
 │       ├── catalog-id-bridge.md.j2    # How a file-based skill reaches a catalog id: the linked directory, or the pull (include-only; included by shared/catalog-id.md alone)
 │       ├── pipefunc-warning.md.j2     # PipeFunc is experimental on the hosted plane (include-only)
+│       ├── propose-name.md.j2         # The Pipelex plugin names a method its conversation created once, with `pipelex_propose_method_name`, as soon as what it does is settled: build's opening step and design's contract (include-only)
 │       ├── show-draft.md.j2           # The Pipelex plugin's end of a finished build or change: show `mt_…@draft`, which draws the graph and the run form, unasked, and stop: design's hand-off, edit's report and a meaning pass neither invoked (include-only)
 │       └── graph-page.md.j2           # The method graph page's path, before the text flow: explain, design's delivery and run's dry run (include-only)
 ├── ai.mistral.vibe/

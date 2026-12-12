@@ -1121,6 +1121,7 @@ class TestSharedSkillIncludes:
         "Whatever a reviewer compares against": "skills/shared/framing.md.j2",
         "**Replace the draft only from a read that holds all of the method**": "skills/shared/workspace-replace.md.j2",
         "show the draft now, whether or not the user asked to try it": "skills/shared/show-draft.md.j2",
+        "**Name a method this conversation created, once**": "skills/shared/propose-name.md.j2",
     }
 
     @pytest.mark.parametrize("sentence, owner", sorted(SHARED_BLOCK_OWNERS.items()))

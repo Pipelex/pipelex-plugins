@@ -409,6 +409,10 @@ _PIPELEX_PLUGIN_SESSION_GUARDS = (
     "**Never mix these tools with the Pipelex Code plugin's tools**",
     "**Give the Studio link once, the first time a method opens in this conversation**",
 )
+# How a method the Pipelex plugin created is named (L-261212-f6219b), from `shared/propose-name.md.j2`: once, where a new
+# method's purpose is settled, which is the entry skill's opening step or design's contract, never over a method that
+# holds a bundle. The Pipelex Code plugin has no such tool.
+_PIPELEX_PLUGIN_NAMING_GUARD = "**Never call it on a method that already holds a bundle, and never twice in this conversation**"
 # The same guards as any target would spell them: the write guard's parts that name no tool, since another target
 # renders `file_edit` under another name, so a leak of the bullet outside the hosted-MCP branch is still caught.
 _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
@@ -416,10 +420,11 @@ _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
     "unless a step of this skill writes it whole on purpose",
     "grow a method by several modest files rather than one large one",
     *_PIPELEX_PLUGIN_SESSION_GUARDS,
+    _PIPELEX_PLUGIN_NAMING_GUARD,
 )
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
-    "pipelex-build": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
-    "pipelex-design": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-build": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
+    "pipelex-design": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
     "pipelex-edit": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-meaning": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-organize": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
@@ -482,7 +487,7 @@ def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
 
 
 def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
-    """The draft guards are the Pipelex MCP's: the Pipelex Code plugin works on disk and is the plugin they warn against."""
+    """The draft guards are the Pipelex MCP's: the Pipelex Code plugin works on disk, is the plugin they warn against, and names no method."""
     for target in TARGET_OUTPUTS:
         for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
