@@ -443,11 +443,22 @@ def test_the_registry_names_shipped_skills() -> None:
 # branding tool, so none of its skills states it and none of its packages ships the reference.
 BRANDING_GUARD_OUTPUTS = ("pipelex", "pipelex-agent")
 BRANDING_GUARDS = (
-    "**Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `pipelex_show_branding`",
+    "call `pipelex_show_branding` with the method's `method_id` and read [branded-documents.md](../shared/branded-documents.md)",
     "**your closing message says in one plain line when a document wears the team's brand**",
 )
-BRANDING_GUARD_SKILLS = ("pipelex-design", "pipelex-edit")
-BRANDING_CASES = [(target, skill, guard) for target in BRANDING_GUARD_OUTPUTS for skill in BRANDING_GUARD_SKILLS for guard in BRANDING_GUARDS]
+# The moment the guard fires at, in each skill's words: when the document's layout is chosen, not only when a template is
+# written, since a step that lays its inputs out by itself takes no template and would otherwise never reach the check.
+BRANDING_GUARD_MOMENTS = {
+    "pipelex-design": "**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**",
+    "pipelex-edit": "**Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**",
+}
+BRANDING_GUARD_SKILLS = tuple(BRANDING_GUARD_MOMENTS)
+BRANDING_CASES = [
+    (target, skill, guard)
+    for target in BRANDING_GUARD_OUTPUTS
+    for skill in BRANDING_GUARD_SKILLS
+    for guard in (BRANDING_GUARD_MOMENTS[skill], *BRANDING_GUARDS)
+]
 
 
 @pytest.mark.parametrize(("target", "skill", "guard"), BRANDING_CASES)
@@ -468,4 +479,6 @@ def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -
         for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
             assert "branded-documents.md" not in text, f"{skill_md.relative_to(REPO_ROOT)} points at a reference its package does not ship"
-            assert "restyle a template for a `PipeDocGen` step" not in text, f"{skill_md.relative_to(REPO_ROOT)} states the branding guard"
+            assert "your closing message says in one plain line when a document wears the team's brand" not in text, (
+                f"{skill_md.relative_to(REPO_ROOT)} states the branding guard"
+            )

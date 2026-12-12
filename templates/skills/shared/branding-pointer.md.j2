@@ -1,16 +1,21 @@
-{#- The guard a skill states where it builds or restyles a `PipeDocGen`
-   template, in the workspace forms alone: their hosts serve the branding tool
+{#- The guard a skill states before a `PipeDocGen` step's document takes its
+   look, in the workspace forms alone: their hosts serve the branding tool
    (`tools.branding`), which reads the logos, colours and document templates of
-   the kit the method wears, and the workshop serves none. The reference it
-   links, the shared branded-documents.md, says when a document wears the
-   team's brand and how; the guard itself, call the tool first and say so in the
-   closing message, stays in the skill, as the read-before-act rule wants.
+   the kit the method wears, and the workshop serves none. It fires when the
+   step's layout is chosen, not only when a template is written: a step left to
+   lay its inputs out by itself takes no template, and the reference's rule is
+   that a team with a brand gets one anyway, so a guard firing at the template
+   alone would never be reached. The reference it links, the shared
+   branded-documents.md, says when a document wears the team's brand and how;
+   the guard itself, call the tool first and say so in the closing message,
+   stays in the skill, as the read-before-act rule wants.
 
    Included by pipelex-design at its contract step and by pipelex-edit among its
-   edits. The reference is a shared file, so an outside target's in-each-skill
-   layout copies it into each skill that links it.
+   edits, each setting `branding_when`, the moment it fires at in that skill's
+   words, in bold. The reference is a shared file, so an outside target's
+   in-each-skill layout copies it into each skill that links it.
 
    Strips its own trailing newline (the closing comment below), so the including
    template supplies the line break. -#}
-**Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the method's `method_id`{% endif %} and read [branded-documents.md]({{ shared_dir }}/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+{{ branding_when }}, call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the method's `method_id`{% endif %} and read [branded-documents.md]({{ shared_dir }}/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
 {#- -#}

@@ -67,7 +67,7 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
 - **Change a model reference**: read [the model references]({{ shared_dir }}/writing-mthds.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `{{ tools.models }}`.{% if files == "workspace" %}
-- {% include "skills/shared/branding-pointer.md.j2" %}{% endif %}
+{% set branding_when %}**Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**{% endset %}- {% include "skills/shared/branding-pointer.md.j2" %}{% endif %}
 
 ### Step 5: Re-validate
 
