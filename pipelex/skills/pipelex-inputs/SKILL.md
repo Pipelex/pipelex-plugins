@@ -10,7 +10,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 ## Requirements
 
 - **`pipelex_draft_inputs_template`** is required: never hand-derive the template from the `.mthds` source.
-- **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the plugin's Pipelex connector isn't connected: tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.
+- **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim. Never silently improvise a template.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 - **`pipelex_list_methods`** and **`pipelex_list_files`** are optional: without the first, ask for a saved method's `mt_…` id.
@@ -22,7 +22,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 ## Guards
 
 - **The template is authoritative**: fill its values; never invent shapes it doesn't have.
-- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or the route the console's show of the method names where the host shows no form.
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or the route that `pipelex_show_method` names where the host shows no form.
 - **A share link to a private drive or workspace (Google Drive, OneDrive, SharePoint, Notion) is not a document**: a run fetches it without the user's sign-in, so download or export it first.
 
 ## Process
@@ -48,7 +48,7 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`, show it, and offer synthetic values or the user's own. **A question about what the method needs is answered by showing the template, never by saving it.**
 - **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, and say so.
-- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-build`'s try step says: picked again in the run form, or, where the host shows no form, through the route the console's show of the method names.
+- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-build`'s try step says: picked again in the run form, or, where the host shows no form, through the route that `pipelex_show_method` names.
 - **Mixed**: the user's values first, then synthetic values for what they leave empty.
 - **The team's files**: read [team-files.md](../shared/team-files.md) before asking for a file, or for one named but not at hand.
 

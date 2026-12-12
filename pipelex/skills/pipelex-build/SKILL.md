@@ -1,6 +1,6 @@
 ---
 name: pipelex-build
-description: Build an AI method with Pipelex from this chat — create a method's draft or open one, write and check its files through the Pipelex console, try it in its run form, and publish it when the user asks. Use when the user wants to build, create, design, change, fix, explain, try or publish a Pipelex or MTHDS method, names one by its catalog id (mt_…), or asks which methods they have. Read it before any pipelex_draft_write or pipelex_create_method call.
+description: Build an AI method with Pipelex — create a method's draft or open one, write and check its files through the Pipelex MCP, try it in its run form, and publish it when the user asks. Use when the user wants to build, create, design, change, fix, explain, try or publish a Pipelex or MTHDS method, names one by its catalog id (mt_…), or asks which methods they have. Read it before any pipelex_draft_write or pipelex_create_method call.
 ---
 
 # Build a method with Pipelex
@@ -11,8 +11,8 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 ## Requirements
 
-- **The Pipelex console's tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required: nothing here builds a method without them.
-- **If the console's tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the plugin's Pipelex connector isn't connected: tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.
+- **The Pipelex MCP's build tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required: nothing here builds a method without them.
+- **If the Pipelex MCP's build tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 

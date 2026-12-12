@@ -13,7 +13,7 @@ Read a method and say what it does, in plain language. Reading costs and changes
 ## Requirements
 
 - **`pipelex_draft_validate`** adds the verdict line, and **`pipelex_show_method`** shows a published version's or address's contract.
-- **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the plugin's Pipelex connector isn't connected: tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.
+- **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **The method's files live in its draft, not on a disk**: list, read and search them only with `pipelex_draft_list`, `pipelex_draft_read` and `pipelex_draft_search`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read or search a file of the bundle, use them: the bundle directory is the method's root.
 

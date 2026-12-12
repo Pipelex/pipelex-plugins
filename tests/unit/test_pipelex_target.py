@@ -102,6 +102,13 @@ class TestPipelexTarget:
             named = {match.group(0) for match in TOOL_NAME_PATTERN.finditer(text)} - {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
             assert not named, f"{rel} names a workshop tool: {sorted(named)}"
 
+    @pytest.mark.parametrize("old_name", ["Pipelex connector", "Pipelex console", "console's", "this chat", "the chat", "chat's settings"])
+    def test_what_the_plugin_tells_names_the_pipelex_mcp(self, old_name: str) -> None:
+        """The plugin calls its server the Pipelex MCP and names no host: "connector" is left to the host's own button."""
+        for rel, text in _rendered().items():
+            if rel.endswith(".md") or rel.endswith(".json"):
+                assert old_name not in text, f"{rel} says {old_name!r}"
+
     def test_the_entry_skill_opens_with_the_model_recommendation(self) -> None:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
         body = text.split("---", 2)[2]
