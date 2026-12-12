@@ -27,7 +27,7 @@ include = [
 
 [vars]
 platform = "hosted-mcp"
-harness_name = "this chat"
+harness_name = "this host"
 skill_dir = "<skill-dir>"
 files = "workspace"
 # A skill named by its bare name, `pipelex-design`: the plugin's hosts qualify a plugin's skills each in
