@@ -242,6 +242,8 @@ class TestPipelexTarget:
         assert show < inputs < run < follow
         assert "`inputs_in_chat: true`" in text[show:inputs]
         assert "`wait_seconds: 15`" in text[follow:]
+        assert "step 7 on `completed`, step 8 on `failed`" in text[follow:]
+        assert '"get the results of run X"** → step 6, which goes on by the run\'s `state`' in text
         assert "runner's role, which runs methods and builds none" not in text
         for tool in ("pipelex_list_templates", "pipelex_file_links", "pipelex_show_images", "pipelex_upload_link"):
             assert f"`{tool}`" in text, tool

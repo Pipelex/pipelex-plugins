@@ -62,7 +62,7 @@ A start refused before it ran spent nothing: fix what the problem names with the
 
 ### 6. Follow it
 
-Call `pipelex_run_results` with the run id and `wait_seconds: 15`, again each time it answers `state: "running"`, at most four calls. **Never call `pipelex_run_status` before them**: each returns the results as soon as the run ends. Still running after the fourth: tell the user so, give the run's page and its id, and offer to check later.
+Call `pipelex_run_results` with the run id and `wait_seconds: 15`, again each time it answers `state: "running"`, at most four calls. **Never call `pipelex_run_status` before them**: each returns the results as soon as the run ends. Still running after the fourth: tell the user so, give the run's page and its id, and offer to check later. Then go on by its `state`: step 7 on `completed`, step 8 on `failed`.
 
 ### 7. Hand over what it made
 
@@ -86,7 +86,7 @@ Relay its `failure` as the result words it: why it failed, what to do (`next_ste
 A run id alone, with nothing shown or started:
 
 - **"how is run X going"** → `pipelex_run_status`, once: report its state and its progress line. **A `degraded` status is the last-known one: never call the run stuck or failed from it.**
-- **"get the results of run X"** → step 6, then step 7.
+- **"get the results of run X"** → step 6, which goes on by the run's `state`.
 - **"give me its files"** → `pipelex_file_links`, as step 7 says.
 
 Report an unknown run id in the tool's own words.
