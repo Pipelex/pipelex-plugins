@@ -162,10 +162,10 @@ class TestPipelexTarget:
         text = _rendered()[f"pipelex/skills/{skill}/SKILL.md"]
         assert text.count("a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md)") == 1
 
-    def test_a_new_method_is_created_with_no_name(self) -> None:
-        """The method keeps the Pipelex MCP's placeholder until the proposal names it (L-261212-f6219b)."""
+    def test_a_new_method_is_created_under_the_users_name_or_none(self) -> None:
+        """A name the user gave goes in at creation; otherwise the method keeps the placeholder until the proposal (L-261212-f6219b)."""
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
-        assert "call `pipelex_create_method` with no name" in text
+        assert "call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name" in text
         assert "a short name for it" not in text
 
     @pytest.mark.parametrize("skill", ["pipelex-build", "pipelex-design"])

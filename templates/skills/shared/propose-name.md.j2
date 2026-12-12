@@ -1,6 +1,7 @@
 {#- How the Pipelex plugin names a method it created (L-261212-f6219b): the
-   entry skill creates a new method with no name, so it holds the placeholder
-   the Pipelex MCP gives it, and the method is named once, as soon as what it
+   entry skill creates a new method under the name the user gave it, if any,
+   and otherwise with no name, so it holds the placeholder the Pipelex MCP
+   gives it, and such a method is named once, as soon as what it
    does is settled, by the propose-name tool, as the Studio's build assistant
    does (`pipelex-studio/managed-agent/agents/build-assistant.prod.md`, its
    `propose_method_name` rule, whose wording and conditions this mirrors). The
@@ -20,5 +21,5 @@
 
    Include-only; strips its own trailing newline (the closing comment), so it
    can be included inline. -#}
-**Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `{{ tools.propose_method_name }}` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"), or the name the user gave it. **Never call it on a method that already holds a bundle, and never twice on one method**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
+**Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `{{ tools.propose_method_name }}` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
 {#- -#}

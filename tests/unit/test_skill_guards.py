@@ -412,7 +412,9 @@ _PIPELEX_PLUGIN_SESSION_GUARDS = (
 # How a method the Pipelex plugin created is named (L-261212-f6219b), from `shared/propose-name.md.j2`: once, where a new
 # method's purpose is settled, which is the entry skill's opening step or design's contract, each method of a conversation
 # once, never over a method that holds a bundle. The Pipelex Code plugin has no such tool.
-_PIPELEX_PLUGIN_NAMING_GUARD = "**Never call it on a method that already holds a bundle, and never twice on one method**"
+_PIPELEX_PLUGIN_NAMING_GUARD = (
+    "**Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**"
+)
 # The same guards as any target would spell them: the write guard's parts that name no tool, since another target
 # renders `file_edit` under another name, so a leak of the bullet outside the hosted-MCP branch is still caught.
 _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (

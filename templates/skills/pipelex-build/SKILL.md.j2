@@ -41,7 +41,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**: call `{{ tools.list_methods }}`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: once the user wants one built, never for a question, call `{{ tools.create_method }}` with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A new method**: once the user wants one built, never for a question, call `{{ tools.create_method }}` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
 
 {% include "skills/shared/propose-name.md.j2" %}
 
