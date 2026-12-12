@@ -1,6 +1,6 @@
 # pipelex-plugins
 
-The Pipelex Code plugin for Claude Code, Codex and Mistral Vibe: your agent builds AI methods, runs them, and puts them in your TypeScript or Python code or in a new webapp, with skills for each step, a hook that checks every edit, and the Pipelex tools. The repository also ships the Pipelex plugin, in testing, for agents that reach the hosted Pipelex MCP.
+The Pipelex Code plugin for Claude Code, Codex and Mistral Vibe: your agent builds AI methods, runs them, and puts them in your TypeScript or Python code or in a new webapp, with skills for each step, a hook that checks every edit, and the Pipelex tools. The repository also holds the source of the Pipelex plugin, for agents that reach the hosted Pipelex MCP.
 
 [![License: Elastic 2.0](https://img.shields.io/badge/License-Elastic--2.0-blue.svg)](https://github.com/Pipelex/pipelex-plugins/blob/main/LICENSE)
 
@@ -92,7 +92,7 @@ Give the file as a URL the Pipelex MCP can reach. In ChatGPT you can attach it t
 
 **Next:** [what Pipelex is](https://go.pipelex.com/product) · [documentation](https://go.pipelex.com/docs) · [your console](https://app.pipelex.com) · [Discord](https://go.pipelex.com/discord)
 
-This repository ships both Pipelex plugins: the Pipelex Code plugin for coding agents, installed above, and the Pipelex plugin, which builds and runs methods through the Pipelex MCP. What the Pipelex Code plugin holds, the other places it runs and how to work on both are below.
+This repository holds the source of both Pipelex plugins: the Pipelex Code plugin for coding agents, and the Pipelex plugin, which builds and runs methods through the Pipelex MCP. Its marketplace lists the Pipelex Code plugin, the one installed above. What the Pipelex Code plugin holds, the other places it runs and how to work on both are below.
 <!-- /onboarding -->
 
 ## What the Pipelex Code plugin holds
@@ -161,7 +161,7 @@ Every agent's install from the terminal and from its desktop app, updates and re
 
 ## Develop
 
-The repository ships two plugins rendered from the same Jinja2 templates in `templates/`: the Pipelex Code plugin, `pipelex-code`, for coding agents, with one output per agent, and the Pipelex plugin, `pipelex`, for agents that reach the hosted Pipelex MCP, in testing. Edit the templates, never the generated `pipelex-code/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` trees.
+The repository holds two plugins rendered from the same Jinja2 templates in `templates/`: the Pipelex Code plugin, `pipelex-code`, for coding agents, with one output per agent, and the Pipelex plugin, `pipelex`, for agents that reach the hosted Pipelex MCP. Edit the templates, never the generated `pipelex-code/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` trees.
 
 ```bash
 make build         # render every target
