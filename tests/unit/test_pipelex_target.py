@@ -127,8 +127,6 @@ class TestPipelexTarget:
         [
             "**Never publish on your own**",
             "**Never start a run where the run form is shown**",
-            "**Never mix these tools with the coding plugin's workshop**",
-            "**Give the Studio link once, the first time a method opens in this conversation**",
             "**Point the user to the form**; never list or ask for the inputs yourself.",
         ],
     )
@@ -157,6 +155,12 @@ class TestPipelexTarget:
         assert "which `pipelex-build` shows for the draft" not in text
         assert text.count("**Once `inputs.json` is saved, show the draft again**") == 1
         assert 'call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there' in text
+
+    @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"])
+    def test_a_method_with_no_id_links_the_entry_skill_by_path(self, skill: str) -> None:
+        """A specialist invoked by name opens `pipelex-build` by its relative path to create a method (L-261212-c15d6f)."""
+        text = _rendered()[f"pipelex/skills/{skill}/SKILL.md"]
+        assert text.count("a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md)") == 1
 
     def test_the_entry_skill_shows_the_draft_unasked(self) -> None:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]

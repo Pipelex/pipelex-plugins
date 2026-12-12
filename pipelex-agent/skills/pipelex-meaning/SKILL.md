@@ -12,6 +12,9 @@ The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a va
 - **`pipelex_draft_validate`** is required: this pass ends only on a verdict.
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again. Do not touch the bundle files without validation available.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim. Never write meaning unvalidated.
+- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
 ## Guards
@@ -27,7 +30,7 @@ The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a va
 
 ### 1. Read the method and its baseline
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md): open it. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Called by `pipelex-design` or `pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `pipelex-design` first.
 

@@ -16,6 +16,9 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 - **`pipelex_draft_validate`** is required: it proves every edit.
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
+- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **`pipelex_draft_inputs_template`** is needed only by Step 6, when the edit could have touched the input template. **`pipelex_list_models`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
@@ -36,7 +39,7 @@ Automatic for clear, specific changes: state the planned edits in one line and p
 
 ### Step 1: Read the bundle
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md): open it. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 Read **every** `.mthds` file of the bundle directory outside `runs/` — the root, usually `main.mthds`, carries the `domain` header, `description` and `main_pipe`; module files carry the pipes and concepts — and find where the change lands.
 

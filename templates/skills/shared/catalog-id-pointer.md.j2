@@ -18,10 +18,16 @@
    with another method brought into the workspace, is
    `workspace-replace.md.j2`, which pipelex-inputs includes too.
 
+   On a chat host a method with no id yet is created by `pipelex-build`, which
+   the sentence links by its relative path, as that skill's routing table
+   names the others, so the model can open it (L-261212-c15d6f). Only the
+   Pipelex plugin renders that branch, and it ships `pipelex-build`; the link
+   check holds the path to a file that exists.
+
    Strips its own trailing newline (the closing comment below), so the
    including template supplies the paragraph break. -#}
 {% if files == "workspace" and workspace.selector == "method_id" -%}
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `{{ skill_prefix }}pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md): open it. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 {%- elif files == "workspace" -%}
 **For a catalog id (`mt_…`) other than the open method's, or a published address**, the method in the workspace is not it: read an id with `{{ tools.get_method }}`, and ask the user before writing its files into the workspace, saying that they replace the draft's. **For the open method's own id with a version suffix (`mt_…@<n>`)**, the workspace holds its draft, not version n: say so before any edit, and ask whether to work on the draft or to start from version n, whose files, read with `{{ tools.get_method }}`, then replace the draft's in the workspace, losing every change the draft holds beyond version n: say so in the question. {% include "skills/shared/workspace-replace.md.j2" %} Nothing here reads a published address.
 {%- else -%}

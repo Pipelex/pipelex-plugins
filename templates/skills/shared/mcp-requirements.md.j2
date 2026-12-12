@@ -24,11 +24,29 @@
    lists no build tool to a runner, so its form tells a missing role from a
    missing connection by whether the run tools are there.
 
+   The Pipelex plugin's form also states the guards that span every skill
+   working on a method's draft (L-261212-c15d6f): change a file with the edit
+   tool after its first write and grow a method by modest files, since a host
+   may refuse a large tool input; never mix these tools with the Pipelex Code
+   plugin's; give the Studio link once. They were `pipelex-build`'s alone, and
+   a specialist skill invoked by name never read them; a rule inside the
+   running skill is obeyed where a pointer to another skill is skipped, and
+   this partial keeps them in one source. A read-only skill
+   (`workspace_files_read_only`, set by explain before the include) writes
+   nothing, so it takes the last two alone. The Pipelex Code plugin and an
+   outside target render none of them: their files are on disk or in the
+   build assistant's workspace, and neither has a second plugin to mix with.
+
    The fragment strips its own trailing newline (the closing comment below), so
    it can be included inline as well as on a line of its own. -#}
 {% if platform == "hosted-mcp" -%}
 - **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.{{ mcp_absent_suffix | default("") }}
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.{{ mcp_config_suffix | default("") }}
+{%- if not (workspace_files_read_only | default(false)) %}
+- **After a file's first write, change it with `{{ tools.file_edit }}`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+{%- endif %}
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 {%- else -%}
 - **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, the Pipelex workshop isn't connected: STOP, and tell the user in one line what [the connection reference]({{ shared_dir }}/credentials.md#the-tool-is-absent) says for {{ harness_name }}.{{ mcp_absent_suffix | default("") }}
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**{{ mcp_config_parenthetical | default(" (missing or rejected `PIPELEX_API_KEY`, unreachable API)") }}, STOP the same way and relay its `next_step` verbatim; when it is about the key, read [where the key comes from]({{ shared_dir }}/credentials.md#where-the-key-comes-from) before saying anything more.{{ mcp_config_suffix | default("") }}
