@@ -13,9 +13,9 @@
 # starting once this is appended. An inline `mcp_servers = [...]` line, which TOML
 # cannot extend with a table: delete the `mcp_servers = []` line a new
 # configuration holds, or rewrite a list of servers as [[mcp_servers]] tables.
-# And a `pipelex-code` server already there, such as the entry earlier instructions
-# had you add: delete it,
-# since {{ harness_name }} refuses two servers of the same name. Then append:
+# And a `pipelex-code` server already there: delete it, since {{ harness_name }}
+# refuses two servers of the same name. Delete as well a `pipelex` server that
+# earlier instructions had you add, which starts the old workshop. Then append:
 #
 #   cat <this file> >> "${VIBE_HOME:-$HOME/.vibe}/config.toml"
 #

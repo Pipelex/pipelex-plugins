@@ -85,6 +85,16 @@ claude plugin update pipelex-code@pipelex-plugins
 
 The new version loads in your next session, or after `/reload-plugins`. In the plugin manager, the **Marketplaces** tab's **Update marketplace** does both steps at once.
 
+**Coming from the plugin named `pipelex`.** Earlier versions installed the plugin as `pipelex@pipelex-plugins`, which the marketplace no longer lists, so an update never reaches it. Replace it once:
+
+```bash
+claude plugin marketplace update pipelex-plugins
+claude plugin uninstall pipelex@pipelex-plugins
+claude plugin install pipelex-code@pipelex-plugins
+```
+
+If you set the key in the old plugin's settings, set it again with `/plugin configure pipelex-code@pipelex-plugins`, since the keychain holds it under the plugin's name. In a repository that shared the plugin at project scope, run the uninstall and the install with `--scope project` and commit the `.claude/settings.json` they rewrite, where `pipelex-code@pipelex-plugins` takes the old entry's place.
+
 ### Sharing the plugin with your team
 
 To have the plugin on in a repository for everyone who works in it, install it at project scope and commit the settings file it writes, `.claude/settings.json`:
@@ -183,7 +193,7 @@ codex plugin add pipelex-code@pipelex-plugins
 
 Then start Codex. Its first session with the plugin opens a **Hooks need review** screen, because Codex runs no hook until you trust it: choose **Review hooks** to read the Pipelex hook and trust it, or **Trust all and continue**. You can review hooks at any time with `/hooks`. Codex asks again after an update that changes the hook.
 
-You can also install from inside a session: `/plugins` opens the plugin browser, with a tab for each marketplace. Open the **Pipelex Plugins** tab, select **pipelex** and install it, then start a new session, where Codex asks you to trust the hook.
+You can also install from inside a session: `/plugins` opens the plugin browser, with a tab for each marketplace. Open the **Pipelex Plugins** tab, select **pipelex-code** and install it, then start a new session, where Codex asks you to trust the hook.
 
 ### In the ChatGPT desktop app
 
@@ -191,7 +201,7 @@ Codex runs inside the ChatGPT desktop app, and on macOS it takes the plugin ther
 
 1. **Add the marketplace from the terminal**, since the app has no button for it: `codex plugin marketplace add Pipelex/pipelex-plugins`. This needs the [Codex CLI](https://learn.chatgpt.com/docs/cli). If you already installed the plugin from the terminal, skip to step 4: it is there in the app.
 2. **Quit the ChatGPT app and open it again**, so it sees the new marketplace.
-3. **Install the plugin**: open **Plugins**, choose the **Pipelex Plugins** source, open **pipelex** and click the plus button.
+3. **Install the plugin**: open **Plugins**, choose the **Pipelex Plugins** source, open **pipelex-code** and click the plus button.
 4. **Trust the hook**: start a new chat, then select **Review hooks** in the composer, or open **Settings › Hooks**, and trust the Pipelex hook.
 
 The Codex extension for VS Code and other editors does not support plugins; use the CLI or the desktop app.
@@ -216,6 +226,14 @@ codex plugin add pipelex-code@pipelex-plugins
 ```
 
 In the `/plugins` browser, **Ctrl+U** on the **Pipelex Plugins** tab refreshes the marketplace, the first of those two lines. When a new version changes the hook, Codex asks you to trust it again.
+
+**Coming from the plugin named `pipelex`.** Earlier versions installed the plugin as `pipelex@pipelex-plugins`, which the marketplace no longer lists. Replace it once, then start a new session, where Codex asks you to trust the hook of `pipelex-code`:
+
+```bash
+codex plugin marketplace upgrade pipelex-plugins
+codex plugin remove pipelex@pipelex-plugins
+codex plugin add pipelex-code@pipelex-plugins
+```
 
 ### Removing it, in Codex
 

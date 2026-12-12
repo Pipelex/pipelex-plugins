@@ -81,7 +81,7 @@ Give the run's `run_error` **verbatim** first, then read [failed-run.md](referen
 
 A run id alone: nothing is validated or prepared.
 
-- **"how is run X going"** → `mthds_run_status`. Report the state and, while running, the retry hint, never a guessed duration. Step 6's readings of `degraded` and a long `RUNNING` hold here too.
+- **"how is run X going"** → `mthds_run_status`. Report the state and, while it runs, the retry hint, never a guessed duration. Step 6's readings of `degraded` and a long `RUNNING` hold here too.
 - **"get the results of run X"** → `mthds_run_results`. A run that is not terminal has no results: report the state instead.
 - **"save run X"**, or its files → `mthds_download_artifacts`, as step 7 says.
 

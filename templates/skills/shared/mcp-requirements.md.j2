@@ -20,12 +20,14 @@
 
    The Pipelex plugin's form names the plugin's connector, which each person
    connects and signs in to on the plugin's page, and points at no
-   `credentials.md`: there is no key and no workshop to start.
+   `credentials.md`: there is no key and no workshop to start. The Pipelex MCP
+   lists no build tool to a runner, so its form tells a missing role from a
+   missing connection by whether the run tools are there.
 
    The fragment strips its own trailing newline (the closing comment below), so
    it can be included inline as well as on a line of its own. -#}
 {% if platform == "hosted-mcp" -%}
-- **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, the plugin's Pipelex connector isn't connected: STOP, and tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.{{ mcp_absent_suffix | default("") }}
+- **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the plugin's Pipelex connector isn't connected: tell the user in one line to connect it and sign in, on the plugin's page in their chat's settings, then ask again.{{ mcp_absent_suffix | default("") }}
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.{{ mcp_config_suffix | default("") }}
 {%- else -%}
 - **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, the Pipelex workshop isn't connected: STOP, and tell the user in one line what [the connection reference]({{ shared_dir }}/credentials.md#the-tool-is-absent) says for {{ harness_name }}.{{ mcp_absent_suffix | default("") }}
