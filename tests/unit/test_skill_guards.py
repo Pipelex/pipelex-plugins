@@ -409,6 +409,14 @@ _PIPELEX_PLUGIN_SESSION_GUARDS = (
     "**Never mix these tools with the Pipelex Code plugin's tools**",
     "**Give the Studio link once, the first time a method opens in this conversation**",
 )
+# The same guards as any target would spell them: the write guard's parts that name no tool, since another target
+# renders `file_edit` under another name, so a leak of the bullet outside the hosted-MCP branch is still caught.
+_PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
+    "**To change part of a file after its first write, use `",
+    "unless a step of this skill writes it whole on purpose",
+    "grow a method by several modest files rather than one large one",
+    *_PIPELEX_PLUGIN_SESSION_GUARDS,
+)
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-build": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-design": (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
@@ -478,5 +486,5 @@ def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
     for target in TARGET_OUTPUTS:
         for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
-            for guard in (_PIPELEX_PLUGIN_WRITE_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS):
+            for guard in _PIPELEX_PLUGIN_GUARDS_ANY_TOOL:
                 assert guard not in text, f"{skill_md.relative_to(REPO_ROOT)} states the Pipelex plugin's guard {guard!r}"
