@@ -16,7 +16,7 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 - **`pipelex_draft_validate`** is required: it proves every edit.
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
-- **After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **`pipelex_draft_inputs_template`** is needed only by Step 6, when the edit could have touched the input template. **`pipelex_list_models`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.

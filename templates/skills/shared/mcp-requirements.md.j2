@@ -25,8 +25,11 @@
    missing connection by whether the run tools are there.
 
    The Pipelex plugin's form also states the guards that span every skill
-   working on a method's draft (L-261212-c15d6f): change a file with the edit
-   tool after its first write and grow a method by modest files, since a host
+   working on a method's draft (L-261212-c15d6f): change part of a file with
+   the edit tool after its first write, except where a step writes the file
+   whole on purpose (organize's swap and its rollback, a restore of retained
+   contents, whose proof compares the write's own answer), and grow a method
+   by modest files, since a host
    may refuse a large tool input; never mix these tools with the Pipelex Code
    plugin's; give the Studio link once. They were `pipelex-build`'s alone, and
    a specialist skill invoked by name never read them; a rule inside the
@@ -43,7 +46,7 @@
 - **If {{ mcp_absent_lead | default("the tool is") }} absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.{{ mcp_absent_suffix | default("") }}
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.{{ mcp_config_suffix | default("") }}
 {%- if not (workspace_files_read_only | default(false)) %}
-- **After a file's first write, change it with `{{ tools.file_edit }}`**, and grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **To change part of a file after its first write, use `{{ tools.file_edit }}` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 {%- endif %}
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.

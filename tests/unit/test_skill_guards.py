@@ -402,7 +402,8 @@ PIPELEX_PLUGIN_OUTPUTS = ("pipelex", "pipelex-agent")
 # `pipelex-build` alone stated before, out of reach of a specialist skill invoked by name. Explain writes nothing, so it
 # takes no write guard.
 _PIPELEX_PLUGIN_WRITE_GUARD = (
-    "**After a file's first write, change it with `pipelex_draft_edit`**, and grow a method by several modest files rather than one large one"
+    "**To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill"
+    " writes it whole on purpose"
 )
 _PIPELEX_PLUGIN_SESSION_GUARDS = (
     "**Never mix these tools with the Pipelex Code plugin's tools**",
