@@ -1,0 +1,76 @@
+{#- When a document a `PipeDocGen` step prints wears the team's brand, and how:
+   the branding tool's answer read, the kit's own templates, when the brand
+   applies, what each colour does, the colours in a PDF's HTML template, and the
+   logos. A shared reference (docs/build-targets.md, "Shared template files"),
+   linked by pipelex-design and pipelex-edit, for the workspace forms alone,
+   whose hosts serve the branding tool, named through `tools.branding`: the
+   whole body sits inside that condition, so the disk forms render it blank and
+   ship no such file, since the workshop serves no branding tool. Being shared,
+   it reaches both skills from one source, and an outside target's in-each-skill
+   layout copies it into each skill that links it.
+
+   It is the one source of this reference for every host without a disk. The
+   sections every such host says alike are written here; what depends on
+   whether the host can copy a file of the kit into the method, which the
+   Pipelex plugin cannot and the Studio's build assistant, with its sandbox,
+   can, lives in three include-only partials beside it that an outside target
+   replaces, declared and pinned: the opening (branded-documents-scope.md.j2),
+   the kit's own templates (branded-documents-kit.md.j2) and the logos
+   (branded-documents-logos.md.j2). Upstream, they say what the Pipelex plugin
+   can do from the Pipelex MCP. The guard that sends the model here, call the
+   branding tool first and say so in the closing message, is
+   branding-pointer.md.j2, in the skill. -#}
+{% if files == "workspace" -%}
+# Branded documents for a PipeDocGen step
+
+{% include "skills/shared/branded-documents-scope.md.j2" %}
+
+## Read the brand first
+
+Call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the method's `method_id`, which reads the kit the method wears, or else the team's default kit,{% endif %} before you design the document.
+
+- **A workspace with no branding** answers one line: design the document in neutral colours and say nothing of a brand.
+- **A call that fails** leaves the document neutral too, and your closing message says in one plain line that you could not read the team's branding.
+- **Otherwise** the answer says what the team has, then gives its logos under `wide_logo` and `square_logo`, its colours under `print_colors`, and the templates its kit holds under `document_templates`, and ends with what can be done with them here, which you follow.
+
+{% include "skills/shared/branded-documents-kit.md.j2" %}
+
+## When the brand applies
+
+A method that prints a document for a team with a brand gets a template, so that the document can wear the brand: a step left to lay its inputs out by itself prints in the engine's own look. So for such a team, build the template even when the user did not ask for a layout of their own.
+
+The brand applies by default, and your closing message says so in one plain line, as in "I used your team's colours in the report", so that the user can ask for another look. It applies differently in these cases:
+
+- **The user asks for another look, or for none.** Do as they say, and leave the brand out.
+- **An example output the user attaches** keeps its own layout and look. The brand fills only what the example leaves unstyled, and an example with its own logo keeps it.
+- **A template the user supplies**, or one of the team's kit, already has its look. Ask the user before you restyle it, unless they asked you to, and keep it as it is when they say no.
+- **A test file made for `inputs.json`**, such as a supplier's invoice, is not the team's own document, so it takes no brand.
+- **A picture a `PipeImgGen` step generates** takes the team's colours in its prompt only when the user asks.
+
+## What each colour does
+
+Use `print_colors`, which holds the team's light colours as a document prints them on white: for each of `action`, `accent` and `header`, its `fill`, the `text` shade to print text in, and `on_fill`, the text to print on a fill of it. Compute no contrast yourself, and use none of `dark_colors`, since a document does not follow a viewer's theme.
+
+- **`header`** fills the document's title band or letterhead, a table's header row and a slide's title bar, with text in its `on_fill`. A logo the document carries sits on the band, as it does on the team's app page, where an admin chose the two together.
+- **`action`** prints headings and key figures in its `text`, and its `fill` is a chart's first series.
+- **`accent`** draws rules in its `fill` and prints links and highlights in its `text`, and its `fill` is a chart's second series. An accent the team left unset already follows the button colour here.
+- **A role that is `null` has no colour.** With no `header`, there is no band: a logo stands on white, and a table's header row stays bold on a thin rule. With no colour at all, the document stays neutral. **Never fill a gap with a colour of your own, and never with Pipelex's blue.**
+- **When `action_faint_on_white` is true**, the button colour barely shows on white. Keep its `fill` off thin shapes and chart lines there; its `text` still reads.
+
+## The HTML template of a PDF
+
+Write the colours in the template's CSS, each as `print_colors` gives it:
+
+```html
+<style>
+  .letterhead { background: #0b1f4b; color: #ffffff; padding: 12pt 18pt; } /* header: fill, on_fill */
+  h1, h2 { color: #193c82; } /* action: text */
+  th { background: #0b1f4b; color: #ffffff; } /* header: fill, on_fill */
+  a { color: #b83c17; } /* accent: text */
+  hr { border: 0; border-top: 1pt solid #e4572e; } /* accent: fill */
+</style>
+<div class="letterhead">$report.title</div>
+```
+
+{% include "skills/shared/branded-documents-logos.md.j2" %}
+{% endif -%}
