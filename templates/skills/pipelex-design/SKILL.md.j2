@@ -46,6 +46,10 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
 **Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
+{%- if platform == "hosted-mcp" %}
+
+{% include "skills/shared/propose-name.md.j2" %}
+{%- endif %}
 
 ### 2. Resolve the bundle home before writing
 

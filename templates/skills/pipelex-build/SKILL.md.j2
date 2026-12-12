@@ -1,6 +1,7 @@
 {#- The Pipelex plugin's entry skill (the design's section 7.3, in the workspace's
    wip/build-in-chat-hosts/): how a chat host's own model builds a method through
-   the console's build address, creating or opening a draft, writing it through
+   the console's build address, creating or opening a draft, naming a new one
+   once what it does is settled (`shared/propose-name.md.j2`), writing it through
    the draft tools, trying it in the run form on `mt_…@draft`, and publishing it
    only on the user's request. It takes the role the build assistant's
    `pipelex-guide` has in the Studio, and hands the work itself to the workspace
@@ -40,7 +41,9 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**: call `{{ tools.list_methods }}`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: once the user wants one built, never for a question, call `{{ tools.create_method }}` with a short name for it. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A new method**: once the user wants one built, never for a question, call `{{ tools.create_method }}` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+
+{% include "skills/shared/propose-name.md.j2" %}
 
 ### 2. Write it
 
