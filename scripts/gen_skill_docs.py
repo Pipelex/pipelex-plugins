@@ -787,8 +787,15 @@ def render_templates(
         static_asset_paths.append(path)
 
     results: dict[Path, str] = {}
+    rendered_reference_names = set(reference_names)
     for template_name in all_names:
         rendered = _render_or_die(env, template_name, template_vars)
+
+        # A rendered reference whose text sits wholly under one form's condition renders empty on the
+        # other forms, which link no such reference: it is not shipped there, since a file nothing
+        # names would fail the link check (docs/build-targets.md, "Rendered references").
+        if template_name in rendered_reference_names and not rendered.strip():
+            continue
 
         # Per-target skill overlay: a `SKILL.<target_name>.md.j2` next to a skill
         # is appended to that skill's output ONLY when building <target_name>. The

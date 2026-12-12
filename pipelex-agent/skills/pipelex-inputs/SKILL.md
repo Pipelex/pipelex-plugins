@@ -25,7 +25,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 ## Guards
 
 - **The template is authoritative**: fill its values; never invent shapes it doesn't have.
-- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or the route that `pipelex_show_method` names where the host shows no form.
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or, where no form is drawn, as [`pipelex-run`](../pipelex-run/SKILL.md) says.
 - **A share link to a private drive or workspace (Google Drive, OneDrive, SharePoint, Notion) is not a document**: a run fetches it without the user's sign-in, so download or export it first.
 
 ## Process
@@ -51,7 +51,7 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`, show it, and offer synthetic values or the user's own. **A question about what the method needs is answered by showing the template, never by saving it.**
 - **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, and say so.
-- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-build`'s try step says: picked again in the run form, or, where the host shows no form, through the route that `pipelex_show_method` names.
+- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-run` says: picked again in the run form, or, where no form is drawn, through the routes it names.
 - **Mixed**: the user's values first, then synthetic values for what they leave empty.
 - **The team's files**: read [team-files.md](../shared/team-files.md) before asking for a file, or for one named but not at hand.
 

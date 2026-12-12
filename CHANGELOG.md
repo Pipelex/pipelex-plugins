@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`pipelex-run` in the Pipelex plugin**: the plugin now runs a method's draft, a published version or address, or a ready-made method from Pipelex's templates, through the Pipelex MCP. Where the host draws the run form, the skill shows the method and leaves the run to the user's click on Run; where it draws none, as in Claude Code's terminal or Mistral Vibe, it asks for the inputs in the conversation (calling `pipelex_show_method` with `inputs_in_chat` where the server reads the host as drawing the form), takes a file as a team file, a link, the Pipelex Studio's upload page or a ChatGPT attachment, starts the paid run only on the user's go-ahead, follows it with `pipelex_run_results`, shows pictures only when asked and gives generated files as `pipelex_file_links` download links. `pipelex-build`'s try step, the end of a finished build and `pipelex-inputs` now send a run with no form to it. The Pipelex Code plugin's `pipelex-run` is unchanged.
+
 ### Fixed
 
 - **Every skill of the Pipelex plugin states its draft guards itself**: `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize`, `pipelex-explain` and `pipelex-inputs` now say in their requirements, as `pipelex-build` does, to change part of a file with `pipelex_draft_edit` after its first write, unless a step writes it whole on purpose, and grow a method by several modest files, since a host may refuse a large tool input, never to mix these tools with the Pipelex Code plugin's, and to give the Studio link once; before, only `pipelex-build` said so, and a skill invoked by name went without them. `pipelex-explain`, which writes nothing, takes the last two. A method with no id yet is now sent to `pipelex-build` by a link to its `SKILL.md`, which the model can open. The Pipelex Code plugin renders as before.

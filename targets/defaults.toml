@@ -79,10 +79,18 @@ file_write = "workspace_write"
 file_edit = "workspace_edit"
 file_delete = "workspace_delete"
 file_search = "workspace_search"
-# The console's own tools, which only the Pipelex plugin's entry skill names: creating a method's empty
-# draft, and showing a method with its run form, a draft's included on the build address.
+# The console's own tools, which only the Pipelex plugin's skills name: creating a method's empty
+# draft, and showing a method with its run form, a draft's included on the build address; and, for
+# `pipelex-run`'s hosted form, the ready-made methods, the upload page's link and a ChatGPT
+# attachment's upload, which bring a run its files where no form is drawn, and the pictures and
+# download links of what a run produced.
 create_method = "pipelex_create_method"
 show_method = "pipelex_show_method"
+list_templates = "pipelex_list_templates"
+upload_link = "pipelex_upload_link"
+upload_attachments = "pipelex_upload_attachments"
+show_images = "pipelex_show_images"
+file_links = "pipelex_file_links"
 
 # How a host without a disk works on a method (`files = "workspace"`), read only by the workspace
 # forms. `selector` is how a tool names the method: "method_dir", the build assistant's, whose tools

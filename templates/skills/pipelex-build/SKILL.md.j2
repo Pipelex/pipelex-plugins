@@ -1,10 +1,12 @@
 {#- The Pipelex plugin's entry skill (the design's section 7.3, in the workspace's
    wip/build-in-chat-hosts/): how a chat host's own model builds a method through
    the console's build address, creating or opening a draft, writing it through
-   the draft tools, trying it in the run form on `mt_…@draft`, and publishing it
+   the draft tools, trying it in the run form on `mt_…@draft`, or in the
+   conversation through `pipelex-run` where no form is drawn, and publishing it
    only on the user's request. It takes the role the build assistant's
    `pipelex-guide` has in the Studio, and hands the work itself to the workspace
-   forms of design, edit, meaning, organize, explain and inputs.
+   forms of design, edit, meaning, organize, explain and inputs, and every
+   run to `pipelex-run`.
 
    Only a target whose `[skills] include` names it renders it
    (`INCLUDE_ONLY_SKILLS` in scripts/gen_skill_docs.py): it speaks of the
@@ -54,6 +56,7 @@ Open the skill for the work and follow it:
 | its files regrouped | `../pipelex-organize/SKILL.md` |
 | to know what it does | `../pipelex-explain/SKILL.md` |
 | sample inputs to try it with | `../pipelex-inputs/SKILL.md` |
+| to run it, a published method or a ready-made one, or to get a run's results or files | `../pipelex-run/SKILL.md` |
 
 Read the verdict each write returns and fix the method before going on; `{{ tools.validate }}` gives the verdict on the whole draft again when you need it. A file the user attached to this conversation is read here as text and never becomes a file of the method; it reaches a run only as step 3 says.
 
@@ -61,7 +64,7 @@ Read the verdict each write returns and fix the method before going on; `{{ tool
 
 Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
 
-Where the host shows no form, its summary says what to ask and how each file comes in, an attached one included: follow it, and call `{{ tools.run }}` on `mt_…@draft` only on the user's go-ahead in the conversation, then `{{ tools.run_status }}` and `{{ tools.run_results }}` with the run id.
+Where no form is drawn, as in Claude Code's terminal, or the user asks to run the draft in the conversation, open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`: it takes the inputs in chat, files included, asks before the paid run, follows the run and hands over what it made.
 
 ### 4. Publish, when the user asks
 
