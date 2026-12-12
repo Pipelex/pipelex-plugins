@@ -15,7 +15,7 @@ The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, th
 ```
 .claude-plugin/
 ├── plugin-base.json           # Shared plugin fields (author, repo, license)
-└── marketplace.json           # Marketplace listing (marketplace: pipelex-plugins)
+└── marketplace.json           # Marketplace listing (marketplace: pipelex-plugins): the Pipelex Code plugin and the Pipelex plugin
 .codex-plugin/
 └── plugin-base.json           # Shared Codex plugin manifest fields
 .vibe-plugin/
@@ -26,7 +26,7 @@ The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, th
 └── marketplace.json           # Codex-discoverable copy of packaging/codex-marketplace.json (generated)
 packaging/
 ├── codex-marketplace.json     # Canonical Codex marketplace packaging spec
-└── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL; the public marketplace lists the Pipelex plugin only once production serves the build tools
+└── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL: the plugin from `dev`, ahead of its release in the public marketplace
 targets/
 ├── defaults.toml              # Shared template variable defaults (trimmed set)
 ├── prod.toml                  # Claude prod target config (version, identity)
@@ -212,7 +212,7 @@ To dogfood local changes instead of the published GitHub plugin, point the `pipe
 /reload-plugins
 ```
 
-The marketplace serves the **prod** output (`pipelex-code/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
+The marketplace serves the **prod** output (`pipelex-code/`) and the Pipelex plugin's Claude package (`pipelex/`, installed instead as `pipelex@pipelex-plugins`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
 
 Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code`.
 

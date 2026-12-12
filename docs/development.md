@@ -44,7 +44,7 @@ Point the `pipelex-plugins` marketplace at this checkout. Removing a marketplace
 /reload-plugins
 ```
 
-The marketplace serves the prod output, `pipelex-code/`. After each edit, run `make build`, then `/reload-plugins`.
+The marketplace serves the prod output, `pipelex-code/`, and the Pipelex plugin's Claude package, `pipelex/`, which you install instead with `/plugin install pipelex@pipelex-plugins`, never beside `pipelex-code`. After each edit, run `make build`, then `/reload-plugins`.
 
 To try a change for one session without touching your global configuration, start Claude Code with the plugin directory instead:
 

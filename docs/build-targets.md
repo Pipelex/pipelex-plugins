@@ -165,7 +165,7 @@ The Mistral Vibe target is a native Vibe plugin: `pipelex-code-vibe/plugin.json`
 
 **One target, two packages.** `[plugin].source` is the Claude plugin and `[plugin].agent_source` the Agent Plugins 1.0 package, each a directory the build owns; the skills are rendered once and written into both:
 
-- `pipelex/`: `.claude-plugin/plugin.json`, `.mcp.json` declaring the Pipelex MCP over `http`, `README.md` and `skills/`. claude.ai takes it as a zip upload, and Claude Code from the test marketplace below.
+- `pipelex/`: `.claude-plugin/plugin.json`, `.mcp.json` declaring the Pipelex MCP over `http`, `README.md` and `skills/`. claude.ai and Claude Code install it from the public marketplace, `.claude-plugin/marketplace.json`, which lists it by this directory beside the Pipelex Code plugin; the zip and the test marketplace below serve testing.
 - `pipelex-agent/`: a root `plugin.json` built from `.agent-plugin/plugin-base.json`, `mcp.json` declaring the Pipelex MCP over `streamable-http` with the OAuth ChatGPT signs in through under the `com.openai` extension's `auth`, `README.md` and `skills/`. A ChatGPT workspace admin publishes it as a ZIP.
 
 The Pipelex MCP's address is `[vars.console]`: `url`, and the `authorization_server` the OAuth endpoints are read from. The committed packages name production, `https://mcp.pipelex.com/mcp`; `[variants.dev.vars.console]` names the dev Pipelex MCP, `https://mcp-dev.pipelex.com/mcp`, and a variant is rendered only in memory by `make zips VARIANT=dev`, into its zips, never committed. A variant's table holds `vars` alone, laid over the target's by the same merge, and its name, which the zips' names carry, is lower-case words joined by hyphens. A hosted-MCP target's `[plugin].source` is a directory of its own, never the repository root, which renders no manifest.
@@ -184,7 +184,9 @@ The Pipelex MCP's address is `[vars.console]`: `url`, and the `authorization_ser
 
 **Packaging.** `make zips` writes `dist/pipelex-<version>-claude.zip`, the claude.ai upload with `.claude-plugin/plugin.json` at its root, and `dist/pipelex-<version>-chatgpt.zip`, the ChatGPT ZIP with `plugin.json` at its root, from the committed packages; it refuses packages the build would change. A zip holds exactly the files the build renders for its package, read from the rendering rather than from the directory, so a stray file such as a `.DS_Store` never ships. `make zips VARIANT=dev` zips the dev variant's rendering, with `-dev` in the names, and writes nothing else. The zips are deterministic: entries sorted, one timestamp, one mode. `dist/` is ignored.
 
-**The test marketplace.** `packaging/claude-test-marketplace.json`, the marketplace `pipelex-test`, lists `pipelex` by a `git-subdir` source naming `pipelex/` on `dev`, for Claude Code to add by the file's raw URL. The public `.claude-plugin/marketplace.json` takes the Pipelex plugin only once production serves the build tools, and until then `make check` refuses it there ([decisions.md](decisions.md), "The Pipelex plugin enters the public marketplace with the production promotion"). claude.ai adds a marketplace only by repository, so a test account there takes the zip.
+**The public marketplace.** `.claude-plugin/marketplace.json` lists `pipelex` by its Claude package, `./pipelex`, beside `pipelex-code`, so a user installs it with `/plugin install pipelex@pipelex-plugins`, and claude.ai adds the marketplace by its repository, `Pipelex/pipelex-plugins`. `check_marketplace_plugins` requires every Claude target and every hosted-MCP target there, each by its `[plugin].source`, and counts their versions in `metadata.version`'s floor ([decisions.md](decisions.md), "The Pipelex plugin enters the public marketplace with the production promotion").
+
+**The test marketplace.** `packaging/claude-test-marketplace.json`, the marketplace `pipelex-test`, lists `pipelex` by a `git-subdir` source naming `pipelex/` on `dev`, for Claude Code to add by the file's raw URL: a test account takes the plugin there from `dev`, ahead of its release in the public marketplace, which serves the default branch. claude.ai adds a marketplace only by repository, so a test account there takes a zip, `make zips VARIANT=dev` for the dev Pipelex MCP.
 
 ## The size of a skill
 
@@ -355,7 +357,7 @@ python -m scripts.gen_skill_docs --target prod --check # freshness check
 
 1. Create `targets/<name>.toml` with a `[plugin]` section (name, version, description, source). The `source` is a directory of its own inside the repository, which the build owns and prunes, so it may overlap neither the repository's own directories nor another target's output.
 2. Set `[vars].platform` when the target is not Claude.
-3. Add Claude targets to `.claude-plugin/marketplace.json`; add Codex targets to `packaging/codex-marketplace.json`; do not add Mistral Vibe targets to either marketplace. A hosted-MCP target goes in `packaging/claude-test-marketplace.json` alone until production serves the build tools.
+3. Add Claude targets to `.claude-plugin/marketplace.json`; add Codex targets to `packaging/codex-marketplace.json`; do not add Mistral Vibe targets to either marketplace. A hosted-MCP target goes in `.claude-plugin/marketplace.json` by its Claude package and in `packaging/claude-test-marketplace.json`.
 4. Run `make build` — the output directory is created with rendered files and copied static assets.
 5. Run `make check` — validates shared, Claude, and Codex consistency.
 

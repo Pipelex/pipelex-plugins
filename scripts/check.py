@@ -421,7 +421,7 @@ def check_target_plugin_versions(base_dir: Path) -> tuple[list[str], dict[str, s
 
 
 def check_marketplace_plugins(base_dir: Path) -> list[str]:
-    """Check that the Claude marketplace matches Claude targets and version rules."""
+    """Check that the Claude marketplace lists both plugins' Claude packages, by their sources, and follows the version rules."""
     marketplace_path = base_dir / CLAUDE_MARKETPLACE_PATH
     if not marketplace_path.is_file():
         return [f"{CLAUDE_MARKETPLACE_PATH} not found"]
@@ -438,13 +438,15 @@ def check_marketplace_plugins(base_dir: Path) -> list[str]:
 
     configs = load_target_configs(base_dir)
     defaults = load_defaults_vars(base_dir)
+    # The Pipelex Code plugin's Claude target and the Pipelex plugin's hosted-MCP target, each listed by
+    # the directory its Claude package renders into, its `[plugin].source`.
     claude_targets: dict[str, dict[str, str]] = {
         config.get("plugin", {}).get("name", name): {
             "version": str(config.get("plugin", {}).get("version", "")),
             "path": f"./{str(config.get('plugin', {}).get('source', './')).rstrip('/')}",
         }
         for name, config in configs.items()
-        if _platform_for_config(config, defaults) == Platform.CLAUDE
+        if _platform_for_config(config, defaults).is_listed_in_claude_marketplace
     }
     marketplace_names: set[str] = set()
     for plugin in plugins_list:
@@ -498,19 +500,9 @@ def check_marketplace_plugins(base_dir: Path) -> list[str]:
                             f"{CLAUDE_MARKETPLACE_PATH} metadata.version {marketplace_version!r} lags behind Claude target version {expected_floor!r}"
                         )
 
-    pipelex_plugin_names = {
-        str(config.get("plugin", {}).get("name", name))
-        for name, config in configs.items()
-        if _platform_for_config(config, defaults).renders_agent_package
-    }
     for name in claude_targets.keys() - marketplace_names:
         errors.append(f"Claude target plugin '{name}' missing from {CLAUDE_MARKETPLACE_PATH} plugins array")
-    for name in sorted(marketplace_names & pipelex_plugin_names):
-        errors.append(
-            f"{CLAUDE_MARKETPLACE_PATH} lists the Pipelex plugin '{name}', which the public marketplace takes only once production "
-            f"serves the build tools; until then it is served by {CLAUDE_TEST_MARKETPLACE_PATH}"
-        )
-    for name in marketplace_names - claude_targets.keys() - pipelex_plugin_names:
+    for name in marketplace_names - claude_targets.keys():
         errors.append(f"{CLAUDE_MARKETPLACE_PATH} lists plugin '{name}' with no matching Claude target config")
 
     return errors
