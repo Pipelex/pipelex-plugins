@@ -63,7 +63,7 @@ class Platform(StrEnum):
     CODEX = "codex"
     MISTRAL_VIBE = "mistral-vibe"
     AGENT_SKILLS = "agent-skills"
-    CHAT = "chat"
+    HOSTED_MCP = "hosted-mcp"
 
     @property
     def has_plugin_manifest(self) -> bool:
@@ -82,7 +82,7 @@ class Platform(StrEnum):
                 return ".vibe-plugin"
             case Platform.AGENT_SKILLS:
                 return None
-            case Platform.CHAT:
+            case Platform.HOSTED_MCP:
                 return ".claude-plugin"
 
     @property
@@ -101,14 +101,14 @@ class Platform(StrEnum):
                 return "plugin.json"
             case Platform.AGENT_SKILLS:
                 return None
-            case Platform.CHAT:
+            case Platform.HOSTED_MCP:
                 return ".claude-plugin/plugin.json"
 
     @property
     def is_outside_only(self) -> bool:
         """Whether only an outside target may render for this platform."""
         match self:
-            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.CHAT:
+            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.HOSTED_MCP:
                 return False
             case Platform.AGENT_SKILLS:
                 return True
@@ -117,22 +117,31 @@ class Platform(StrEnum):
     def renders_agent_package(self) -> bool:
         """Whether a target on this platform also renders an Agent Plugins 1.0 package from the same skills.
 
-        The chat target renders the `pipelex-build` plugin twice from one rendering of its skills: a Claude
+        The Pipelex target renders the `pipelex` plugin, the Pipelex plugin, twice from one rendering of its skills: a Claude
         plugin, for claude.ai and Claude Code, at its `source`, and an Agent Plugins 1.0 package, for
-        ChatGPT and Mistral Vibe Code, at its `agent_source` (docs/build-targets.md, "The chat target").
+        ChatGPT and Mistral Vibe Code, at its `agent_source` (docs/build-targets.md, "The Pipelex plugin").
         """
         match self:
             case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
                 return False
-            case Platform.CHAT:
+            case Platform.HOSTED_MCP:
                 return True
+
+    @property
+    def mcp_server_name(self) -> str:
+        """The key of the MCP server a plugin on this platform declares: the Pipelex MCP's, or the local server's."""
+        match self:
+            case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
+                return LOCAL_MCP_SERVER_NAME
+            case Platform.HOSTED_MCP:
+                return PIPELEX_MCP_SERVER_NAME
 
     @property
     def ships_linked_only(self) -> bool:
         """Whether a target on this platform ships only the references and shared files its skills link to.
 
         An in-repo plugin copies every static reference and renders every shared file, and the link check
-        fails one nothing names. The chat target carries a subset of the skills in their workspace forms,
+        fails one nothing names. The Pipelex target carries a subset of the skills in their workspace forms,
         which leave the disk-only references unlinked (the workshop's connection, a `methods/` directory, a
         catalog id's pull, the inputs' upload), so it reads its skills' static references in as rendered
         files and ships what its skills link to, followed through the linked files' own links, as an
@@ -142,7 +151,7 @@ class Platform(StrEnum):
         match self:
             case Platform.CLAUDE | Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
                 return False
-            case Platform.CHAT:
+            case Platform.HOSTED_MCP:
                 return True
 
 
@@ -208,12 +217,12 @@ RENDERED_REFERENCES_DIR = "references"
 # this tuple would silently render the disk form; the renderer refuses it instead.
 FILES_FORMS = ("disk", "workspace")
 # Skills a target builds only when its `[skills] include` names them; a target with no include list,
-# the coding plugins and an outside target alike, builds every other skill. The chat target's entry
-# skill speaks of the console's drafts alone, so no other target carries it.
+# the coding plugins and an outside target alike, builds every other skill. The Pipelex target's entry
+# skill speaks of the Pipelex MCP's drafts alone, so no other target carries it.
 INCLUDE_ONLY_SKILLS = ("pipelex-build",)
 # How a host without a disk names the method a tool works on, `workspace.selector`: the build
 # assistant's tools work on the one method open in its workspace, which an `mthds_*` tool reaches as
-# `method_dir: "."`; a chat host's tools reach any method of the organization, each call naming it by
+# `method_dir: "."`; the Pipelex plugin's tools reach any method of the organization, each call naming it by
 # its catalog id as `method_id`. A template branches on it inside its workspace form, so a value
 # outside this tuple would silently render the build assistant's wording; the renderer refuses it.
 WORKSPACE_SELECTORS = ("method_dir", "method_id")
@@ -253,12 +262,12 @@ SHARED_TEMPLATES = [
 HOOK_TEMPLATES = [
     "hooks/hooks.json.j2",
     "hooks/check-mthds.mjs.j2",
-    "hooks/launch-pipelex-mcp.mjs.j2",
+    "hooks/launch-pipelex-code-mcp.mjs.j2",
 ]
 
 # Hook templates by platform:
 # - Claude: hooks/hooks.json, whose exec-form entries spawn the check-mthds.mjs
-#   wrapper with `node`, and the launch-pipelex-mcp.mjs launcher the manifest's
+#   wrapper with `node`, and the launch-pipelex-code-mcp.mjs launcher the manifest's
 #   MCP entry spawns the same way.
 # - Codex: hooks/codex-hooks.json (the plugin-bundled PostToolUse config,
 #   referenced from the Codex manifest's `hooks` field; ${PLUGIN_ROOT} is
@@ -278,7 +287,7 @@ HOOK_TEMPLATES_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: ["hooks/codex-hooks.json.j2", "hooks/check-mthds-codex.sh.j2"],
     Platform.MISTRAL_VIBE: ["ai.mistral.vibe/hooks.toml.j2", "hooks/check-mthds-vibe.sh.j2"],
     Platform.AGENT_SKILLS: [],
-    Platform.CHAT: [],
+    Platform.HOSTED_MCP: [],
 }
 
 # MCP templates by platform: the workshop launcher's declaration where the
@@ -295,7 +304,7 @@ MCP_TEMPLATES_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: [],
     Platform.MISTRAL_VIBE: ["mcp/vibe-mcp.toml.j2"],
     Platform.AGENT_SKILLS: [],
-    Platform.CHAT: [],
+    Platform.HOSTED_MCP: [],
 }
 
 # Static hook assets by platform: prebuilt files copied VERBATIM (no Jinja
@@ -313,19 +322,19 @@ STATIC_HOOK_ASSETS_BY_PLATFORM: dict[Platform, list[str]] = {
     Platform.CODEX: HOOK_BUNDLE_ASSETS,
     Platform.MISTRAL_VIBE: HOOK_BUNDLE_ASSETS,
     Platform.AGENT_SKILLS: [],
-    Platform.CHAT: [],
+    Platform.HOSTED_MCP: [],
 }
 
 # Package templates by platform: files a package carries at its root, beside its manifest, each
-# rendered with the target's variables to the output path it maps to. The chat target's two packages
-# carry the plugin's README, which says how to install it and what to allow, rendered with the console
-# address the target names (docs/build-targets.md, "The chat target").
+# rendered with the target's variables to the output path it maps to. The Pipelex target's two packages
+# carry the plugin's README, which says how to install it and what to allow, rendered with the Pipelex MCP's
+# address the target names (docs/build-targets.md, "The Pipelex plugin").
 PACKAGE_TEMPLATES_BY_PLATFORM: dict[Platform, dict[str, str]] = {
     Platform.CLAUDE: {},
     Platform.CODEX: {},
     Platform.MISTRAL_VIBE: {},
     Platform.AGENT_SKILLS: {},
-    Platform.CHAT: {"chat/README.md.j2": "README.md"},
+    Platform.HOSTED_MCP: {"pipelex-plugin/README.md.j2": "README.md"},
 }
 
 # Files that should be made executable after rendering (hook scripts). A chmod
@@ -333,12 +342,31 @@ PACKAGE_TEMPLATES_BY_PLATFORM: dict[Platform, dict[str, str]] = {
 # among them: they are run as `node <script>`, never by their own path.
 EXECUTABLE_OUTPUTS = {"check-mthds-codex.sh", "check-mthds-vibe.sh"}
 
-# Name of the plugin-declared MCP server entry injected into the Claude and
-# Codex manifests. Its tools reach the model as
-# mcp__plugin_<plugin>_<server>__<tool> on Claude Code
-# (mcp__plugin_pipelex_pipelex__mthds_validate) and mcp__<server>__<tool> on
-# Codex (mcp__pipelex__mthds_validate).
-MCP_SERVER_NAME = "pipelex"
+# The MCP server keys the plugins declare. The Pipelex Code plugin's local
+# server is `pipelex-code`, in the Claude and Codex manifests and in the Vibe
+# entry the user appends; the Pipelex plugin's hosted server, the Pipelex MCP,
+# is `pipelex`, in both its packages' MCP files. Codex and Vibe key a server
+# globally (`mcp_servers.<key>`, `vibe mcp add <key>`), so a coder holding both
+# plugins there gets two servers under two keys, and `pipelex` as a key always
+# means the Pipelex MCP (docs/decisions.md, "Two plugins, two server keys").
+LOCAL_MCP_SERVER_NAME = "pipelex-code"
+PIPELEX_MCP_SERVER_NAME = "pipelex"
+
+# How Claude Code names a plugin server's tools: `mcp__plugin_<plugin>_<server>__<tool>`,
+# the plugin and the server key each with every character outside `[A-Za-z0-9_-]`
+# replaced by `_`, so a hyphen survives. The Pipelex Code plugin's tools are
+# `mcp__plugin_pipelex-code_pipelex-code__mthds_validate` and so on, read from a
+# real Claude Code session's tool list (docs/decisions.md, "Two plugins, two server
+# keys"). A skill's `allowed-tools` writes `{{ claude_tool_prefix }}{{ tools.x }}`,
+# and the tests read the prefix from `claude_tool_prefix()`, never as a literal.
+CLAUDE_MCP_NAME_UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
+
+
+def claude_tool_prefix(plugin_name: str, server_name: str) -> str:
+    """The prefix Claude Code gives the tools of `plugin_name`'s MCP server `server_name`."""
+    server = CLAUDE_MCP_NAME_UNSAFE.sub("_", f"plugin:{plugin_name}:{server_name}")
+    return f"mcp__{server}__"
+
 
 # What the Claude manifest's MCP entry spawns when the target declares plugin
 # user configuration: `node` running the launcher that promotes the user's
@@ -346,16 +374,16 @@ MCP_SERVER_NAME = "pipelex"
 # credential check). `node` is a real executable on every OS, where a script
 # named as the command is not one on Windows.
 CLAUDE_MCP_LAUNCHER_COMMAND = "node"
-CLAUDE_MCP_LAUNCHER_ARGS = ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-mcp.mjs"]
+CLAUDE_MCP_LAUNCHER_ARGS = ["${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"]
 
-# The chat target's packages (chat_package_files): the Claude plugin's MCP file and the Agent Plugins
+# The Pipelex target's packages (pipelex_package_files): the Claude plugin's MCP file and the Agent Plugins
 # 1.0 package's, the identity the Agent Plugins manifest inherits, and the schema its MCP file names.
-CHAT_CLAUDE_MCP_PATH = ".mcp.json"
-CHAT_AGENT_MCP_PATH = "mcp.json"
+PIPELEX_CLAUDE_MCP_PATH = ".mcp.json"
+PIPELEX_AGENT_MCP_PATH = "mcp.json"
 AGENT_PLUGIN_BASE_PATH = Path(".agent-plugin/plugin-base.json")
 AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 AGENT_PACKAGE_PREFIX = "agent:"
-# A variant's name, which a zip's file name carries (scripts/chat_package.py).
+# A variant's name, which a zip's file name carries (scripts/package_zips.py).
 VARIANT_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 
@@ -370,14 +398,14 @@ class TargetConfig:
     source: str
     template_vars: dict[str, TemplateVarValue]
     include_skills: list[str] | None = None
-    # The chat target's second package, the Agent Plugins 1.0 one, rendered from the same skills
+    # The Pipelex target's second package, the Agent Plugins 1.0 one, rendered from the same skills
     # (`[plugin].agent_source`); None on every other platform.
     agent_source: str | None = None
     # The reference the target splits by topic (`[split]`), or None to ship it whole.
     split: ReferenceSplit | None = None
     # Named renderings the build never writes, each laying its own `vars` over the target's
-    # (`[variants.<name>.vars]`): the chat target's dev console, rendered into dist/ by
-    # scripts/chat_package.py and never committed.
+    # (`[variants.<name>.vars]`): the Pipelex target's dev server, rendered into dist/ by
+    # scripts/package_zips.py and never committed.
     variants: dict[str, dict[str, object]] = field(default_factory=lambda: cast("dict[str, dict[str, object]]", {}))
 
     @property
@@ -397,7 +425,7 @@ class TargetConfig:
 
     @property
     def sources(self) -> list[str]:
-        """Every output directory the target owns: its `source`, and the chat target's `agent_source` beside it."""
+        """Every output directory the target owns: its `source`, and the Pipelex target's `agent_source` beside it."""
         return [self.source] if self.agent_source is None else [self.source, self.agent_source]
 
 
@@ -513,10 +541,11 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     template_vars = merge_template_vars(defaults, raw.get("vars", {}))
     template_vars["plugin_name"] = plugin["name"]
     platform = Platform(str(template_vars.get("platform", Platform.CLAUDE)))
+    template_vars["claude_tool_prefix"] = claude_tool_prefix(plugin["name"], platform.mcp_server_name)
     if platform.is_outside_only:
         msg = (
             f"{target_path.name}: platform {platform.value!r} is for outside targets only, rendered by scripts/outside_render.py "
-            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex, mistral-vibe or chat'
+            '(docs/build-targets.md, "Outside targets"); an in-repo target renders for claude, codex, mistral-vibe or hosted-mcp'
         )
         raise SystemExit(msg)
 
@@ -528,17 +557,17 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
     agent_source = plugin.get("agent_source")
     if platform.renders_agent_package != (agent_source is not None):
         msg = (
-            f"{target_path.name}: [plugin].agent_source names the Agent Plugins 1.0 package a chat target renders beside its Claude plugin; "
-            "a chat target sets it, and no other target may"
+            f"{target_path.name}: [plugin].agent_source names the Agent Plugins 1.0 package a hosted-MCP target renders beside its Claude plugin; "
+            "a hosted-MCP target sets it, and no other target may"
         )
         raise SystemExit(msg)
     if agent_source is not None and (not isinstance(agent_source, str) or agent_source in {"./", plugin.get("source", "./")}):
         msg = f"{target_path.name}: [plugin].agent_source must be a directory of its own, apart from [plugin].source"
         raise SystemExit(msg)
     if platform.renders_agent_package and plugin.get("source", "./") == "./":
-        # The root-output branch writes no manifest, so a chat target there would write its README and
+        # The root-output branch writes no manifest, so a hosted-MCP target there would write its README and
         # skills over the repository's own and render no package at all.
-        msg = f"{target_path.name}: a chat target's [plugin].source must be a directory of its own, never the repository root"
+        msg = f"{target_path.name}: a hosted-MCP target's [plugin].source must be a directory of its own, never the repository root"
         raise SystemExit(msg)
 
     variants: dict[str, dict[str, object]] = {}
@@ -775,7 +804,7 @@ def render_templates(
         # templates/skills/X/references/Y.md.j2 -> skills/X/references/Y.md
         # templates/hooks/X.sh.j2 -> hooks/X.sh
         # templates/ai.mistral.vibe/hooks.toml.j2 -> ai.mistral.vibe/hooks.toml
-        # templates/chat/README.md.j2 -> README.md, at the package's root (PACKAGE_TEMPLATES_BY_PLATFORM)
+        # templates/pipelex-plugin/README.md.j2 -> README.md, at the package's root (PACKAGE_TEMPLATES_BY_PLATFORM)
         package_path = PACKAGE_TEMPLATES_BY_PLATFORM[platform].get(template_name)
         output_path = base_dir / (package_path or template_name.removesuffix(".j2"))
         results[output_path] = rendered
@@ -809,7 +838,7 @@ def make_plugin_json(base_dir: Path, config: TargetConfig) -> dict[str, object]:
     base["description"] = config.plugin_description
     base["version"] = config.plugin_version
 
-    # Claude and Codex manifests declare the pipelex-mcp server inline
+    # Claude and Codex manifests declare the pipelex-code-mcp server inline
     # (mcpServers) so the harness connects it at session start. The declared
     # server is the LOCAL WORKSHOP LAUNCHER (stdio, from the [vars.mcp_server]
     # block) — the hosted console is never baked: a plugin is a shared literal
@@ -817,7 +846,7 @@ def make_plugin_json(base_dir: Path, config: TargetConfig) -> dict[str, object]:
     # delivery differs per platform:
     # - Claude: the [vars.mcp_server.user_config] tables become the manifest's
     #   `userConfig` (prompted at enable time; sensitive values go to the OS
-    #   keychain) and the entry spawns `node` on the launch-pipelex-mcp.mjs launcher with
+    #   keychain) and the entry spawns `node` on the launch-pipelex-code-mcp.mjs launcher with
     #   each option injected as PIPELEX_PLUGIN_<KEY> via `${user_config.*}`
     #   substitution. The wrapper promotes non-empty values to their real
     #   PIPELEX_* names, keeping the session env as fallback — GUI launches
@@ -875,7 +904,7 @@ def make_plugin_json(base_dir: Path, config: TargetConfig) -> dict[str, object]:
                     for option_key in user_config:
                         option_env[f"PIPELEX_PLUGIN_{option_key.upper()}"] = f"${{user_config.{option_key}}}"
                     claude_entry["env"] = option_env
-                base["mcpServers"] = {MCP_SERVER_NAME: claude_entry}
+                base["mcpServers"] = {LOCAL_MCP_SERVER_NAME: claude_entry}
             case Platform.CODEX:
                 codex_entry: dict[str, object] = {
                     "command": command,
@@ -883,35 +912,35 @@ def make_plugin_json(base_dir: Path, config: TargetConfig) -> dict[str, object]:
                 }
                 if env_var_names:
                     codex_entry["env_vars"] = env_var_names
-                base["mcpServers"] = {MCP_SERVER_NAME: codex_entry}
-            case Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS | Platform.CHAT:
-                # The chat target names the hosted console in a file of its own beside each manifest
-                # (chat_package_files), never the workshop.
+                base["mcpServers"] = {LOCAL_MCP_SERVER_NAME: codex_entry}
+            case Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS | Platform.HOSTED_MCP:
+                # The Pipelex target names the Pipelex MCP in a file of its own beside each manifest
+                # (pipelex_package_files), never the workshop.
                 pass
     return base
 
 
 def console_settings(config: TargetConfig) -> tuple[str, str]:
-    """The chat target's `[vars.console]`: the console's build address and its authorization server, both https URLs."""
+    """The Pipelex target's `[vars.console]`: the Pipelex MCP's address and its authorization server, both https URLs."""
     console = config.template_vars.get("console")
     url = console.get("url") if isinstance(console, dict) else None
     server = console.get("authorization_server") if isinstance(console, dict) else None
     if not isinstance(url, str) or not url.startswith("https://") or not isinstance(server, str) or not server.startswith("https://"):
         msg = (
-            f"{config.name}: a chat target names the console in [vars.console]: `url`, its build address, and `authorization_server`, "
+            f"{config.name}: a hosted-MCP target names the Pipelex MCP in [vars.console]: `url`, its address, and `authorization_server`, "
             "the AuthKit domain that signs its users in, both https URLs"
         )
         raise SystemExit(msg)
     return url, server.rstrip("/")
 
 
-def chat_package_files(base_dir: Path, config: TargetConfig) -> dict[str, dict[str, object]]:
-    """The JSON files a chat target's two packages carry beside their skills, by path in each package.
+def pipelex_package_files(base_dir: Path, config: TargetConfig) -> dict[str, dict[str, object]]:
+    """The JSON files a hosted-MCP target's two packages carry beside their skills, by path in each package.
 
-    The Claude plugin, at `source`, has its manifest in `.claude-plugin/plugin.json` and the console in
+    The Claude plugin, at `source`, has its manifest in `.claude-plugin/plugin.json` and the Pipelex MCP in
     `.mcp.json` at its root, a remote server over HTTP, which claude.ai lists under the plugin's
     Connectors for each person to connect and sign in to; a Claude plugin declares no OAuth. The Agent
-    Plugins 1.0 package, at `agent_source`, has `plugin.json` at its root and the console in `mcp.json`,
+    Plugins 1.0 package, at `agent_source`, has `plugin.json` at its root and the Pipelex MCP in `mcp.json`,
     over `streamable-http`, with the OAuth ChatGPT signs in through under the server's
     `extensions["com.openai"].auth`: AuthKit's authorize, token and registration endpoints, the client
     registered dynamically. Neither names a local server. Keys are the paths relative to the package
@@ -924,11 +953,11 @@ def chat_package_files(base_dir: Path, config: TargetConfig) -> dict[str, dict[s
     agent_manifest["name"] = config.plugin_name
     agent_manifest["version"] = config.plugin_version
     agent_manifest["description"] = config.plugin_description
-    claude_mcp: dict[str, object] = {"mcpServers": {MCP_SERVER_NAME: {"type": "http", "url": url}}}
+    claude_mcp: dict[str, object] = {"mcpServers": {PIPELEX_MCP_SERVER_NAME: {"type": "http", "url": url}}}
     agent_mcp: dict[str, object] = {
         "$schema": AGENT_PLUGINS_MCP_SCHEMA,
         "mcpServers": {
-            MCP_SERVER_NAME: {
+            PIPELEX_MCP_SERVER_NAME: {
                 "type": "streamable-http",
                 "url": url,
                 "extensions": {
@@ -947,9 +976,9 @@ def chat_package_files(base_dir: Path, config: TargetConfig) -> dict[str, dict[s
     }
     return {
         ".claude-plugin/plugin.json": claude_manifest,
-        CHAT_CLAUDE_MCP_PATH: claude_mcp,
+        PIPELEX_CLAUDE_MCP_PATH: claude_mcp,
         f"{AGENT_PACKAGE_PREFIX}plugin.json": agent_manifest,
-        f"{AGENT_PACKAGE_PREFIX}{CHAT_AGENT_MCP_PATH}": agent_mcp,
+        f"{AGENT_PACKAGE_PREFIX}{PIPELEX_AGENT_MCP_PATH}": agent_mcp,
     }
 
 
@@ -1289,7 +1318,7 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # second source rather than pick one, before anything in the output directory changes.
         # (A root target has no copy step: its static files are its output, so there is no second
         # source to tell apart from a previous render.)
-        # The chat target writes the same skills into both of its packages.
+        # The Pipelex target writes the same skills into both of its packages.
         output_dirs = [resolve_output_dir(base_dir, source) for source in config.sources]
         for each_output_dir in output_dirs:
             copied: set[Path] = set()
@@ -1316,11 +1345,11 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
 
         # Generate plugin.json for platforms that have a plugin manifest: in its
         # own directory on Claude Code and Codex, at the plugin's root on Vibe;
-        # and the chat target's two manifests and MCP files.
+        # and the Pipelex target's two manifests and MCP files.
         manifest_path = config.platform.manifest_path
         if config.platform.renders_agent_package:
             agent_dir = output_dirs[1]
-            for package_path, document in chat_package_files(base_dir, config).items():
+            for package_path, document in pipelex_package_files(base_dir, config).items():
                 if package_path.startswith(AGENT_PACKAGE_PREFIX):
                     file_path = agent_dir / package_path.removeprefix(AGENT_PACKAGE_PREFIX)
                 else:

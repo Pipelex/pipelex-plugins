@@ -1,6 +1,6 @@
 # What a method does, and what carries the rest
 
-Read this when a request says where its input comes from, where the result goes, when it runs or what it does in the world ("every morning", "when an email arrives", "from our Drive", "post it to Slack", "update the CRM", "reply to the customer"), and at the lab's first move. It says what a method can and cannot do, how to split a request between the method and whatever carries it, which code you may write around a method, and how to answer.
+Read this when a request says where its input comes from, where the result goes, when it runs or what it does in the world ("every morning", "when an email arrives", "from our Drive", "post it to Slack", "update the CRM", "reply to the customer"). It says what a method can and cannot do, how to split a request between the method and whatever carries it, which code you may write around a method, and how to answer.
 
 ## What a method is
 
@@ -56,10 +56,10 @@ A carrier fetches the inputs, starts the run and does something with the result.
 
 | Carrier | Fits when | How |
 |---|---|---|
-| **You, in this session, with the host's connectors** | Once or now and then, with a person present and the input in a system the host already reaches | Fetch with the connector (the host's own, such as the claude.ai connectors Claude Code loads, an MCP server, or a connector hub such as Zapier MCP or Composio), save the file to a temporary directory outside the project and give that path to `/pipelex-inputs`, which copies it in under its ignore guard; run it with `/pipelex-run`, and deliver with the connector once the user approves. Before promising a `Document` or an `Audio` input, check that the connector hands you the file and not only its text |
+| **You, in this conversation** | Once or now and then, with a person present | The user gives the inputs in the method's run form, a file there or as an `http(s)` URL, and starts the run; you read the result and deliver it with the host's connector once the user approves |
 | **An automation platform** | Recurring and unattended, started by a clock or an arrival | n8n with the Pipelex node, between the platform's own trigger and destination nodes; Make, Zapier or any platform that can call an HTTP API, through `POST /v1/start` and the run's results. The Pipelex node takes a file from an earlier node through its Binary Inputs, in a node version that has them; on another platform, the file must sit at a URL the run can fetch |
-| **A method app** | A team drops a file in a browser and reads the result | `/pipelex-scaffold` makes one from the method's contract |
-| **Application code** | A product owns the data and calls the method as a function | `/pipelex-integrate` writes the typed call; the application fetches the inputs and delivers the result |
+| **A method app** | A team drops a file in a browser and reads the result | the Pipelex Studio makes one from the method |
+| **Application code** | A product owns the data and calls the method as a function | the Pipelex SDK calls it by its id; the application fetches the inputs and delivers the result |
 | **A scheduler** | A watch or a weekly report | Cron, CI or a platform's schedule calls the SDK; state such as last week's result goes back in as an input |
 
 **Choosing one.** Ask only the question the request leaves open: how often it runs, who starts it, where the input lives, where the result must land, and whether a person approves before anything is sent or changed. The usual answers:

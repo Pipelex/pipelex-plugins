@@ -197,7 +197,8 @@ class TestTheHandOffs:
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_edit_routes_meaning_and_ends_with_pass_2(self, target_name: str) -> None:
         body = skill_body(target_name, "pipelex-edit")
-        prefix = "/pipelex:" if target_name == "mistral-vibe" else "/"
+        config = load_target_config(REPO_ROOT / "targets", target_name)
+        prefix = config.template_vars["skill_prefix"] if config.template_vars["platform"] == "mistral-vibe" else "/"
         assert f"- **Meaning alone** (route to `{prefix}pipelex-meaning`)" in body
         routing = next(line for line in body.splitlines() if line.startswith("- **Meaning alone**"))
         for key in ("`file_formats`", "`action`", "a step's own hints"):

@@ -12,6 +12,7 @@ import pytest
 
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
+from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
 TARGETS = ("prod", "codex", "mistral-vibe")
 
@@ -96,7 +97,7 @@ class TestPipelexRunSkill:
         assert "**`mthds_list_files`**: optional, never stop for one." in self.the_line(body, "**`mthds_download_artifacts`**, ")
         frontmatter = body.split("\n---\n", 1)[0]
         if target_name == "prod":
-            assert "  - mcp__plugin_pipelex_pipelex__mthds_list_files" in frontmatter
+            assert f"  - {CLAUDE_TOOL_PREFIX}mthds_list_files" in frontmatter
         else:
             assert "mcp__" not in frontmatter
 
@@ -278,7 +279,7 @@ class TestPipelexRunSkill:
         assert "{%" not in body
         assert "{{" not in body
         if target_name == "prod":
-            assert "mcp__plugin_pipelex_pipelex__mthds_run" in body
+            assert f"{CLAUDE_TOOL_PREFIX}mthds_run" in body
             assert "cross-skill invocation" not in body
         else:
             assert "mcp__" not in body

@@ -3,8 +3,8 @@ name: pipelex-organize
 description: Reorganize a designed method bundle into a clear, browsable layout. Use when signature-driven construction left one .mthds file per refinement, when any existing layout needs regrouping into coherent modules (or one simple file), or when the user says "organize the bundle", "organize the method", "regroup the files", "clean up the bundle layout". {% if files == "workspace" and workspace.selector == "method_id" %}Takes a method's catalog id (mt_…), whose draft it regroups.{% elif files == "workspace" %}Takes the method open in the workspace.{% else %}Takes a bundle directory, or a registered method's catalog id (mt_…), which it resolves to the directory linked to it or pulls to disk first.{% endif %} Automatically follows converged {{ skill_prefix }}pipelex-design runs only when their construction-shaped layout needs it. Pure reorganization — never changes what the method does.
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
+  - {{ claude_tool_prefix }}{{ tools.validate }}
+  - {{ claude_tool_prefix }}{{ tools.save_method }}
 {%- endif %}
 ---
 

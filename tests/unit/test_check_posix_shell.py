@@ -69,7 +69,7 @@ class TestCheckSkillPosixShell:
             ("chmod +x scripts/gate.sh", "chmod"),
             ("touch .env", "touch"),
             ("source .venv/bin/activate", "source"),
-            ("PIPELEX_API_KEY=x npx pipelex-mcp", "VAR=x cmd"),
+            ("PIPELEX_API_KEY=x npx pipelex-code-mcp", "VAR=x cmd"),
             ("CDPATH= cd -- <dir>", "VAR=x cmd"),
             ('cat "$HOME/.vibe/config.toml"', "$VAR"),
             ("echo ${PIPELEX_API_KEY}", "$VAR"),

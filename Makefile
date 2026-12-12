@@ -19,7 +19,7 @@ UV_MIN_VERSION = $(shell grep -m1 'required-version' pyproject.toml | sed -E 's/
 
 .PHONY: \
 	help env check-uv install lock li \
-	gen-skill-docs build render-outside-smoke vendor-hook check-hook-fresh check check-shared check-claude check-codex agent-check \
+	gen-skill-docs build zips render-outside-smoke vendor-hook check-hook-fresh check check-shared check-claude check-codex agent-check \
 	format lint ruff-format ruff-lint pyright mypy fix-unused-imports fui \
 	test agent-test test-cross-os test-recipes check-outside-smoke tp \
 	cleanderived cleanenv cleanall reinstall ri \
@@ -204,15 +204,15 @@ help: ## Show this help
 gen-skill-docs: install ## Generate SKILL.md from .j2 templates (use TARGET=name to build one target)
 	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target $(TARGET)
 
-build: install ## Build all targets (prod + codex + mistral-vibe + pipelex-build)
+build: install ## Build all targets (prod + codex + mistral-vibe + pipelex)
 	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all
 	@echo "Done: built all targets"
 
-# The chat target's zips, into dist/: the claude.ai upload and the ChatGPT workspace ZIP. With no
-# VARIANT they hold the committed packages, which name the production console; VARIANT=dev renders the
-# target's [variants.dev] into dist/ first, naming the dev console (docs/build-targets.md, "The chat target").
-chat-zips: install ## Zip the pipelex-build plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev console)
-	@$(VENV_PYTHON) -m scripts.chat_package $(if $(VARIANT),--variant $(VARIANT),)
+# The Pipelex plugin's zips, into dist/: the claude.ai upload and the ChatGPT workspace ZIP. With no
+# VARIANT they hold the committed packages, which name the production Pipelex MCP; VARIANT=dev renders the
+# target's [variants.dev] into dist/ first, naming the dev server (docs/build-targets.md, "The Pipelex plugin").
+zips: install ## Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev server)
+	@$(VENV_PYTHON) -m scripts.package_zips $(if $(VARIANT),--variant $(VARIANT),)
 
 # The outside-target smoke fixture, whose rendering is committed beside its source. The render refuses an
 # output inside this repository, so the fixture is rendered in a scratch copy and the result copied back.
@@ -245,7 +245,7 @@ check-hook-fresh: install ## Fail when the vendored check.mjs is behind npm's to
 CODEX_MARKETPLACE_NAME := pipelex-plugins
 CODEX_OFFICIAL_SOURCE  := Pipelex/pipelex-plugins
 CODEX_LOCAL_SOURCE     := $(CURDIR)
-CODEX_PLUGIN_REF       := pipelex@$(CODEX_MARKETPLACE_NAME)
+CODEX_PLUGIN_REF       := pipelex-code@$(CODEX_MARKETPLACE_NAME)
 
 # Codex >= 0.144 runs installed plugins from a cache copy
 # ($CODEX_HOME/plugins/cache/<marketplace>/<plugin>/<version>) taken at
@@ -271,22 +271,22 @@ codex-use-official: ## Point Codex back at the published GitHub marketplace (ref
 codex-refresh: ## Re-sync the installed plugin's cache copy from the marketplace source (run after make build)
 	@codex plugin add $(CODEX_PLUGIN_REF)
 
-codex-status: ## Show which source is currently registered for the Codex pipelex marketplace
+codex-status: ## Show which source is currently registered for the Codex pipelex-plugins marketplace
 	@awk '/^\[marketplaces\.$(CODEX_MARKETPLACE_NAME)\]/{flag=1; next} /^\[/{flag=0} flag' \
 		"$$HOME/.codex/config.toml" \
 		| grep -E "^(source_type|source|last_revision|last_updated)" \
 		|| echo "• No '$(CODEX_MARKETPLACE_NAME)' marketplace registered."
 
 ##########################################################################################
-### LOCAL WORKSHOP (start an agent on a pipelex-mcp the plugin does not ship)
+### LOCAL WORKSHOP (start an agent on a pipelex-code-mcp the plugin does not ship)
 ##########################################################################################
 
-# MCP is a pipelex-mcp checkout or worktree, whose workshop scripts/local_mcp.py builds
-# with the checkout's own `make build-local` first; MCP_VERSION, a published @pipelex/mcp
+# MCP is a pipelex-code-mcp checkout or worktree, whose workshop scripts/local_mcp.py builds
+# with the checkout's own `make build-local` first; MCP_VERSION, a published @pipelex/code-mcp
 # version or dist-tag, replaces it and builds nothing. WORKDIR is where the session
 # starts, which is where the workshop resolves a { path } file. ARGS goes to claude or
 # codex as it is. Neither target writes a tracked file: see "A local build of
-# pipelex-mcp" in docs/development.md.
+# pipelex-code-mcp" in docs/development.md.
 #
 # Each is read from make's command line alone, and never assigned here: the names are
 # generic, so a shell variable called WORKDIR or ARGS belongs to some other tool, and it
@@ -295,7 +295,7 @@ codex-status: ## Show which source is currently registered for the Codex pipelex
 local_mcp_given = $(if $(filter command line,$(origin $(1))),$(value $(1)),$(2))
 local_mcp_word = '$(subst ','\'',$(call local_mcp_given,$(1),$(2)))'
 
-LOCAL_MCP_SOURCE = $(if $(call local_mcp_given,MCP_VERSION,),--mcp-version $(call local_mcp_word,MCP_VERSION,),--mcp $(call local_mcp_word,MCP,../pipelex-mcp))
+LOCAL_MCP_SOURCE = $(if $(call local_mcp_given,MCP_VERSION,),--mcp-version $(call local_mcp_word,MCP_VERSION,),--mcp $(call local_mcp_word,MCP,../pipelex-code-mcp))
 LOCAL_MCP_OPTIONS = $(LOCAL_MCP_SOURCE) --workdir $(call local_mcp_word,WORKDIR,.) -- $(call local_mcp_given,ARGS,)
 
 claude-local-mcp: install ## Start Claude Code on this checkout's skills with another workshop (MCP=path or MCP_VERSION=x.y.z)

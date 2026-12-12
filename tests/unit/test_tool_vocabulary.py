@@ -17,7 +17,7 @@ from scripts.check import TOOL_NAME_PATTERN, check_tool_vocabulary, load_tool_vo
 from scripts.gen_skill_docs import load_target_config, merge_template_vars, render_templates
 
 REPO_ROOT = Path(__file__).parents[2]
-TARGETS = ("prod", "codex", "mistral-vibe", "pipelex-build")
+TARGETS = ("prod", "codex", "mistral-vibe", "pipelex")
 
 
 def _layout(tmp_path: Path, tools: dict[str, str], templates: dict[str, str]) -> Path:
@@ -52,7 +52,7 @@ class TestToolVocabulary:
         base = _layout(
             tmp_path,
             {"validate": "mthds_validate"},
-            {"skills/a/SKILL.md.j2": "{{ tools.validate }}\n  - mcp__plugin_pipelex_pipelex__mthds_validate\n"},
+            {"skills/a/SKILL.md.j2": "{{ tools.validate }}\n  - {{ claude_tool_prefix }}mthds_validate\n"},
         )
         assert len(check_tool_vocabulary(base)) == 1
 

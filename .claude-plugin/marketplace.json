@@ -5,14 +5,14 @@
     "email": "oss@pipelex.com"
   },
   "metadata": {
-    "description": "The Pipelex plugin for Claude Code and Codex: build and run AI methods from your agent.",
-    "version": "0.28.5"
+    "description": "The Pipelex Code plugin for Claude Code and Codex: build and run AI methods from your coding agent.",
+    "version": "0.29.0"
   },
   "plugins": [
     {
-      "name": "pipelex",
+      "name": "pipelex-code",
       "description": "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools.",
-      "source": "./pipelex"
+      "source": "./pipelex-code"
     }
   ]
 }

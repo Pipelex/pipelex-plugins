@@ -1,33 +1,23 @@
 ---
 name: pipelex-design
-description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". A re-entry takes a bundle directory or a catalog id (mt_…).
-allowed-tools:
-  - Bash
-  - Read
-  - Write
-  - Edit
-  - Grep
-  - Glob
-  - mcp__plugin_pipelex_pipelex__mthds_validate
-  - mcp__plugin_pipelex_pipelex__mthds_inputs_template
-  - mcp__plugin_pipelex_pipelex__mthds_models
-  - mcp__plugin_pipelex_pipelex__mthds_save_method
+description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". It works on a method's draft by its catalog id (mt_…).
 ---
 
 # Design a MTHDS bundle top-down at the right depth
 
-Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A structural change to an existing method is a [re-entry](#re-entry); a contract-preserving tweak is `/pipelex-edit`'s.
+Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A structural change to an existing method is a [re-entry](#re-entry); a contract-preserving tweak is `pipelex-edit`'s.
 
 ## Requirements
 
-- **`mthds_validate`** and **`mthds_inputs_template`** are required: this skill never guesses at validity.
-- **If the tools are absent from this session**, the Pipelex MCP server isn't connected: STOP, and tell the user in one line what [the connection reference](../shared/credentials.md#the-tool-is-absent) says for Claude Code. Do not write `.mthds` files without validation available.
-- **If a call returns a problem in the `account` domain, or `client.unreachable`** (missing or rejected `PIPELEX_API_KEY`, unreachable API), STOP the same way and relay its `next_step` verbatim; when it is about the key, read [where the key comes from](../shared/credentials.md#where-the-key-comes-from) before saying anything more. Never silently skip validation.
+- **`pipelex_draft_validate`** and **`pipelex_draft_inputs_template`** are required: this skill never guesses at validity.
+- **If the tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again. Do not write `.mthds` files without validation available.
+- **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim. Never silently skip validation.
+- **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
 ## Guards
 
-- **Every claimed checkpoint or completion state comes from `mthds_validate` over all bundle files.**
-- **Never write `inputs.json`.** Only a sample input, or a run on real data, goes to `/pipelex-inputs`.
+- **Every claimed checkpoint or completion state comes from `pipelex_draft_validate` over all bundle files.**
+- **Never write `inputs.json`.** Only a sample input, or a run on real data, goes to `pipelex-inputs`.
 - **An example's values, numbers too, stay out of the method and any test input but a given sample input.**
 - **This skill never runs a method**: a run needs inputs and spends inference credit.
 
@@ -41,13 +31,13 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
-Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), and can stay simple otherwise. Declare each concept exactly once, complete, owned by the root boundary or by the controller that introduces it.
+Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
 **Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
 
 ### 2. Resolve the bundle home before writing
 
-**A path the user named** wins; otherwise, in order: `<package>/methods/<name>/` in a packaged Python project or one owning a codegen harness; `<project root>/methods/<name>/` in any other project, the project being the nearest directory holding a `package.json`, a `pyproject.toml`, a `setup.py` or a `requirements.txt` at or above the working directory; otherwise `./methods/<name>/`. **When a `methods/` exists in or above the working directory, or in a Python package, read [methods-dir.md](../shared/methods-dir.md) before choosing.** `<name>` is the `domain`, `summarize-pdf` in TypeScript, `summarize_pdf` in Python and with no project, a dot becoming that separator. **Never write into an occupied home**: a home that exists and is not empty is a question. **On a method app, ask first**: `npm run add-method` also writes the action trio, narrower and registry entry. A bundle that already lives elsewhere stays there.
+**The method's root is the bundle home**: a new method's root file is `main.mthds` there, and an existing method's bundle stays where it is.
 
 ### 3. Infer the construction mode
 
@@ -64,27 +54,26 @@ Design the whole graph in memory, then write `main.mthds` in the bundle home, to
 
 ### 5. Validate
 
-Call `mthds_validate`. Pass the bundle directory as `method_dir`: the workshop sends its `.mthds` files and the templates their steps name, listed in `files_sent`. It refuses one outside **its own** working directory; relaunching the harness from a directory holding the bundle cures that. Inline `files` (the bundle's `.mthds` files outside `runs/`, root file first, as `{content, uri}`) are the fallback for a bundle with no template file; **for a templated one, stop and ask for that relaunch**. A workshop whose tools lack `method_dir`, or answer it *Provide MTHDS files*, is older: read [the reference](../shared/writing-mthds.md#template-files) first.
+Call `pipelex_draft_validate`. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything.
 
-Branch on the **structured verdict**, never on transport: `is_valid: true` is complete with `is_runnable: true` and nothing pending, else a scaffold whose backlog is the summary's `## Pending signatures`; on `is_valid: false`, fix from `errors[]`, then re-validate. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`.
+Branch on the **structured verdict**, never on transport: `is_valid: true` is complete with `is_runnable: true` and nothing pending, else a scaffold whose backlog is the summary's `## Pending signatures`; on `is_valid: false`, fix from `errors[]`, then re-validate. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds-docgen.md#template-files) before acting on a `pipelex.docgen.template_warning`.
 
 ### 6. The runnable gate and delivery
 
 For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
-1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally invokes `/pipelex-organize`; a result already coherent in either mode skips it.
-2. **Project the input schema**: `mthds_inputs_template` with the gate's source and `explicit: false`; show the compact template.
-3. **Present the flow** as concise text. **When the verdict carries `graph_page.written: true`, give the page's `path` before the text flow**, for a browser to open. Pass on a new page's note that a project under git may want to ignore it. A `graph_page.error` gets one line, and the verdict stands.
+1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally opens `../pipelex-organize/SKILL.md` and follows it; a result already coherent in either mode skips it.
+2. **Project the input schema**: `pipelex_draft_inputs_template` with the gate's source and `explicit: false`; show the compact template.
+3. **Present the flow** as concise text. **There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text; `pipelex_show_method` draws the graph beside the run form when it shows the draft.
 4. **Warn again for a `PipeFunc`**, naming its pipes: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
-5. **Pass 2, never skipped**: invoke `/pipelex-meaning` on the bundle now.
-6. **Hand off**: `/pipelex-inputs` prepares sample inputs, or test files with planted facts, then `/pipelex-run` runs the method, and `/pipelex-lab` writes answer keys and scores the runs; `/pipelex-catalog` saves it under an `mt_…` id; `/pipelex-integrate` wires it into a codebase (a `package.json` or a `pyproject.toml`), and with neither, `/pipelex-scaffold` creates an app around it.
-7. Search the whole project, ignored files included, for `sources.json` files carrying `"generator": "pipelex-integrate"`, which sit beside each generated tree, never beside the bundle. Keep each one whose `sources` name a `.mthds` file this change rewrote, moved or removed, or whose `templates` name a template file it changed, **or whose `bundle_dir` holds a `.mthds` file this change created** — a new file is in no `sources` map, yet the call site loads every `.mthds` file under that directory. For each, say the generated types in that directory are now stale and offer `/pipelex-integrate` to refresh them: it regenerates in place and touches the call site only if the types no longer fit it.
+5. **Pass 2, never skipped**: open `../pipelex-meaning/SKILL.md` and follow it on the bundle now.
+6. **Hand off to the run form**: when the user wants sample inputs, `pipelex-inputs` writes them into `inputs.json` first, which prefills the form. **Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `pipelex-build`'s step 4 says; then call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws the method's graph and the run form, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `pipelex-build`'s step 3 says.
 
-**Save the linked method's draft.** A `pipelex-method.json` beside the root `.mthds` file links this directory to a saved method, which lacks this change. Once this skill's own final verdict has proven the change, call `mthds_save_method` with the validated `.mthds` files as `{ path }`, root first, and the link's `method_id`, and nothing else: **no `name`, no `expected_updated_at`, no `python`, no `link_dir`**, and no template file — the workshop sends the link's token itself. Report it by name and id, with what the tool says `mt_…@draft` and the bare id now run, and its words on a link it could not write. With a `template_file`, say the catalog stores no template file yet: the draft reports it missing and runs only from this directory. **Never publish here: a publish is `/pipelex-catalog`'s, on the user's request.** Leave the save to `/pipelex-catalog`, saying the change is not saved, when the tool is absent or refuses, a problem in the `account` domain included, when the workshop will not read the path, or when this work changed a `PipeFunc`'s Python; never retry with a token or inline. No link file means there is nothing to save to. Never write or edit `pipelex-method.json`: it is the workshop's.
+**Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
 ## Re-entry
 
-**For a catalog id (`mt_…`) or a published address**, read [the catalog-id reference](../shared/catalog-id.md) before reading any file. **When several directories are linked to the method, ask which is the work; never choose.** **Never present a linked directory as the saved method's current content.**
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
 **The baseline, before every edit**: read every `.mthds` file outside `runs/`, validate the whole bundle, and record whether it is runnable or a scaffold, with its exact pending set. Then read [re-entry.md](references/re-entry.md) before editing any file, [writing-mthds.md](../shared/writing-mthds.md) before writing one, [file-roles.md](../shared/file-roles.md) for a given file, and [stepwise.md](references/stepwise.md) too for a signature-driven re-entry. **Never redesign on a broken baseline**: repair it first. **Retain the original contents until the final verdict is restored.** **If a post-edit call returns no verdict, or the edited region cannot be made valid after two focused fixes, restore the retained baseline contents and report the failure**; otherwise deliver as step 6 says.
 
@@ -94,7 +83,7 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 |---|---|
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"` |
-| validation fails twice on the same construct, or the client contract itself looks wrong | pause and show the user |
+| validation fails twice on the same construct, or the client contract looks wrong | pause and show the user |
 
 ## References
 

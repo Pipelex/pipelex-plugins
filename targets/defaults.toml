@@ -23,7 +23,7 @@ skill_dir = "${CLAUDE_SKILL_DIR}"
 # What a skill writes before another skill's name when it names that skill as
 # the user would type it: `/pipelex-design` on Claude Code and Codex. Mistral
 # Vibe names a plugin's skills `<plugin>:<skill>` and finds a typed skill by
-# that whole name alone, so its target sets `/pipelex:`. A template never spells
+# that whole name alone, so its target sets `/pipelex-code:`. A template never spells
 # a skill's slash name: it writes `{{ skill_prefix }}pipelex-design`.
 skill_prefix = "/"
 
@@ -71,7 +71,7 @@ save_method = "mthds_save_method"
 publish_method = "mthds_publish_method"
 list_files = "mthds_list_files"
 # The tools a host without a disk reaches the method's files through (`files = "workspace"`): the
-# build assistant's names by default, which a chat host renames. The workshop has none, since on
+# build assistant's names by default, which the Pipelex plugin renames. The workshop has none, since on
 # disk the harness's own file tools do this.
 file_list = "workspace_list"
 file_read = "workspace_read"
@@ -79,7 +79,7 @@ file_write = "workspace_write"
 file_edit = "workspace_edit"
 file_delete = "workspace_delete"
 file_search = "workspace_search"
-# The console's own tools, which only the chat target's entry skill names: creating a method's empty
+# The console's own tools, which only the Pipelex plugin's entry skill names: creating a method's empty
 # draft, and showing a method with its run form, a draft's included on the build address.
 create_method = "pipelex_create_method"
 show_method = "pipelex_show_method"
@@ -87,7 +87,7 @@ show_method = "pipelex_show_method"
 # How a host without a disk works on a method (`files = "workspace"`), read only by the workspace
 # forms. `selector` is how a tool names the method: "method_dir", the build assistant's, whose tools
 # work on the one method open in its workspace and reach it as `method_dir: "."`; or "method_id",
-# a chat host's, whose every tool names the method by its catalog id, so a conversation can open any
+# the Pipelex plugin's, whose every tool names the method by its catalog id, so a conversation can open any
 # method of the organization. `run_form` is what the skills call the form where the person gives a
 # run's files and starts it. The renderer refuses another selector and a key the table lacks
 # (docs/build-targets.md, "Where a method's files live").
@@ -122,7 +122,8 @@ run_form = "the Preview form"
 #                    and the python-structures branch of the Python reference
 #                    reads it as the release below which a pipelex's pinned SDK
 #                    takes no tree
-#   pipelex_mcp      the last @pipelex/mcp that PREDATES the main-pipe signature
+#   pipelex_code_mcp the last local server release (published as
+#                    @pipelex/mcp then) that PREDATES the main-pipe signature
 #                    in a validate verdict — the one floor stated as "and earlier",
 #                    so a bump here means the signature arrived in a later release
 #                    than this one and the sentence naming it has to be re-read
@@ -135,23 +136,23 @@ run_form = "the Preview form"
 [vars.floors]
 pipelex_sdk_js = "0.48.0"
 pipelex_sdk_py = "0.48.0"
-pipelex_mcp = "0.13.0"
+pipelex_code_mcp = "0.13.0"
 node = "22.12"
 python_min = "3.11"
 python_max = "3.14"
 pipelex = "0.79.0"
 
-# The plugin-declared `pipelex-mcp` server is the LOCAL WORKSHOP LAUNCHER
-# (stdio) — definitive, not a BYOK workaround: builders authoring local files
-# are the plugin's audience, and the hosted console is a connector users add
-# in their host's own UI, never a plugin declaration (rationale: docs/decisions.md,
-# "Dual-MCP flip: every baked declaration is the local workshop launcher").
+# The Pipelex Code plugin's `pipelex-code` server is the LOCAL WORKSHOP LAUNCHER
+# (stdio) — definitive, not a BYOK workaround: coders authoring local files
+# are that plugin's audience. The hosted Pipelex MCP is the Pipelex plugin's
+# server, declared by its own target (targets/pipelex.toml), never by this
+# block (rationale: docs/decisions.md, "Two plugins, two server keys").
 # The workshop authenticates
 # with PIPELEX_API_KEY / PIPELEX_BASE_URL. Credential delivery per platform:
 # - Claude: the `user_config` table below becomes the manifest's `userConfig`
 #   (Claude prompts for each option when the plugin is enabled; sensitive
 #   values go to the OS keychain), and each is injected into the spawn as PIPELEX_PLUGIN_*
-#   via `${user_config.*}` substitution. The launch-pipelex-mcp.mjs launcher
+#   via `${user_config.*}` substitution. The launch-pipelex-code-mcp.mjs launcher
 #   promotes each one to its real PIPELEX_* name only when non-empty, so the
 #   session env still works as a fallback. This is required for GUI launches
 #   (Claude Desktop), which carry no shell environment at all. Do not
@@ -174,12 +175,12 @@ pipelex = "0.79.0"
 #   one, and Vibe expands none in its config.
 # Dev override: never an edit of this block. `make claude-local-mcp` and
 # `make codex-local-mcp` start Claude Code or Codex on another workshop, a
-# pipelex-mcp checkout (MCP=<path>) or a published version (MCP_VERSION=x.y.z),
+# pipelex-code-mcp checkout (MCP=<path>) or a published version (MCP_VERSION=x.y.z),
 # and touch no tracked file (docs/development.md, "A local build of
-# pipelex-mcp"). Edit it only to change what ships.
+# pipelex-code-mcp"). Edit it only to change what ships.
 [vars.mcp_server]
 command = "npx"
-args = ["-y", "@pipelex/mcp@latest"]
+args = ["-y", "@pipelex/code-mcp@latest"]
 env_vars = ["PIPELEX_API_KEY", "PIPELEX_BASE_URL", "PIPELEX_HOME"]
 
 # Claude plugin user configuration. Keys map onto env variables by convention:
@@ -193,5 +194,5 @@ env_vars = ["PIPELEX_API_KEY", "PIPELEX_BASE_URL", "PIPELEX_HOME"]
 [vars.mcp_server.user_config.api_key]
 type = "string"
 title = "Pipelex API key"
-description = "API key for the hosted Pipelex API, which validates bundles and runs methods. Get one at https://app.pipelex.com. Leave empty to use the key saved by `npx -y @pipelex/mcp@latest login` (`npx.cmd` on Windows), or PIPELEX_API_KEY from your shell; the validation hook validates only with a key given here or in your shell, and otherwise lints and formats."
+description = "API key for the hosted Pipelex API, which validates bundles and runs methods. Get one at https://app.pipelex.com. Leave empty to use the key saved by `npx -y @pipelex/code-mcp@latest login` (`npx.cmd` on Windows), or PIPELEX_API_KEY from your shell; the validation hook validates only with a key given here or in your shell, and otherwise lints and formats."
 sensitive = true

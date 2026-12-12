@@ -4,15 +4,15 @@ description: Explain an MTHDS method in plain language — its contract, its flo
 {%- set skill_tools = ["Read", "Grep", "Glob"] %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.get_method }}
+  - {{ claude_tool_prefix }}{{ tools.validate }}
+  - {{ claude_tool_prefix }}{{ tools.inputs_template }}
+  - {{ claude_tool_prefix }}{{ tools.get_method }}
 {%- endif %}
 ---
 
 # Explain an MTHDS method
 
-Read a method and say what it does, in plain language. Reading costs nothing and changes nothing in the method, so there is no confirmation to ask for. It takes:
+Read a method and say what it does, in plain language. Reading costs and changes nothing, so there is no confirmation to ask for. It takes:
 
 {% if files == "workspace" and workspace.selector == "method_id" -%}
 - **A method's catalog id** (`mt_…`), the one this conversation opened or any other of the user's organization: its draft, every `.mthds` file of its tree outside `runs/`, read as one library.
@@ -38,7 +38,7 @@ Read a method and say what it does, in plain language. Reading costs nothing and
 {%- else -%}
 - **A bundle directory**: every `.mthds` file beneath it outside `runs/`, read as one library. A single file is the same job with one file in it.
 - **A registered method's catalog id** (`mt_…`): the user's own organization's method, so its source is read and explained exactly as a bundle on disk is — the draft for a bare id or `mt_…@draft`, version n for `mt_…@<n>`.
-- **A published address** (`github.com/<owner>/<repo>[/<selector>][@<tag>]`): explained at the level of its contract, through the workshop; the source stays in the repository it names. **An address with no `@<tag>` floats**: it resolves to the default branch's head, so the same question can get a different answer tomorrow. Accept it, and say so in one line.
+- **A published address** (`github.com/<owner>/<repo>[/<selector>][@<tag>]`): explained at the level of its contract, through the workshop; the source stays in the repository it names. **An address with no `@<tag>` floats**: it resolves to the default branch's head, so the answer can change tomorrow. Accept it, and say so in one line.
 
 ## Requirements — the workshop is optional here
 

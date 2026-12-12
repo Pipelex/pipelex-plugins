@@ -31,7 +31,7 @@ IN_WORDS = {
 
 class TestReferenceNames:
     """The references under `skills/` are copied verbatim, so they name a sibling skill by its bare
-    `/pipelex-<name>`. Vibe resolves only `/pipelex:pipelex-<name>`, so the skills whose references
+    `/pipelex-<name>`. Vibe resolves only `/pipelex-code:pipelex-<name>`, so the skills whose references
     route the user carry, on Vibe alone, the sentence that has the agent rewrite the name."""
 
     @staticmethod
@@ -56,7 +56,7 @@ class TestReferenceNames:
         body = self.shipped(target_name, skill)
         if config.template_vars["platform"] == "mistral-vibe":
             assert f"## References\n\n{sentence}\n\n- [" in body
-            assert config.template_vars["skill_prefix"] == "/pipelex:"
+            assert config.template_vars["skill_prefix"] == f"/{config.plugin_name}:"
         else:
             assert "These references name a skill" not in body
             assert "## References\n\n- [" in body

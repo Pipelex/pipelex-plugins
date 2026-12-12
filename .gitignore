@@ -10,5 +10,5 @@ temp/
 # The plugin copies `make claude-local-mcp` renders, one per workshop.
 .local-mcp/
 
-# The chat target's zips, built by `make chat-zips` (scripts/chat_package.py), and its staged dev rendering.
+# The Pipelex plugin's zips, built by `make zips` (scripts/package_zips.py), and its staged dev rendering.
 dist/

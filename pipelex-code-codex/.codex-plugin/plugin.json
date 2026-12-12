@@ -1,0 +1,40 @@
+{
+  "author": {
+    "name": "Pipelex staff",
+    "email": "oss@pipelex.com",
+    "url": "https://pipelex.com"
+  },
+  "repository": "https://github.com/Pipelex/pipelex-plugins",
+  "license": "Elastic-2.0",
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "Pipelex Code",
+    "shortDescription": "Build and run AI methods from Codex with Pipelex.",
+    "longDescription": "Build and run AI methods from Codex with Pipelex. Skills design a method in MTHDS, prepare its inputs, run it, save it to your Pipelex account and wire it into your code, and a hook checks every .mthds edit. The hook and the Pipelex tools run on Node.js, which must be on your PATH. Export PIPELEX_API_KEY with a key from your console at app.pipelex.com; there is nothing else to install.",
+    "developerName": "Pipelex",
+    "category": "Developer Tools",
+    "websiteURL": "https://pipelex.com",
+    "defaultPrompt": [
+      "Explain what this .mthds method does",
+      "Walk me through this MTHDS bundle"
+    ]
+  },
+  "name": "pipelex-code",
+  "description": "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools.",
+  "version": "0.29.0",
+  "mcpServers": {
+    "pipelex-code": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@pipelex/code-mcp@latest"
+      ],
+      "env_vars": [
+        "PIPELEX_API_KEY",
+        "PIPELEX_BASE_URL",
+        "PIPELEX_HOME"
+      ]
+    }
+  }
+}

@@ -3,10 +3,10 @@ name: pipelex-design
 description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". {% if files == "workspace" and workspace.selector == "method_id" %}It works on a method's draft by its catalog id (mt_…).{% elif files == "workspace" %}A re-entry takes the method open in the workspace.{% else %}A re-entry takes a bundle directory or a catalog id (mt_…).{% endif %}
 {%- include "skills/shared/frontmatter.md.j2" %}
 {%- if platform == "claude" %}
-  - mcp__plugin_pipelex_pipelex__{{ tools.validate }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.inputs_template }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.models }}
-  - mcp__plugin_pipelex_pipelex__{{ tools.save_method }}
+  - {{ claude_tool_prefix }}{{ tools.validate }}
+  - {{ claude_tool_prefix }}{{ tools.inputs_template }}
+  - {{ claude_tool_prefix }}{{ tools.models }}
+  - {{ claude_tool_prefix }}{{ tools.save_method }}
 {%- endif %}
 ---
 
@@ -41,7 +41,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 Read [writing-mthds.md]({{ shared_dir }}/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
-Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), and can stay simple otherwise. Declare each concept exactly once, complete, owned by the root boundary or by the controller that introduces it.
+Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
 **Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
 
@@ -96,7 +96,7 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 |---|---|
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"` |
-| validation fails twice on the same construct, or the client contract itself looks wrong | pause and show the user |
+| validation fails twice on the same construct, or the client contract looks wrong | pause and show the user |
 
 ## References
 
