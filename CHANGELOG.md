@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The Pipelex plugin's documents wear the team's brand**: before `pipelex-design` or `pipelex-edit` builds or restyles a `PipeDocGen` template, it calls `pipelex_show_branding` with the method's id and reads `pipelex-design`'s new reference `branded-documents.md`, which says when a document wears the team's brand and what each colour does in a PDF's HTML template, and its closing message says in one plain line when a document wears the brand. A method that prints a document for a team with a brand gets a template by default; no logo or template of the team's kit is copied into the method, no step names a `template_role`, and no method names a logo's or a template's address. The Pipelex Code plugin, whose tools serve no branding, is unchanged.
+- **Outside targets render the branded-documents reference (Breaking)**: a host without a disk renders `pipelex-design`'s `branded-documents.md` through the new `branding` tool role, `get_organization_branding` by default, and replaces its opening, its section on the kit's own templates and its section on logos as the per-skill partials `branded-documents-scope.md.j2`, `branded-documents-kit.md.j2` and `branded-documents-logos.md.j2`. A rendered reference whose rendering is blank is no longer written, so a reference only some forms carry ships nowhere else, and an outside target holding a static `skills/pipelex-design/references/branded-documents.md` must delete it, or replace the template instead.
+
 ## [0.29.1] - 2026-12-12
 
 ### Fixed

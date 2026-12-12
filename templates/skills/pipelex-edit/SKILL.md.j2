@@ -66,7 +66,8 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 - **Rename a concept**: the declaration, every `inputs`/`output` mention, `refines` references, `concept` fields inside structures, and field-reads in prompts (a `$var.field` stays keyed to the *variable*, but construct `from` paths and concept-typed fields name the concept).
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
-- **Change a model reference**: read [the model references]({{ shared_dir }}/writing-mthds.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `{{ tools.models }}`.
+- **Change a model reference**: read [the model references]({{ shared_dir }}/writing-mthds.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `{{ tools.models }}`.{% if files == "workspace" %}
+{% set branding_reference %}`pipelex-design`'s reference `../pipelex-design/references/branded-documents.md`{% endset %}- {% include "skills/shared/branding-pointer.md.j2" %}{% endif %}
 
 ### Step 5: Re-validate
 

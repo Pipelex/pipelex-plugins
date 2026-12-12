@@ -79,6 +79,10 @@ file_write = "workspace_write"
 file_edit = "workspace_edit"
 file_delete = "workspace_delete"
 file_search = "workspace_search"
+# The branding tool, which reads the logos, colours and document templates of the kit the method wears:
+# the build assistant's name by default, which the Pipelex plugin renames. Only the workspace forms name
+# it, since every host without a disk serves it and the workshop has none.
+branding = "get_organization_branding"
 # The console's own tools, which only the Pipelex plugin's entry skill names: creating a method's empty
 # draft, and showing a method with its run form, a draft's included on the build address.
 create_method = "pipelex_create_method"

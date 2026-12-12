@@ -29,6 +29,8 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 **When the request also says where its input comes from, where the result goes, when it runs or what it acts on, read [fit.md](../shared/fit.md) before fixing the contract, and design only the method's part.**
 
+**Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `pipelex_show_branding` with the method's `method_id` and read [branded-documents.md](references/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+
 Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
 Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
@@ -90,3 +92,4 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 - [writing-mthds.md](../shared/writing-mthds.md): before writing any `.mthds` file.
 - [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
 - [re-entry.md](references/re-entry.md): a re-entry.
+- [branded-documents.md](references/branded-documents.md): before building or restyling a `PipeDocGen` template.

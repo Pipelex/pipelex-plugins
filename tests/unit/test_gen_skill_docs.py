@@ -262,6 +262,18 @@ class TestRenderTemplates:
         frontmatter_output = template_tree / "skills" / "shared" / "frontmatter.md"
         assert frontmatter_output not in results
 
+    def test_a_rendered_reference_that_renders_blank_is_no_output(self, template_tree: Path) -> None:
+        """A reference only some forms carry wraps its body in their condition, and a target outside it
+        ships no file: pipelex-design's branded-documents.md is the workspace forms' alone."""
+        references = template_tree / "templates" / "skills" / "pipelex-test" / "references"
+        references.mkdir(parents=True)
+        (references / "only-workspace.md.j2").write_text('{% if files == "workspace" %}# Only here\n{% endif %}\n', encoding="utf-8")
+        output = template_tree / "skills" / "pipelex-test" / "references" / "only-workspace.md"
+        on_disk = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "disk"})
+        assert output not in on_disk
+        in_workspace = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "workspace"})
+        assert in_workspace[output] == "# Only here\n\n"
+
     def test_no_skill_templates(self, tmp_path: Path) -> None:
         """With shared templates but no skill templates, shared files still render."""
         templates_dir = tmp_path / "templates"
@@ -1066,7 +1078,8 @@ class TestSkillFailureDiscipline:
 
 class TestPerSkillPartials:
     """A per-skill partial holds a sentence an outside target replaces in one skill, so that skill includes it once and no
-    other template does: a second includer would change with the replacement it never asked for."""
+    other template does: a second includer would change with the replacement it never asked for. The includer is the
+    skill's `SKILL.md.j2` or one of its own rendered references, such as pipelex-design's branded-documents.md."""
 
     SKILLS = Path(__file__).parents[2] / "templates" / "skills"
 
@@ -1076,9 +1089,12 @@ class TestPerSkillPartials:
         for part in parts:
             skill_dir = part.parent.parent
             include = f'{{% include "skills/{skill_dir.name}/parts/{part.name}" %}}'
-            for template in self.SKILLS.rglob("*.j2"):
-                expected = 1 if template == skill_dir / "SKILL.md.j2" else 0
-                assert template.read_text(encoding="utf-8").count(include) == expected, f"{template} includes {part.name}"
+            own = [skill_dir / "SKILL.md.j2", *sorted((skill_dir / "references").glob("*.j2"))]
+            counts = {template: template.read_text(encoding="utf-8").count(include) for template in self.SKILLS.rglob("*.j2")}
+            assert sum(counts[template] for template in own) == 1, f"{part.name} is included once by its own skill"
+            for template, count in counts.items():
+                if template not in own:
+                    assert count == 0, f"{template} includes {part.name}"
 
 
 class TestSharedSkillIncludes:
@@ -1121,6 +1137,7 @@ class TestSharedSkillIncludes:
         "Whatever a reviewer compares against": "skills/shared/framing.md.j2",
         "**Replace the draft only from a read that holds all of the method**": "skills/shared/workspace-replace.md.j2",
         "show the draft now, whether or not the user asked to try it": "skills/shared/show-draft.md.j2",
+        "**Before you build or restyle a template for a `PipeDocGen` step**": "skills/shared/branding-pointer.md.j2",
     }
 
     @pytest.mark.parametrize("sentence, owner", sorted(SHARED_BLOCK_OWNERS.items()))

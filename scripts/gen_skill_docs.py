@@ -786,9 +786,18 @@ def render_templates(
             raise SystemExit(msg)
         static_asset_paths.append(path)
 
+    reference_set = set(reference_names)
     results: dict[Path, str] = {}
     for template_name in all_names:
         rendered = _render_or_die(env, template_name, template_vars)
+
+        # A rendered reference whose rendering is blank is no file of the target: a reference only
+        # some forms carry wraps its whole body in their condition, such as `pipelex-design`'s
+        # branded-documents.md in the workspace forms, whose hosts serve the branding tool, so a
+        # target outside that condition ships nothing a skill of its never links (docs/build-targets.md,
+        # "Rendered references").
+        if template_name in reference_set and not rendered.strip():
+            continue
 
         # Per-target skill overlay: a `SKILL.<target_name>.md.j2` next to a skill
         # is appended to that skill's output ONLY when building <target_name>. The

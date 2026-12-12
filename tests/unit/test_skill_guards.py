@@ -435,3 +435,37 @@ def test_a_guard_never_moves_to_a_file_read_on_demand(target: str, skill: str, g
 def test_the_registry_names_shipped_skills() -> None:
     shipped = {path.parent.name for path in (REPO_ROOT / "templates" / "skills").glob("*/SKILL.md.j2")}
     assert set(GUARDS) <= shipped, f"the registry names skills that do not exist: {sorted(set(GUARDS) - shipped)}"
+
+
+# The branding guard of the workspace forms (`shared/branding-pointer.md.j2`): their hosts serve the branding tool,
+# so a skill that builds or restyles a `PipeDocGen` template calls it first and reads pipelex-design's
+# branded-documents.md. The Pipelex plugin renders it in both packages; the Pipelex Code plugin's workshop serves no
+# branding tool, so none of its skills states it and none of its packages ships the reference.
+BRANDING_GUARD_OUTPUTS = ("pipelex", "pipelex-agent")
+BRANDING_GUARDS = (
+    "**Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `pipelex_show_branding`",
+    "**your closing message says in one plain line when a document wears the team's brand**",
+)
+BRANDING_GUARD_SKILLS = ("pipelex-design", "pipelex-edit")
+BRANDING_CASES = [(target, skill, guard) for target in BRANDING_GUARD_OUTPUTS for skill in BRANDING_GUARD_SKILLS for guard in BRANDING_GUARDS]
+
+
+@pytest.mark.parametrize(("target", "skill", "guard"), BRANDING_CASES)
+def test_the_branding_guard_is_stated_once_and_never_on_demand(target: str, skill: str, guard: str) -> None:
+    skill_md = REPO_ROOT / target / "skills" / skill / "SKILL.md"
+    count = skill_md.read_text(encoding="utf-8").count(guard)
+    assert count == 1, f"{target}/skills/{skill}/SKILL.md states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
+    for path in [*_on_demand_files(target, skill), *_on_demand_files(target, "pipelex-design")]:
+        if path.suffix == ".md":
+            assert guard not in path.read_text(encoding="utf-8"), f"{path.relative_to(REPO_ROOT)} carries the guard {guard!r}"
+
+
+def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -> None:
+    for target in BRANDING_GUARD_OUTPUTS:
+        assert (REPO_ROOT / target / "skills" / "pipelex-design" / "references" / "branded-documents.md").is_file()
+    for target in TARGET_OUTPUTS:
+        assert not (REPO_ROOT / target / "skills" / "pipelex-design" / "references" / "branded-documents.md").exists()
+        for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
+            text = skill_md.read_text(encoding="utf-8")
+            assert "branded-documents.md" not in text, f"{skill_md.relative_to(REPO_ROOT)} points at a reference its package does not ship"
+            assert "restyle a template for a `PipeDocGen` step" not in text, f"{skill_md.relative_to(REPO_ROOT)} states the branding guard"
