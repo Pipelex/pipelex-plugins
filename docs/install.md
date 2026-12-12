@@ -322,7 +322,7 @@ The sign-in is OAuth, and the app drives it, including the choice of the organiz
 
 ## Building a method from a chat, in testing
 
-The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you try the method in its run form and open it in the Pipelex Studio. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe, which permissions to give and which models work best. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe, which permissions to give and which models work best. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
 
 ## Good to know
 
