@@ -1,0 +1,14 @@
+{#- The section of the shared branded-documents.md on the kit's logos. An
+   include-only partial, so an outside target whose host can download a logo and
+   place it among the method's files replaces this section alone, with which
+   logo goes where and how each format takes one, declared and pinned
+   (docs/build-targets.md, "Shared template files"). Upstream, it is the Pipelex
+   plugin's: the Pipelex MCP cannot copy a logo into the method, so a document
+   built there carries none. Strips its own trailing newline (the closing
+   comment below), so the including template supplies the line break. -#}
+## Logos
+
+The kit's logos cannot be copied into the method from here, so a document built here carries none: design it in the kit's colours alone, and never draw a logo or make one up. When the user asks for the team's logo in it, say that the Pipelex Studio's build assistant can place it among the method's files.
+
+**A method never names a logo's `uri`**: not in a template, a `.mthds` file, a prompt or `inputs.json`. The address stops working when an admin replaces the logo, and a run that reads it then fails.
+{#- -#}

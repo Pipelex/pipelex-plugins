@@ -166,6 +166,31 @@ class TestPipelexTarget:
         text = _rendered()[f"pipelex/skills/{skill}/SKILL.md"]
         assert text.count("a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md)") == 1
 
+    def test_a_new_method_is_created_under_the_users_name_or_none(self) -> None:
+        """A name the user gave goes in at creation; otherwise the method keeps the placeholder until the proposal (L-261212-f6219b)."""
+        text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
+        assert "call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name" in text
+        assert "a short name for it" not in text
+
+    @pytest.mark.parametrize("skill", ["pipelex-build", "pipelex-design"])
+    def test_a_new_method_is_named_once_its_purpose_is_settled(self, skill: str) -> None:
+        """The entry skill's opening step and design's contract, where a new method's purpose is settled, each name it once."""
+        text = _rendered()[f"pipelex/skills/{skill}/SKILL.md"]
+        assert text.count("call `pipelex_propose_method_name` with its `method_id`") == 1
+        assert "as soon as what it does is settled" in text
+
+    @pytest.mark.parametrize("readme", ["pipelex/README.md", "pipelex-agent/README.md"])
+    def test_the_readme_allows_the_tools_every_new_method_calls(self, readme: str) -> None:
+        """Creating and naming a method are called on every new one, so the README's allow list names both."""
+        allow_list = next(line for line in _rendered()[readme].splitlines() if "allow them always" in line)
+        assert "`pipelex_create_method`" in allow_list
+        assert "`pipelex_propose_method_name`" in allow_list
+
+    def test_no_other_skill_names_a_method(self) -> None:
+        for rel, text in _rendered().items():
+            if rel.endswith("/SKILL.md") and not re.search(r"/skills/pipelex-(build|design)/SKILL\.md$", rel):
+                assert "pipelex_propose_method_name" not in text, rel
+
     def test_the_entry_skill_shows_the_draft_unasked(self) -> None:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
         assert "Every finished build or change ends here." in text

@@ -32,11 +32,15 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 **When the request also says where its input comes from, where the result goes, when it runs or what it acts on, read [fit.md](../shared/fit.md) before fixing the contract, and design only the method's part.**
 
+**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**, call `pipelex_show_branding` with the method's `method_id` and read [branded-documents.md](../shared/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+
 Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
 Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
 **Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
+
+**Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**: the name is applied only while the method holds its placeholder, never over a name the user set. Whatever it answers, carry on, and leave the name out of your closing message.
 
 ### 2. Resolve the bundle home before writing
 
@@ -93,3 +97,4 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 - [writing-mthds.md](../shared/writing-mthds.md): before writing any `.mthds` file.
 - [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
 - [re-entry.md](references/re-entry.md): a re-entry.
+- [branded-documents.md](../shared/branded-documents.md): when the method prints a document, before choosing its layout or writing its template.

@@ -164,6 +164,7 @@ def template_tree(tmp_path: Path) -> Path:
     (shared / "team-files.md.j2").write_text("Team files.\n")
     (shared / "file-roles.md.j2").write_text("File roles.\n")
     (shared / "methods-dir.md.j2").write_text("Methods dir.\n")
+    (shared / "branded-documents.md.j2").write_text("Branded documents.\n")
     (shared / "frontmatter.md.j2").write_text(FRONTMATTER_BODY)
     _create_hook_templates(templates_dir)
 
@@ -197,6 +198,7 @@ def _create_codex_tree(tmp_path: Path) -> Path:
     (shared / "team-files.md.j2").write_text("Team files.\n")
     (shared / "file-roles.md.j2").write_text("File roles.\n")
     (shared / "methods-dir.md.j2").write_text("Methods dir.\n")
+    (shared / "branded-documents.md.j2").write_text("Branded documents.\n")
     (shared / "frontmatter.md.j2").write_text(FRONTMATTER_BODY)
     _create_hook_templates(templates_dir)
 
@@ -261,6 +263,26 @@ class TestRenderTemplates:
         results = render_templates(template_tree / "templates", template_tree, DEFAULT_VARS)
         frontmatter_output = template_tree / "skills" / "shared" / "frontmatter.md"
         assert frontmatter_output not in results
+
+    def test_a_rendered_reference_that_renders_blank_is_no_output(self, template_tree: Path) -> None:
+        """A reference only some forms carry wraps its body in their condition, and a target outside it
+        ships no file. The shared branded-documents.md, a shared file under the same rule, is the workspace forms' alone."""
+        references = template_tree / "templates" / "skills" / "pipelex-test" / "references"
+        references.mkdir(parents=True)
+        (references / "only-workspace.md.j2").write_text('{% if files == "workspace" %}# Only here\n{% endif %}\n', encoding="utf-8")
+        output = template_tree / "skills" / "pipelex-test" / "references" / "only-workspace.md"
+        on_disk = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "disk"})
+        assert output not in on_disk
+        in_workspace = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "workspace"})
+        assert in_workspace[output] == "# Only here\n\n"
+
+    def test_a_shared_file_that_renders_blank_is_no_output(self, template_tree: Path) -> None:
+        shared = template_tree / "templates" / "skills" / "shared" / "branded-documents.md.j2"
+        shared.write_text('{% if files == "workspace" %}# Branded\n{% endif %}\n', encoding="utf-8")
+        output = template_tree / "skills" / "shared" / "branded-documents.md"
+        assert output not in render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "disk"})
+        in_workspace = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "workspace"})
+        assert in_workspace[output] == "# Branded\n\n"
 
     def test_no_skill_templates(self, tmp_path: Path) -> None:
         """With shared templates but no skill templates, shared files still render."""
@@ -1121,6 +1143,8 @@ class TestSharedSkillIncludes:
         "Whatever a reviewer compares against": "skills/shared/framing.md.j2",
         "**Replace the draft only from a read that holds all of the method**": "skills/shared/workspace-replace.md.j2",
         "show the draft now, whether or not the user asked to try it": "skills/shared/show-draft.md.j2",
+        "**Name each method this conversation created, once**": "skills/shared/propose-name.md.j2",
+        "gets a template even when the user asked for no layout of their own": "skills/shared/branding-pointer.md.j2",
     }
 
     @pytest.mark.parametrize("sentence, owner", sorted(SHARED_BLOCK_OWNERS.items()))

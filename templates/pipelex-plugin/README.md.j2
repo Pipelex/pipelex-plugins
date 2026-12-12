@@ -24,7 +24,7 @@ It is not the Pipelex Code plugin, `pipelex-code`, which works on methods in a p
 
 ## Allow the draft tools
 
-Writing a method calls the Pipelex MCP's draft tools many times, so allow them always, or have your admin do it: `{{ tools.create_method }}`, `{{ tools.file_list }}`, `{{ tools.file_read }}`, `{{ tools.file_search }}`, `{{ tools.file_write }}`, `{{ tools.file_edit }}`, `{{ tools.file_delete }}`, `{{ tools.validate }}`, `{{ tools.inputs_template }}` and `{{ tools.models }}`. **Leave `{{ tools.publish_method }}` asking**: publishing makes the draft the version every caller of the method runs, and the plugin's skills publish only when you ask.
+Writing a method calls the Pipelex MCP's draft tools many times, so allow them always, or have your admin do it: `{{ tools.create_method }}`, `{{ tools.propose_method_name }}`, `{{ tools.file_list }}`, `{{ tools.file_read }}`, `{{ tools.file_search }}`, `{{ tools.file_write }}`, `{{ tools.file_edit }}`, `{{ tools.file_delete }}`, `{{ tools.validate }}`, `{{ tools.inputs_template }}` and `{{ tools.models }}`. **Leave `{{ tools.publish_method }}` asking**: publishing makes the draft the version every caller of the method runs, and the plugin's skills publish only when you ask.
 
 Nothing is spent by writing or checking a method. A run spends inference credit when you click Run in the run form, or when you ask the agent to start one where no form is shown.
 

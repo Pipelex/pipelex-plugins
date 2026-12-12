@@ -61,6 +61,7 @@ file_write = "pipelex_draft_write"
 file_edit = "pipelex_draft_edit"
 file_delete = "pipelex_draft_delete"
 file_search = "pipelex_draft_search"
+branding = "pipelex_show_branding"
 
 # The Pipelex MCP both packages name: its address, which carries no query, and the AuthKit domain
 # ChatGPT's OAuth reaches (`extensions["com.openai"].auth` in the Agent Plugins package's mcp.json).
