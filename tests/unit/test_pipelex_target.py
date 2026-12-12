@@ -175,6 +175,13 @@ class TestPipelexTarget:
         assert text.count("call `pipelex_propose_method_name` with its `method_id`") == 1
         assert "as soon as what it does is settled" in text
 
+    @pytest.mark.parametrize("readme", ["pipelex/README.md", "pipelex-agent/README.md"])
+    def test_the_readme_allows_the_tools_every_new_method_calls(self, readme: str) -> None:
+        """Creating and naming a method are called on every new one, so the README's allow list names both."""
+        allow_list = next(line for line in _rendered()[readme].splitlines() if "allow them always" in line)
+        assert "`pipelex_create_method`" in allow_list
+        assert "`pipelex_propose_method_name`" in allow_list
+
     def test_no_other_skill_names_a_method(self) -> None:
         for rel, text in _rendered().items():
             if rel.endswith("/SKILL.md") and not re.search(r"/skills/pipelex-(build|design)/SKILL\.md$", rel):
