@@ -128,6 +128,20 @@ class Platform(StrEnum):
                 return True
 
     @property
+    def is_listed_in_claude_marketplace(self) -> bool:
+        """Whether a target on this platform is listed in the public Claude marketplace, `.claude-plugin/marketplace.json`.
+
+        The Pipelex Code plugin's Claude target is, and so is the Pipelex plugin, by its Claude package at
+        its `source` (docs/decisions.md, "The Pipelex plugin enters the public marketplace with the production
+        promotion"). Codex has a marketplace of its own, and Mistral Vibe and an outside target none.
+        """
+        match self:
+            case Platform.CLAUDE | Platform.HOSTED_MCP:
+                return True
+            case Platform.CODEX | Platform.MISTRAL_VIBE | Platform.AGENT_SKILLS:
+                return False
+
+    @property
     def mcp_server_name(self) -> str:
         """The key of the MCP server a plugin on this platform declares: the Pipelex MCP's, or the local server's."""
         match self:

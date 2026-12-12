@@ -6,9 +6,9 @@ It is not the Pipelex Code plugin, `pipelex-code`, which works on methods in a p
 
 ## Install it
 
-- **claude.ai**: while the plugin is tested, upload its zip under Customize, then Plugins, or add the test marketplace your Pipelex contact gave you. **Code execution must be on** (Settings, Capabilities, "Code execution and file creation"; on Team and Enterprise an Owner enables it first), since the model reads the plugin's skills in its own environment. Then open the plugin's Connectors, connect Pipelex and sign in, choosing your organization.
+- **claude.ai**: under Customize, then Plugins, add the marketplace `Pipelex/pipelex-plugins` and install `pipelex` from it. **Code execution must be on** (Settings, Capabilities, "Code execution and file creation"; on Team and Enterprise an Owner enables it first), since the model reads the plugin's skills in its own environment. Then open the plugin's Connectors, connect Pipelex and sign in, choosing your organization.
 - **ChatGPT**: a workspace admin publishes the plugin's ZIP to the workspace. Each person then connects Pipelex from the plugin and signs in.
-- **Claude Code**: install this plugin or the Pipelex Code plugin, `pipelex-code`, **never both**. The two carry skills of the same names that drive different Pipelex servers, which may be signed in to different organizations.
+- **Claude Code**: in a session, run `/plugin marketplace add Pipelex/pipelex-plugins`, then `/plugin install pipelex@pipelex-plugins`, then sign in to the Pipelex MCP from `/mcp`, choosing your organization. Install this plugin or the Pipelex Code plugin, `pipelex-code`, **never both**. The two carry skills of the same names that drive different Pipelex servers, which may be signed in to different organizations.
 - **Mistral Vibe Code**: install the Agent Plugins package, then sign in with `/mcp login`.
 
 ## Skills
