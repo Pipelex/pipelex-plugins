@@ -50,7 +50,7 @@ Fill the template the show returned (`inputs`) in place, keeping its `{concept, 
 
 ### 4. Ask before the paid run
 
-Say in one line the method and which version or address, the pipe, the inputs and where each file comes from, and that the run spends inference credit. **Call `pipelex_run` only on the user's go-ahead in this conversation**: a request to run it that gave every input is one; inputs gathered over several turns end on that line and a question, and the run waits for the yes.
+Say in one line the method and which version or address, the pipe, the inputs and where each file comes from, and that the run spends inference credit. **Call `pipelex_run` only on the user's go-ahead in this conversation**: a request to run it that gave every input is one; inputs gathered over several turns end on that line and a question, and the run waits for the yes. **A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**
 
 > Running version 3 of `mt_abc123` on `nda.pdf`, which you uploaded, in French. This spends inference credit. Shall I start it?
 
@@ -97,7 +97,7 @@ Report an unknown run id in the tool's own words.
 |---|---|
 | `pipelex.catalog.not_published` on a bare id | say no version is published; a builder may run `mt_…@draft`, so ask |
 | a draft or an address refused for the user's role | relay the problem: their role runs the organization's published versions only |
-| a pinned `mt_…@<n>` not found | show the method again by its bare id, as the problem's `next_step` says |
+| `mt_…@<n>` not found | one the show pinned from a bare id: show it again by the bare id, as `next_step` says. One the user named: say so and offer the latest, which step 4 asks about |
 | `request.pipe_not_found` or `request.pipe_ambiguous` | pass a `pipe_ref` the problem names |
 
 ## References

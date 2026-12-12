@@ -436,6 +436,7 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**Carry the `method_id` it returns into every later call**",
         "**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.**",
         "**Call `pipelex_run` only on the user's go-ahead in this conversation**",
+        "**A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**",
         "**Report the run id the moment it returns**",
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
