@@ -417,9 +417,14 @@ _PIPELEX_PLUGIN_NAMING_GUARD = (
     "**Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**"
 )
 # While the Pipelex MCP's host refuses styled HTML (L-261212-dd4381, diagnosed on L-261212-1c836c), a bare 403 page
-# answering a draft write is that filter, never a sign-in problem: every skill that writes a draft says so beside the
-# write guard, from `shared/mcp-requirements.md.j2`, so a model never sends the user to reconnect over it.
-_PIPELEX_PLUGIN_FORBIDDEN_GUARD = "**A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem**"
+# answering a draft write is that filter, never a sign-in problem, and the markup is never stripped from content the method
+# or the user already held: a moved, edited or restored template, a test input. Every skill that writes a draft says both
+# beside the write guard, from `shared/mcp-requirements.md.j2`.
+_PIPELEX_PLUGIN_FORBIDDEN_GUARD = "**A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.**"
+_PIPELEX_PLUGIN_NO_STRIP_GUARD = "**Never strip that markup from content the method or the user already held**"
+# Organize's own form of it, at its swap: a refused write or rollback keeps the file's markup, and the report says where
+# each file stands, since the restore can be refused as the swap was.
+_PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD = "**A file the host refuses with a bare 403 page, in the swap or the rollback, keeps its markup**"
 # The same guards as any target would spell them: the write guard's parts that name no tool, since another target
 # renders `file_edit` under another name, so a leak of the bullet outside the hosted-MCP branch is still caught.
 _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
@@ -427,16 +432,18 @@ _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
     "unless a step of this skill writes it whole on purpose",
     "grow a method by several modest files rather than one large one",
     _PIPELEX_PLUGIN_FORBIDDEN_GUARD,
+    _PIPELEX_PLUGIN_NO_STRIP_GUARD,
+    _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD,
     *_PIPELEX_PLUGIN_SESSION_GUARDS,
     _PIPELEX_PLUGIN_NAMING_GUARD,
 )
-_PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FORBIDDEN_GUARD)
+_PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FORBIDDEN_GUARD, _PIPELEX_PLUGIN_NO_STRIP_GUARD)
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-build": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
     "pipelex-design": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
     "pipelex-edit": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-meaning": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
-    "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
     # The run skill's hosted form writes nothing in a draft, so it takes the session guards alone, as explain does.
@@ -530,7 +537,7 @@ def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
 # tool's call, and states the plain template, a styled look being the Studio's. The Pipelex Code plugin's workshop serves
 # no branding tool, so none of its skills states it and none of its packages ships the reference.
 BRANDING_GUARDS = (
-    "read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML, since this host refuses styled HTML for now**",
+    "read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**",
     "a styled or branded look is the Pipelex Studio's to build",
 )
 # The guard as the other workspace forms word it, the outside target's: while the Pipelex plugin is parked, its packages
@@ -635,9 +642,30 @@ def test_the_blocked_markup_pattern_matches_what_the_edge_refuses() -> None:
         assert BLOCKED_MARKUP.search(markup) is None, markup
 
 
+# What the reference says a 403 calls for, by whose content the refused call carried, and what the closing line says, by
+# the layout the step uses: a template already held is never stripped and keeps its look on a no, and a document printed
+# on a template the user supplies is not described as the engine's plain look.
+PARKED_REFERENCE_RULES = (
+    "- **A template you are writing yourself, or a plain version the user agreed to**: find the construct above",
+    "- **Content the method or the user already held**:",
+    "Never strip it: stop, tell the user in one line that the host refused to write it",
+    "Keep it as it is when they say no.",
+    "ask before you make it plain, unless they asked you to, and keep it as it is when they say no.",
+    "your closing message says in one plain line how the document prints, by the layout its step uses",
+    "on a template the user supplies, a `template_input` or one added in the Studio, it prints in that template's own look.",
+)
+
+
+@pytest.mark.parametrize("rule", PARKED_REFERENCE_RULES)
+def test_the_pipelex_plugin_reference_parks_styling_without_touching_held_content(rule: str) -> None:
+    for target in PIPELEX_PLUGIN_OUTPUTS:
+        text = (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").read_text(encoding="utf-8")
+        assert text.count(rule) == 1, f"{target}/skills/shared/branded-documents.md states {rule!r} {text.count(rule)} times"
+
+
 # Words only the parked text uses: the parking lives in `hosted-mcp` branches alone, so the same skills rendered for the
 # outside-only platform, in both workspace selectors, carry none of it.
-PARKED_PHRASES = ("refuses styled HTML", "403 Forbidden", "Plain HTML only, for now", "styled or branded")
+PARKED_PHRASES = ("refuses styled HTML", "403 Forbidden", "Plain HTML only, for now", "styled or branded", "plain HTML for now")
 
 
 @pytest.mark.parametrize("selector", ["method_id", "method_dir"])

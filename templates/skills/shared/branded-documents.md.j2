@@ -64,13 +64,18 @@ Call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the m
 </table>
 ```
 
-**A bare `403 Forbidden` HTML page answering a write or an edit is that filter**: never a sign-in problem, so never ask the user to reconnect. Find the construct above that the content carries, remove it, and send the same call again. Never pad, encode or split a template to get styling past the filter.
+**A bare `403 Forbidden` HTML page answering a write or an edit is that filter**: never a sign-in problem, so never ask the user to reconnect. What to do depends on whose content the call carried:
+
+- **A template you are writing yourself, or a plain version the user agreed to**: find the construct above that the content carries, remove it, and send the call again.
+- **Content the method or the user already held**: a template already in the method, such as one made in the Pipelex Studio, that a move, an edit, a rewrite or a restore carries, or a value the user gave, such as an `Html` input in `inputs.json`. Never strip it: stop, tell the user in one line that the host refused to write it, and ask whether to make a plain version, which changes how the document looks. Keep it as it is when they say no. When a restore is refused that way, say which files still hold the changed content.
+
+Never pad, encode or split content to get styling past the filter.
 
 ## A styled or branded look
 
-When the user asks for colours, fonts, a page size, a letterhead, CSS or the team's brand on a document, say plainly, in one line, that a styled document cannot be built through this connector yet and that the Pipelex Studio builds one. Then offer the plain version, and build it if they want it. A template the user supplies with styling in it cannot be written here as it is either: say so, and offer its plain version or the Studio.
+When the user asks for colours, fonts, a page size, a letterhead, CSS or the team's brand on a document, say plainly, in one line, that a styled document cannot be built through this connector yet and that the Pipelex Studio builds one. Then offer the plain version, and build it if they want it. A template the user supplies, or one already in the method, keeps its look: ask before you make it plain, unless they asked you to, and keep it as it is when they say no. One with styling in it cannot be written here as it is: say so, and offer its plain version or the Studio.
 
-When the team has a brand, your closing message says in one plain line that the document prints in the engine's plain look, since this connector cannot style it yet, and that the Pipelex Studio can.
+When the team has a brand, your closing message says in one plain line how the document prints, by the layout its step uses: from a plain template written here, or laid out by the engine itself, it prints in the engine's plain look, since this connector cannot style it yet, and the Pipelex Studio can; on a template the user supplies, a `template_input` or one added in the Studio, it prints in that template's own look.
 {%- else %}
 ## When the brand applies
 

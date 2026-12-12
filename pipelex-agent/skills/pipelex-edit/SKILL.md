@@ -17,7 +17,7 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
-- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem**: remove what [branded-documents.md](../shared/branded-documents.md) lists, then retry.
+- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md](../shared/branded-documents.md) says when you may.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **`pipelex_draft_inputs_template`** is needed only by Step 6, when the edit could have touched the input template. **`pipelex_list_models`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.
@@ -64,7 +64,7 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
 - **Change a model reference**: read [the model references](../shared/writing-mthds-llm.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `pipelex_list_models`.
-- **Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**, read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML, since this host refuses styled HTML for now**, and a styled or branded look is the Pipelex Studio's to build.
+- **Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**, read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**, and a styled or branded look is the Pipelex Studio's to build.
 
 ### Step 5: Re-validate
 
