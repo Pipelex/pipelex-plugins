@@ -69,7 +69,7 @@ Call `pipelex_run_results` with the run id and `wait_seconds: 15`, again each ti
 On `completed`, relay the main output, `main_stuff`, in the user's words. When it was cut (`truncated: true`), say so, and read a part past the cap with `field`, a `$`-rooted path.
 
 - **Pictures** (`image_candidates`): **show them with `pipelex_show_images` only when the user asks**, or when the result says to because the output is nothing but pictures: a shown picture stays in the conversation for good.
-- **Files the run made**: call `pipelex_file_links` with the run id and give each link with its file's name, saying that a link works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
+- **Files the run made**: say what they are and offer their download links. **Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file. Give each link with its file's name, saying that it works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
 
 ### 8. A failed run
 

@@ -441,6 +441,7 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
         "**show them with `pipelex_show_images` only when the user asks**",
+        "**Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file.",
         "**Never run it again with altered inputs to see what happens**: that spends credit on a guess.",
         "**A `degraded` status is the last-known one: never call the run stuck or failed from it.**",
     ),
