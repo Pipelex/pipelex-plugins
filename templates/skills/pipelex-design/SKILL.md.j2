@@ -109,4 +109,4 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 {% include 'skills/shared/reference-names.md.j2' %}- [writing-mthds.md]({{ shared_dir }}/writing-mthds.md): before writing any `.mthds` file.
 - [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
 - [re-entry.md](references/re-entry.md): a re-entry.{% if files == "workspace" %}
-- [branded-documents.md]({{ shared_dir }}/branded-documents.md): when the method prints a document.{% endif %}
+- [branded-documents.md]({{ shared_dir }}/branded-documents.md): when the method prints a document{% if platform != "hosted-mcp" %}, before choosing its layout or writing its template{% endif %}.{% endif %}

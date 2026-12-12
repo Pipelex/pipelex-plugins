@@ -34,7 +34,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.gen_skill_docs import list_targets, load_target_config, resolve_output_dir
+from scripts.gen_skill_docs import TemplateVarValue, list_targets, load_target_config, render_templates, resolve_output_dir
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TARGET_OUTPUTS = ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe")
@@ -633,3 +633,25 @@ def test_the_blocked_markup_pattern_matches_what_the_edge_refuses() -> None:
         assert BLOCKED_MARKUP.search(markup), markup
     for markup in passed:
         assert BLOCKED_MARKUP.search(markup) is None, markup
+
+
+# Words only the parked text uses: the parking lives in `hosted-mcp` branches alone, so the same skills rendered for the
+# outside-only platform, in both workspace selectors, carry none of it.
+PARKED_PHRASES = ("refuses styled HTML", "403 Forbidden", "Plain HTML only, for now", "styled or branded")
+
+
+@pytest.mark.parametrize("selector", ["method_id", "method_dir"])
+def test_the_parking_renders_on_the_hosted_platform_alone(selector: str) -> None:
+    config = load_target_config(REPO_ROOT / "targets", "pipelex")
+    hosted = render_templates(REPO_ROOT / "templates", REPO_ROOT, config.template_vars, config.include_skills)
+    hosted_text = "".join(hosted.values())
+    for phrase in PARKED_PHRASES:
+        assert phrase in hosted_text, f"the Pipelex plugin no longer says {phrase!r}"
+    hosted_workspace = config.template_vars["workspace"]
+    assert isinstance(hosted_workspace, dict)
+    workspace: dict[str, object] = {**hosted_workspace, "selector": selector}
+    outside_vars: dict[str, TemplateVarValue] = {**config.template_vars, "platform": "agent-skills", "workspace": workspace}
+    outside = render_templates(REPO_ROOT / "templates", REPO_ROOT, outside_vars, config.include_skills)
+    for path, text in outside.items():
+        for phrase in PARKED_PHRASES:
+            assert phrase not in text, f"{path.relative_to(REPO_ROOT)} says {phrase!r} outside the hosted-mcp branches"

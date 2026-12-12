@@ -80,4 +80,6 @@ Call `{{ tools.publish_method }}` with the method's id. It answers `published`, 
 | a write or the creation is refused for the user's role | say their role in the organization cannot change methods, and stop |
 | the same construct fails twice after your fix | show the user the verdict instead of thrashing |
 | the user wants a command run, a file made, or a Word, Excel or PowerPoint template built | say nothing here runs a command or makes a file, and that the Pipelex Studio takes a template file |
+{% if platform == "hosted-mcp" -%}
 | the user wants a styled or branded document: colours, fonts, a page size, CSS | say a styled document cannot be built through this connector yet and that the Pipelex Studio builds one; offer the plain version |
+{% endif -%}
