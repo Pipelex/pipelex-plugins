@@ -157,6 +157,8 @@ class TestPipelexTarget:
         assert "which `pipelex-build` shows for the draft" not in text
         assert text.count("**Once `inputs.json` is saved, show the draft again**") == 1
         assert 'call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there' in text
+        assert "Where none is drawn, offer that run instead, and stop there." in text
+        assert "or where none is drawn on a yes to the run `pipelex-run` makes in the conversation" in text
 
     @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning", "pipelex-organize"])
     def test_a_method_with_no_id_links_the_entry_skill_by_path(self, skill: str) -> None:
