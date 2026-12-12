@@ -164,6 +164,7 @@ def template_tree(tmp_path: Path) -> Path:
     (shared / "team-files.md.j2").write_text("Team files.\n")
     (shared / "file-roles.md.j2").write_text("File roles.\n")
     (shared / "methods-dir.md.j2").write_text("Methods dir.\n")
+    (shared / "branded-documents.md.j2").write_text("Branded documents.\n")
     (shared / "frontmatter.md.j2").write_text(FRONTMATTER_BODY)
     _create_hook_templates(templates_dir)
 
@@ -197,6 +198,7 @@ def _create_codex_tree(tmp_path: Path) -> Path:
     (shared / "team-files.md.j2").write_text("Team files.\n")
     (shared / "file-roles.md.j2").write_text("File roles.\n")
     (shared / "methods-dir.md.j2").write_text("Methods dir.\n")
+    (shared / "branded-documents.md.j2").write_text("Branded documents.\n")
     (shared / "frontmatter.md.j2").write_text(FRONTMATTER_BODY)
     _create_hook_templates(templates_dir)
 
@@ -264,7 +266,7 @@ class TestRenderTemplates:
 
     def test_a_rendered_reference_that_renders_blank_is_no_output(self, template_tree: Path) -> None:
         """A reference only some forms carry wraps its body in their condition, and a target outside it
-        ships no file: pipelex-design's branded-documents.md is the workspace forms' alone."""
+        ships no file. The shared branded-documents.md, a shared file under the same rule, is the workspace forms' alone."""
         references = template_tree / "templates" / "skills" / "pipelex-test" / "references"
         references.mkdir(parents=True)
         (references / "only-workspace.md.j2").write_text('{% if files == "workspace" %}# Only here\n{% endif %}\n', encoding="utf-8")
@@ -273,6 +275,14 @@ class TestRenderTemplates:
         assert output not in on_disk
         in_workspace = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "workspace"})
         assert in_workspace[output] == "# Only here\n\n"
+
+    def test_a_shared_file_that_renders_blank_is_no_output(self, template_tree: Path) -> None:
+        shared = template_tree / "templates" / "skills" / "shared" / "branded-documents.md.j2"
+        shared.write_text('{% if files == "workspace" %}# Branded\n{% endif %}\n', encoding="utf-8")
+        output = template_tree / "skills" / "shared" / "branded-documents.md"
+        assert output not in render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "disk"})
+        in_workspace = render_templates(template_tree / "templates", template_tree, {**DEFAULT_VARS, "files": "workspace"})
+        assert in_workspace[output] == "# Branded\n\n"
 
     def test_no_skill_templates(self, tmp_path: Path) -> None:
         """With shared templates but no skill templates, shared files still render."""
@@ -1078,8 +1088,7 @@ class TestSkillFailureDiscipline:
 
 class TestPerSkillPartials:
     """A per-skill partial holds a sentence an outside target replaces in one skill, so that skill includes it once and no
-    other template does: a second includer would change with the replacement it never asked for. The includer is the
-    skill's `SKILL.md.j2` or one of its own rendered references, such as pipelex-design's branded-documents.md."""
+    other template does: a second includer would change with the replacement it never asked for."""
 
     SKILLS = Path(__file__).parents[2] / "templates" / "skills"
 
@@ -1089,12 +1098,9 @@ class TestPerSkillPartials:
         for part in parts:
             skill_dir = part.parent.parent
             include = f'{{% include "skills/{skill_dir.name}/parts/{part.name}" %}}'
-            own = [skill_dir / "SKILL.md.j2", *sorted((skill_dir / "references").glob("*.j2"))]
-            counts = {template: template.read_text(encoding="utf-8").count(include) for template in self.SKILLS.rglob("*.j2")}
-            assert sum(counts[template] for template in own) == 1, f"{part.name} is included once by its own skill"
-            for template, count in counts.items():
-                if template not in own:
-                    assert count == 0, f"{template} includes {part.name}"
+            for template in self.SKILLS.rglob("*.j2"):
+                expected = 1 if template == skill_dir / "SKILL.md.j2" else 0
+                assert template.read_text(encoding="utf-8").count(include) == expected, f"{template} includes {part.name}"
 
 
 class TestSharedSkillIncludes:

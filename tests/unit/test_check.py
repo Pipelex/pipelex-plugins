@@ -116,6 +116,7 @@ def skill_tree(tmp_path: Path) -> Path:
         "team-files.md.j2",
         "file-roles.md.j2",
         "methods-dir.md.j2",
+        "branded-documents.md.j2",
     ]:
         (template_shared / name).write_text("# placeholder\n")
 
@@ -1055,6 +1056,7 @@ class TestSharedFilesExist:
                 "team-files.md.j2",
                 "file-roles.md.j2",
                 "methods-dir.md.j2",
+                "branded-documents.md.j2",
             ]
         )
 

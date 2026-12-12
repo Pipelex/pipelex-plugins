@@ -42,7 +42,6 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │   ├── pipelex-explain/references/not-on-disk.md.j2  # A rendered reference (docs/build-targets.md, "Rendered references"): a catalog id or a published address, read before the first call on one, in its disk and workspace forms
 │   ├── pipelex-inputs/references/synthetic.md.j2, user-data.md.j2  # Rendered references: the synthetic and user-data strategies with their worked examples, synthetic.md also the `kind: "test"` the factory's files are uploaded with, in their disk form; the workspace form reaches a file only by the address the host's upload returns
 │   ├── pipelex-design/SKILL.md.j2    # Contract-first, complexity-adaptive top-down design (MCP-backed)
-│   ├── pipelex-design/references/branded-documents.md.j2  # A rendered reference of the workspace forms alone (blank on disk, so never shipped there): when a `PipeDocGen` document wears the team's brand and how, its host-specific sections in `parts/branded-documents-*.md.j2` for an outside target to replace
 │   ├── pipelex-meaning/SKILL.md.j2   # The second pass: writes a validated method's meaning (roles, parts, units, bounds, file formats, option words and tones, examples, activities and actions, intent hints and a step's own hints, result line); design and edit hand off to it, never skipped (MCP-backed)
 │   ├── pipelex-organize/SKILL.md.j2  # Regroup a designed bundle when its layout needs it (MCP-backed; conditional after pipelex-design)
 │   ├── pipelex-edit/SKILL.md.j2      # Contract-preserving edits to an existing bundle; routes structural changes to pipelex-design (MCP-backed)
@@ -81,7 +80,8 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── catalog-id-pointer.md.j2   # The pointer design, edit, meaning and organize place at a catalog id, with the bridge's two guards (include-only)
 │       ├── catalog-id-bridge.md.j2    # How a file-based skill reaches a catalog id: the linked directory, or the pull (include-only; included by shared/catalog-id.md alone)
 │       ├── pipefunc-warning.md.j2     # PipeFunc is experimental on the hosted plane (include-only)
-│       ├── branding-pointer.md.j2     # The workspace forms' branding guard: call the `branding` role's tool before building or restyling a `PipeDocGen` template, read design's branded-documents.md, say so in the closing message — design and edit (include-only)
+│       ├── branded-documents.md.j2    # When a `PipeDocGen` document wears the team's brand and how (rendered per target, blank on disk so never shipped there; linked by the workspace forms of design and edit); its host-specific sections are the include-only `branded-documents-{scope,kit,logos}.md.j2`, which an outside target replaces
+│       ├── branding-pointer.md.j2     # The workspace forms' branding guard: call the `branding` role's tool before building or restyling a `PipeDocGen` template, read the shared branded-documents.md, say so in the closing message — design and edit (include-only)
 │       ├── show-draft.md.j2           # The Pipelex plugin's end of a finished build or change: show `mt_…@draft`, which draws the graph and the run form, unasked, and stop: design's hand-off, edit's report and a meaning pass neither invoked (include-only)
 │       └── graph-page.md.j2           # The method graph page's path, before the text flow: explain, design's delivery and run's dry run (include-only)
 ├── ai.mistral.vibe/

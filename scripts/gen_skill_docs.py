@@ -251,6 +251,7 @@ SHARED_TEMPLATES = [
     "skills/shared/team-files.md.j2",
     "skills/shared/file-roles.md.j2",
     "skills/shared/methods-dir.md.j2",
+    "skills/shared/branded-documents.md.j2",
 ]
 
 # Hook templates rendered for the Claude target: the PostToolUse wiring plus the
@@ -786,17 +787,17 @@ def render_templates(
             raise SystemExit(msg)
         static_asset_paths.append(path)
 
-    reference_set = set(reference_names)
+    blank_skippable = set(reference_names) | set(shared_names)
     results: dict[Path, str] = {}
     for template_name in all_names:
         rendered = _render_or_die(env, template_name, template_vars)
 
-        # A rendered reference whose rendering is blank is no file of the target: a reference only
-        # some forms carry wraps its whole body in their condition, such as `pipelex-design`'s
+        # A rendered reference or shared file whose rendering is blank is no file of the target: one
+        # only some forms carry wraps its whole body in their condition, such as the shared
         # branded-documents.md in the workspace forms, whose hosts serve the branding tool, so a
         # target outside that condition ships nothing a skill of its never links (docs/build-targets.md,
-        # "Rendered references").
-        if template_name in reference_set and not rendered.strip():
+        # "Rendered references" and "Shared template files").
+        if template_name in blank_skippable and not rendered.strip():
             continue
 
         # Per-target skill overlay: a `SKILL.<target_name>.md.j2` next to a skill

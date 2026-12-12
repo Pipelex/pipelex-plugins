@@ -60,7 +60,7 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
 - **Change a model reference**: read [the model references](../shared/writing-mthds-llm.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `pipelex_list_models`.
-- **Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `pipelex_show_branding` with the method's `method_id` and read `pipelex-design`'s reference `../pipelex-design/references/branded-documents.md`: a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
+- **Before you build or restyle a template for a `PipeDocGen` step**, a PDF's HTML template included, call `pipelex_show_branding` with the method's `method_id` and read [branded-documents.md](../shared/branded-documents.md): a method that prints a document for a team with a brand gets a template even when the user asked for no layout of their own, and **your closing message says in one plain line when a document wears the team's brand**.
 
 ### Step 5: Re-validate
 

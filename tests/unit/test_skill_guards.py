@@ -438,7 +438,7 @@ def test_the_registry_names_shipped_skills() -> None:
 
 
 # The branding guard of the workspace forms (`shared/branding-pointer.md.j2`): their hosts serve the branding tool,
-# so a skill that builds or restyles a `PipeDocGen` template calls it first and reads pipelex-design's
+# so a skill that builds or restyles a `PipeDocGen` template calls it first and reads the shared
 # branded-documents.md. The Pipelex plugin renders it in both packages; the Pipelex Code plugin's workshop serves no
 # branding tool, so none of its skills states it and none of its packages ships the reference.
 BRANDING_GUARD_OUTPUTS = ("pipelex", "pipelex-agent")
@@ -455,16 +455,16 @@ def test_the_branding_guard_is_stated_once_and_never_on_demand(target: str, skil
     skill_md = REPO_ROOT / target / "skills" / skill / "SKILL.md"
     count = skill_md.read_text(encoding="utf-8").count(guard)
     assert count == 1, f"{target}/skills/{skill}/SKILL.md states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
-    for path in [*_on_demand_files(target, skill), *_on_demand_files(target, "pipelex-design")]:
+    for path in _on_demand_files(target, skill):
         if path.suffix == ".md":
             assert guard not in path.read_text(encoding="utf-8"), f"{path.relative_to(REPO_ROOT)} carries the guard {guard!r}"
 
 
 def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -> None:
     for target in BRANDING_GUARD_OUTPUTS:
-        assert (REPO_ROOT / target / "skills" / "pipelex-design" / "references" / "branded-documents.md").is_file()
+        assert (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").is_file()
     for target in TARGET_OUTPUTS:
-        assert not (REPO_ROOT / target / "skills" / "pipelex-design" / "references" / "branded-documents.md").exists()
+        assert not (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").exists()
         for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
             assert "branded-documents.md" not in text, f"{skill_md.relative_to(REPO_ROOT)} points at a reference its package does not ship"

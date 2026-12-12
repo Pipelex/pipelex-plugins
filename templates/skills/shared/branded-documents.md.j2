@@ -1,28 +1,29 @@
 {#- When a document a `PipeDocGen` step prints wears the team's brand, and how:
    the branding tool's answer read, the kit's own templates, when the brand
    applies, what each colour does, the colours in a PDF's HTML template, and the
-   logos. A reference rendered per target (docs/build-targets.md, "Rendered
-   references"), for the workspace forms alone, whose hosts serve the branding
-   tool, named through `tools.branding`: the whole body sits inside that
-   condition, so the disk forms render it blank and ship no such file, since the
-   workshop serves no branding tool.
+   logos. A shared reference (docs/build-targets.md, "Shared template files"),
+   linked by pipelex-design and pipelex-edit, for the workspace forms alone,
+   whose hosts serve the branding tool, named through `tools.branding`: the
+   whole body sits inside that condition, so the disk forms render it blank and
+   ship no such file, since the workshop serves no branding tool. Being shared,
+   it reaches both skills from one source, and an outside target's in-each-skill
+   layout copies it into each skill that links it.
 
    It is the one source of this reference for every host without a disk. The
    sections every such host says alike are written here; what depends on
    whether the host can copy a file of the kit into the method, which the
    Pipelex plugin cannot and the Studio's build assistant, with its sandbox,
-   can, lives in three per-skill partials an outside target replaces, declared
-   and pinned (docs/build-targets.md, "Per-skill partials"): the opening
-   (parts/branded-documents-scope.md.j2), the kit's own templates
-   (parts/branded-documents-kit.md.j2) and the logos
-   (parts/branded-documents-logos.md.j2). Upstream, they say what the Pipelex
-   plugin can do from the Pipelex MCP. The guard that sends the model here, call
-   the branding tool first and say so in the closing message, is
-   shared/branding-pointer.md.j2, in the skill. -#}
+   can, lives in three include-only partials beside it that an outside target
+   replaces, declared and pinned: the opening (branded-documents-scope.md.j2),
+   the kit's own templates (branded-documents-kit.md.j2) and the logos
+   (branded-documents-logos.md.j2). Upstream, they say what the Pipelex plugin
+   can do from the Pipelex MCP. The guard that sends the model here, call the
+   branding tool first and say so in the closing message, is
+   branding-pointer.md.j2, in the skill. -#}
 {% if files == "workspace" -%}
 # Branded documents for a PipeDocGen step
 
-{% include "skills/pipelex-design/parts/branded-documents-scope.md.j2" %}
+{% include "skills/shared/branded-documents-scope.md.j2" %}
 
 ## Read the brand first
 
@@ -32,7 +33,7 @@ Call `{{ tools.branding }}`{% if workspace.selector == "method_id" %} with the m
 - **A call that fails** leaves the document neutral too, and your closing message says in one plain line that you could not read the team's branding.
 - **Otherwise** the answer says what the team has, then gives its logos under `wide_logo` and `square_logo`, its colours under `print_colors`, and the templates its kit holds under `document_templates`, and ends with what can be done with them here, which you follow.
 
-{% include "skills/pipelex-design/parts/branded-documents-kit.md.j2" %}
+{% include "skills/shared/branded-documents-kit.md.j2" %}
 
 ## When the brand applies
 
@@ -71,5 +72,5 @@ Write the colours in the template's CSS, each as `print_colors` gives it:
 <div class="letterhead">$report.title</div>
 ```
 
-{% include "skills/pipelex-design/parts/branded-documents-logos.md.j2" %}
+{% include "skills/shared/branded-documents-logos.md.j2" %}
 {% endif -%}
