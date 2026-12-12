@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "The Pipelex Code plugin for Claude Code and Codex: build and run AI methods from your coding agent.",
-    "version": "0.28.5"
+    "version": "0.29.0"
   },
   "plugins": [
     {
