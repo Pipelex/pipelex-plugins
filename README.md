@@ -1,6 +1,6 @@
 # pipelex-plugins
 
-The Pipelex plugin for Claude Code, Codex and Mistral Vibe: your agent builds AI methods, runs them, and puts them in your TypeScript or Python code or in a new webapp, with skills for each step, a hook that checks every edit, and the Pipelex tools.
+The Pipelex Code plugin for Claude Code, Codex and Mistral Vibe: your agent builds AI methods, runs them, and puts them in your TypeScript or Python code or in a new webapp, with skills for each step, a hook that checks every edit, and the Pipelex tools. The repository also ships the Pipelex plugin, in testing, for agents that reach the hosted Pipelex MCP.
 
 [![License: Elastic 2.0](https://img.shields.io/badge/License-Elastic--2.0-blue.svg)](https://github.com/Pipelex/pipelex-plugins/blob/main/LICENSE)
 
@@ -15,21 +15,21 @@ Pipelex lets you build AI methods with your coding agent and run them anywhere: 
 **2. Save your Pipelex key.** Run this once in a terminal, for every agent:
 
 ```bash
-npx -y @pipelex/mcp@latest login
+npx -y @pipelex/code-mcp@latest login
 ```
 
 It opens [app.pipelex.com](https://app.pipelex.com) in your browser, creates a key for your organization and saves it on your machine, where the Pipelex tools find it in every agent. It needs Node.js 24.14.1 or later on your `PATH`, as the plugin does, so check with `node --version` first. In Windows PowerShell, type `npx.cmd` where this line says `npx`.
 
-**3. Install the Pipelex plugin in your coding agent.** The plugin gives your agent the skills that build methods, run them and put them in your software, a hook that checks every edit, and the Pipelex tools.
+**3. Install the Pipelex Code plugin in your coding agent.** The plugin gives your agent the skills that build methods, run them and put them in your software, a hook that checks every edit, and the Pipelex tools.
 
 <details open><summary><b>Claude Code</b></summary>
 
 ```bash
 claude plugin marketplace add Pipelex/pipelex-plugins
-claude plugin install pipelex@pipelex-plugins
+claude plugin install pipelex-code@pipelex-plugins
 ```
 
-The plugin loads in your next Claude Code session; in a session already open, run `/reload-plugins`. The skills, the hook that checks every edit and the Pipelex tools load with it. The Pipelex tools use the key the login saved. To have the hook validate your methods too, run `/plugin configure pipelex@pipelex-plugins` in a session and paste a key (create one in your console at [app.pipelex.com](https://app.pipelex.com)): Claude Code stores it in your system keychain and hands it to the hook and to the Pipelex tools, in place of the login's key. Requires Claude Code 2.1.139 or later. The plugin's hook and the Pipelex tools run on Node.js, so you need Node.js 24.14.1 or later on your `PATH`.
+The plugin loads in your next Claude Code session; in a session already open, run `/reload-plugins`. The skills, the hook that checks every edit and the Pipelex tools load with it. The Pipelex tools use the key the login saved. To have the hook validate your methods too, run `/plugin configure pipelex-code@pipelex-plugins` in a session and paste a key (create one in your console at [app.pipelex.com](https://app.pipelex.com)): Claude Code stores it in your system keychain and hands it to the hook and to the Pipelex tools, in place of the login's key. Requires Claude Code 2.1.139 or later. The plugin's hook and the Pipelex tools run on Node.js, so you need Node.js 24.14.1 or later on your `PATH`.
 
 Claude Code also loads what you have added to your Claude account, so if you added the Pipelex MCP to Claude, Claude Code has it too. An agent with the plugin does not need the Pipelex MCP, and there is nothing to turn off: when both are present, the Pipelex MCP defers to the plugin's tools.
 
@@ -39,7 +39,7 @@ Claude Code also loads what you have added to your Claude account, so if you add
 
 ```bash
 codex plugin marketplace add Pipelex/pipelex-plugins
-codex plugin add pipelex@pipelex-plugins
+codex plugin add pipelex-code@pipelex-plugins
 ```
 
 Then start Codex. Its first session with the plugin opens a **Hooks need review** screen, because Codex runs no hook until you trust it: choose **Review hooks** to read the Pipelex hook and trust it, or **Trust all and continue**. The Pipelex tools use the key the login saved. To have the hook validate your methods too, export a key in your shell profile, `export PIPELEX_API_KEY=plx_sk_...` (create one in your console at [app.pipelex.com](https://app.pipelex.com)): Codex hands it to the hook and to the Pipelex tools, in place of the login's key. Requires Codex 0.141 or later, on macOS or Linux. The plugin's hook and the Pipelex tools run on Node.js, so you need Node.js 24.14.1 or later on your `PATH`.
@@ -48,16 +48,16 @@ Then start Codex. Its first session with the plugin opens a **Hooks need review*
 
 <details open><summary><b>Mistral Vibe</b></summary>
 
-If you set `PIPELEX_HOME`, add `--env PIPELEX_HOME=<folder>` to the `vibe mcp add` line before you run it: Vibe hands the Pipelex tools none of your shell's variables, and a second `vibe mcp add pipelex` is refused.
+If you set `PIPELEX_HOME`, add `--env PIPELEX_HOME=<folder>` to the `vibe mcp add` line before you run it: Vibe hands the Pipelex tools none of your shell's variables, and a second `vibe mcp add pipelex-code` is refused.
 
 ```bash
 # Get the plugin and link it into Vibe's plugins folder
 git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins
 mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
-ln -s ~/.local/share/pipelex-plugins/pipelex-vibe "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
+ln -s ~/.local/share/pipelex-plugins/pipelex-code-vibe "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex-code"
 
 # Add the Pipelex tools to Vibe
-vibe mcp add pipelex --transport stdio --command npx --arg=-y --arg @pipelex/mcp@latest --startup-timeout-sec 60
+vibe mcp add pipelex-code --transport stdio --command npx --arg=-y --arg @pipelex/code-mcp@latest --startup-timeout-sec 60
 ```
 
 Then start a new Vibe session, where `/plugins` lists the plugin. Vibe has no plugin marketplace, so it loads the plugin from your copy of its repository, and the Pipelex tools go in your Vibe configuration, which starts them in your project. The tools use the key the login saved; to have the hook validate your methods too, export the key in the shell you start Vibe from, `export PIPELEX_API_KEY=plx_sk_...` (create one in your console at [app.pipelex.com](https://app.pipelex.com)). Requires Mistral Vibe 3.0.4 or later, on macOS or Linux. The plugin's hook and the Pipelex tools run on Node.js, so you need Node.js 24.14.1 or later on your `PATH`.
@@ -68,9 +68,9 @@ Then start a new Vibe session, where `/plugins` lists the plugin. Vibe has no pl
 
 > Design a method that reads an invoice PDF and returns the supplier, the total and the line items. Then run it on `~/Downloads/invoice.pdf` and save it to my Pipelex account.
 
-`/pipelex-design` writes the method, the hook checks it on every edit, `/pipelex-run` starts it and prints a run id you can come back to, and `/pipelex-catalog` saves it to your account, where your chatbot can run it too. Mistral Vibe names the plugin's skills after it: `/pipelex:pipelex-design` and so on.
+`/pipelex-design` writes the method, the hook checks it on every edit, `/pipelex-run` starts it and prints a run id you can come back to, and `/pipelex-catalog` saves it to your account, where your chatbot can run it too. Mistral Vibe names the plugin's skills after it: `/pipelex-code:pipelex-design` and so on.
 
-**Run your methods from your chatbot.** The Pipelex MCP is a connector for your chatbot (ChatGPT, Claude): it gives it access to the Pipelex service, so it can list the methods saved in your account and run them right in the conversation. Your methods become your chatbot's tools. To build a method, use the Pipelex plugin in a coding agent such as Claude Code, Codex or Mistral Vibe, as in steps 2 to 4 above.
+**Run your methods from your chatbot.** The Pipelex MCP is a connector for your chatbot (ChatGPT, Claude): it gives it access to the Pipelex service, so it can list the methods saved in your account and run them right in the conversation. Your methods become your chatbot's tools. To build a method, use the Pipelex Code plugin in a coding agent such as Claude Code, Codex or Mistral Vibe, as in steps 2 to 4 above.
 
 Add the Pipelex MCP in your chatbot's settings by the address below — in Claude, that is **Add custom connector** — then sign in with your Pipelex account when asked. Nothing to install and no key: the Pipelex MCP runs on your signed-in session.
 
@@ -92,10 +92,10 @@ Give the file as a URL the Pipelex MCP can reach. In ChatGPT you can attach it t
 
 **Next:** [what Pipelex is](https://go.pipelex.com/product) · [documentation](https://go.pipelex.com/docs) · [your console](https://app.pipelex.com) · [Discord](https://go.pipelex.com/discord)
 
-This repository is the Pipelex plugin — what it holds, the other places it runs and how to work on it are below.
+This repository ships both Pipelex plugins: the Pipelex Code plugin for coding agents, installed above, and the Pipelex plugin, which builds and runs methods through the Pipelex MCP. What the Pipelex Code plugin holds, the other places it runs and how to work on both are below.
 <!-- /onboarding -->
 
-## What the plugin holds
+## What the Pipelex Code plugin holds
 
 ### Skills
 
@@ -135,7 +135,7 @@ After every edit to a `.mthds` file, the hook lints it and formats it in place o
 
 The tools the skills call to validate a method, prepare its inputs, run it, generate typed code and reach your saved methods start with your agent, which runs them through `npx`, so like the hook they need nothing installed beyond Node.js on your `PATH`. [The tools, one by one](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/skills.md#the-pipelex-tools).
 
-## Other places it runs
+## Other places the Pipelex Code plugin runs
 
 **Claude Code in the Claude desktop app's Code tab** shares the terminal's plugins, so a plugin installed with the commands above is there too. The Pipelex tools find the login's key there; for the hook's validation, set the key in the plugin's settings with `/plugin configure pipelex-code@pipelex-plugins`. **Codex in the ChatGPT desktop app**, on macOS, takes the plugin from the same marketplace, added once from the terminal, and a plugin installed with the commands above is there too. **Mistral Vibe's desktop app and VS Code extension** share the Vibe CLI's configuration, but the plugin is tested in the Vibe CLI only. [The Mistral Vibe install, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#mistral-vibe).
 
@@ -143,7 +143,7 @@ The tools the skills call to validate a method, prepare its inputs, run it, gene
 
 Every agent's install from the terminal and from its desktop app, updates and removal, and which Pipelex product each app takes, are in [Install the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md).
 
-## Configuration
+## Configure the Pipelex Code plugin
 
 - **API key.** `npx -y @pipelex/code-mcp@latest login` creates one in your browser and saves it in `~/.pipelex/.env`, where the Pipelex tools read it in every agent. A key you give the agent wins over it, and only such a key reaches the hook, which validates with it: in Claude Code, the plugin configuration dialog, which stores the key in your system keychain, or else `PIPELEX_API_KEY` in your environment; in Codex and Mistral Vibe, `PIPELEX_API_KEY` exported in your shell. Keys are also created in your console at [app.pipelex.com](https://app.pipelex.com). [The key, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#the-key-in-claude-code).
 - **Base URL.** Never asked for: the plugin uses the hosted API, `https://api.pipelex.com`. To reach another deployment, export `PIPELEX_BASE_URL` in the shell you start the agent from (in Mistral Vibe, which hands its tools no `PIPELEX_` variable, add `--env PIPELEX_BASE_URL=<api origin>` to its `vibe mcp add` command as well, the export being what the hook reads), or run the login as `PIPELEX_BASE_URL=<api origin> PIPELEX_APP_URL=<app origin> npx -y @pipelex/code-mcp@latest login`, which signs in to that deployment's app and saves its API's address beside the key in `~/.pipelex/.env`; the saved address is used only with the saved key, so leave the plugin dialog's key field empty and `PIPELEX_API_KEY` unset. [The base URL, in detail](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#another-pipelex-deployment).
@@ -173,4 +173,4 @@ To run your changes in Claude Code or Codex before they are released, see [the d
 
 ## License
 
-The Pipelex plugin is licensed under the Elastic License 2.0 (ELv2), a source-available license. You may install it, use it and adapt it for your own work, your team's or your company's. What the Elastic License 2.0 rules out is offering the plugin to others as a hosted or managed service that gives them its skills. See [LICENSE](https://github.com/Pipelex/pipelex-plugins/blob/main/LICENSE) for the full terms, including notices and redistribution, and the [license page](https://docs.pipelex.com/latest/license/) for how Pipelex reads them. Two things are not under the Elastic License 2.0. Code the skills copy or write into your own project, such as the codegen check scripts and the call-site modules `pipelex-integrate` writes, is yours to use, change and publish under [MIT-0](https://spdx.org/licenses/MIT-0.html), with no conditions. The validation hook, `check.mjs`, is MIT code bundled from other Pipelex packages and a fork of Taplo, and its notice ships beside it as `hooks/THIRD-PARTY-NOTICES.md`.
+Both plugins in this repository, the Pipelex Code plugin and the Pipelex plugin, are licensed under the Elastic License 2.0 (ELv2), a source-available license. You may install them, use them and adapt them for your own work, your team's or your company's. What the Elastic License 2.0 rules out is offering either plugin to others as a hosted or managed service that gives them its skills. See [LICENSE](https://github.com/Pipelex/pipelex-plugins/blob/main/LICENSE) for the full terms, including notices and redistribution, and the [license page](https://docs.pipelex.com/latest/license/) for how Pipelex reads them. Two things are not under the Elastic License 2.0. Code the skills copy or write into your own project, such as the codegen check scripts and the call-site modules `pipelex-integrate` writes, is yours to use, change and publish under [MIT-0](https://spdx.org/licenses/MIT-0.html), with no conditions. The Pipelex Code plugin's validation hook, `check.mjs`, is MIT code bundled from other Pipelex packages and a fork of Taplo, and its notice ships beside it as `hooks/THIRD-PARTY-NOTICES.md`.
