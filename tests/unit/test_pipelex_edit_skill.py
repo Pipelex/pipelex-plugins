@@ -9,7 +9,7 @@ import pytest
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexEditSkill:

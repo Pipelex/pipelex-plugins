@@ -25,7 +25,7 @@ def tree(tmp_path: Path) -> Path:
     targets = tmp_path / "targets"
     targets.mkdir()
     (targets / "defaults.toml").write_text('[vars]\nmarketplace_name = "pipelex-plugins"\n', encoding="utf-8")
-    (targets / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "0.1.0"\nsource = "pipelex/"\n', encoding="utf-8")
+    (targets / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "0.1.0"\nsource = "pipelex/"\n', encoding="utf-8")
     skill = tmp_path / "pipelex" / "skills" / "pipelex-test"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text(FRONTMATTER, encoding="utf-8")

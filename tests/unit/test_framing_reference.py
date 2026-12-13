@@ -10,7 +10,7 @@ import pytest
 
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 
 
@@ -60,7 +60,7 @@ class TestFramingReference:
     def test_its_words_belong_to_no_skill_and_no_harness(self) -> None:
         """No lab, no loop that runs and scores, no tool and no slash skill name: an outside target's skill reads this file
         as it is, on a harness that has none of them."""
-        found = self.NOT_NEUTRAL.findall(self.rendered("prod"))
+        found = self.NOT_NEUTRAL.findall(self.rendered("claude"))
         assert not found, f"framing.md names what belongs to one skill or one harness: {found}"
 
     def test_the_lab_keeps_its_own_uses_of_the_answers_and_none_of_the_questions(self) -> None:

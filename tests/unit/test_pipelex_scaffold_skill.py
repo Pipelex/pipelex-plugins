@@ -46,7 +46,7 @@ DISCARD_COPY_COMMAND = "node \"<skill-dir>/scripts/discard-copy.mjs\" '<dir>'"
 PRISTINE_SUBJECT_PREFIX = "Start from Pipelex/pipelex-sdk/method-apps/webapp-js "
 PRISTINE_SUBJECT_PREFIX_BEFORE_THE_MOVE = "Start from Pipelex/pipelex-method-apps/webapp-js "
 PRISTINE_COPY_COMMIT = "git -C '<dir>' add -A -- .\ngit -C '<dir>' commit -m \"Start from Pipelex/pipelex-sdk/method-apps/webapp-js <version>\" -- ."
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 # The method app's report reads the plane it runs against in local development with this script, run by
 # `node` in every shell, since a POSIX `${VAR:-…}` test is no PowerShell command. It follows the base URL to
 # where `npm run create` took it, the login's file included, and prints a word, never a value.
@@ -612,7 +612,7 @@ class TestPipelexScaffoldSkill:
         # A session is started inside the project in two commands, since Windows PowerShell 5.1 chains none.
         assert "`cd <dir>`, then " in body
         assert "`cd <dir> && " not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert "`cd <dir>`, then `claude` there" in body
             assert "`/pipelex-integrate` with the method" in body
         else:
@@ -633,7 +633,7 @@ class TestPipelexScaffoldSkill:
         assert sorted(path.name for path in (skill_dir / "scripts").iterdir()) == sorted(self.SCRIPTS + self.REFERENCE_SCRIPTS), (
             f"{target_name}: a stale script"
         )
-        if target_name != "prod":
+        if target_name != "claude":
             # Codex and Vibe substitute nothing, so the placeholder is defined before its first use.
             assert body.index("`<skill-dir>` stands for the directory holding this `SKILL.md`") < body.index("<skill-dir>/scripts/")
 

@@ -17,7 +17,7 @@ from scripts.check import TOOL_NAME_PATTERN, check_tool_vocabulary, load_tool_vo
 from scripts.gen_skill_docs import load_target_config, merge_template_vars, render_templates
 
 REPO_ROOT = Path(__file__).parents[2]
-TARGETS = ("prod", "codex", "mistral-vibe", "pipelex")
+TARGETS = ("claude", "codex", "mistral", "pipelex")
 
 
 def _layout(tmp_path: Path, tools: dict[str, str], templates: dict[str, str]) -> Path:
@@ -97,7 +97,7 @@ class TestToolVocabulary:
 
     def test_a_misspelled_role_in_a_target_is_refused(self) -> None:
         """A role the defaults lack would merge in unread and leave every default name in place."""
-        config = load_target_config(REPO_ROOT / "targets", "prod")
+        config = load_target_config(REPO_ROOT / "targets", "claude")
         with pytest.raises(SystemExit, match=r"\[vars\.tools\] inputs_templates: no such role"):
             merge_template_vars(config.template_vars, {"tools": {"inputs_templates": "host_template"}})
 
@@ -130,7 +130,7 @@ class TestToolVocabulary:
 
     def test_a_partial_override_keeps_the_other_names(self) -> None:
         """A table merges key by key, so a target renaming one tool keeps the defaults' other names."""
-        config = load_target_config(REPO_ROOT / "targets", "prod")
+        config = load_target_config(REPO_ROOT / "targets", "claude")
         template_vars = merge_template_vars(config.template_vars, {"tools": {"validate": "host_validate"}})
         tools = template_vars["tools"]
         assert isinstance(tools, dict)

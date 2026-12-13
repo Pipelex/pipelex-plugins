@@ -37,7 +37,7 @@ import pytest
 from scripts.gen_skill_docs import TemplateVarValue, list_targets, load_target_config, render_templates, resolve_output_dir
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-TARGET_OUTPUTS = ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe")
+TARGET_OUTPUTS = ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe")
 # The prefix each target output names a skill with, from its target's `skill_prefix`.
 SKILL_PREFIXES = {
     resolve_output_dir(REPO_ROOT, source).name: str(config.template_vars["skill_prefix"])

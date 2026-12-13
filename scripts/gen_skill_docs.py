@@ -8,7 +8,7 @@ target's output directory, so it also removes from it whatever no template or
 source produces any more, and `--check` compares the directory's whole file
 set, not only the files it renders.
 
-Supports multiple build targets (prod, codex, mistral-vibe) defined in
+Supports multiple build targets (claude, codex, mistral) defined in
 targets/*.toml. Each target can override template variables, filter skills,
 and write output to a different directory.
 
@@ -18,11 +18,11 @@ machinery, so the renderer carries none of the `env_check` / `can_run_methods`
 `mthds-plugins` predecessor had.
 
 Usage:
-    python scripts/gen_skill_docs.py                    # build prod target
-    python scripts/gen_skill_docs.py --target prod      # build prod target
+    python scripts/gen_skill_docs.py                    # build claude target
+    python scripts/gen_skill_docs.py --target claude    # build claude target
     python scripts/gen_skill_docs.py --target codex     # build codex target
     python scripts/gen_skill_docs.py --target all       # build all targets
-    python scripts/gen_skill_docs.py --target prod --check  # verify freshness
+    python scripts/gen_skill_docs.py --target claude --check  # verify freshness
 """
 
 from __future__ import annotations
@@ -1507,7 +1507,7 @@ def write_files(files: Mapping[Path, str]) -> None:
             output_path.chmod(0o755)
 
 
-def generate(base_dir: Path, target_name: str = "prod") -> int:
+def generate(base_dir: Path, target_name: str = "claude") -> int:
     """Render templates and write output files for one or all targets."""
     targets_dir = base_dir / TARGETS_DIR_NAME
 
@@ -1556,7 +1556,7 @@ def generate(base_dir: Path, target_name: str = "prod") -> int:
     return 0
 
 
-def check_freshness(base_dir: Path, target_name: str = "prod") -> int:
+def check_freshness(base_dir: Path, target_name: str = "claude") -> int:
     """Verify that all generated files match their template output."""
     targets_dir = base_dir / TARGETS_DIR_NAME
 
@@ -1651,7 +1651,7 @@ def main() -> int:
 
     # Parse arguments
     args = sys.argv[1:]
-    target_name = "prod"
+    target_name = "claude"
     check_mode = False
 
     idx = 0

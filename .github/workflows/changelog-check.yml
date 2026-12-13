@@ -3,7 +3,7 @@
 # a marketplace add against this repository's default branch — so this is the
 # last moment a release can be stopped for having no changelog entry.
 #
-# The version is read from `targets/prod.toml`'s `[plugin].version`, the repo's
+# The version is read from `targets/claude.toml`'s `[plugin].version`, the repo's
 # source of truth, and `version-check.yml` is what ties that number to the
 # release branch's name.
 #
@@ -43,8 +43,8 @@ jobs:
 
       - name: Check Changelog Version
         run: |
-          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/prod.toml").read_text())["plugin"]["version"])')
-          echo "Version from targets/prod.toml: $VERSION"
+          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/claude.toml").read_text())["plugin"]["version"])')
+          echo "Version from targets/claude.toml: $VERSION"
 
           # The version is read from a file on the pull request's head and then
           # becomes part of a regular expression, so it is validated first —
@@ -56,7 +56,7 @@ jobs:
           # merge that publishes, so it answers for its own question rather than
           # leaning on the version job beside it.
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::targets/prod.toml [plugin].version is not an X.Y.Z version: $VERSION"
+            echo "::error::targets/claude.toml [plugin].version is not an X.Y.Z version: $VERSION"
             exit 1
           fi
 

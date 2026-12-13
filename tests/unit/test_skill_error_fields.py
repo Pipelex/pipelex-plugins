@@ -30,7 +30,7 @@ import pytest
 from scripts.gen_skill_docs import load_target_config, resolve_output_dir
 
 REPO_ROOT = Path(__file__).parents[2]
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 RUNTIME_REPORT_FIELD = re.compile(r"\b(error_type|error_domain|error_category|user_action|caller_facing_message|ErrorReport|UserActionKind)\b")
 WORKSHOP_RETIRED_FIELD = re.compile(
     r"\b(input_domain|retryable|failure_message|template_check_warning|method_not_published|method_version_not_found)\b"
