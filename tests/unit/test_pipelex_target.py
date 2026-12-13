@@ -279,7 +279,7 @@ class TestPipelexTarget:
     def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
         """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
         assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()
-        for output in ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe"):
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
             assert not (REPO_ROOT / output / "skills" / "pipelex-run" / "references" / "files-in-chat.md").exists(), output
 
     def test_a_published_contract_is_shown_never_refused(self) -> None:
@@ -347,7 +347,7 @@ class TestPipelexTarget:
         with pytest.raises(SystemExit, match="workspace.selector = 'method_path'"):
             render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=config.include_skills, target_name=config.name)
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_entry_skill_reaches_no_other_target(self, target_name: str) -> None:
         assert "pipelex-build" in INCLUDE_ONLY_SKILLS
         config = load_target_config(REPO_ROOT / "targets", target_name)

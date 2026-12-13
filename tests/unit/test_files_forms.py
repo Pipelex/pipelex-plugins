@@ -42,7 +42,7 @@ REPLACE_RECOVERY = (
 
 
 def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict[Path, str]:
-    config = load_target_config(REPO_ROOT / "targets", "prod")
+    config = load_target_config(REPO_ROOT / "targets", "claude")
     overrides: dict[str, object] = {"files": files, "workspace": {"selector": selector}}
     template_vars: dict[str, TemplateVarValue] = merge_template_vars(config.template_vars, overrides)
     rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=skills, target_name=config.name)
@@ -62,7 +62,7 @@ def _section(body: str, heading: str) -> str:
 
 class TestFilesForms:
     def test_disk_is_the_default(self) -> None:
-        config = load_target_config(REPO_ROOT / "targets", "prod")
+        config = load_target_config(REPO_ROOT / "targets", "claude")
         assert config.template_vars["files"] == "disk"
 
     def test_another_value_is_refused(self) -> None:
@@ -110,7 +110,7 @@ class TestFilesForms:
         static = tmp_path / NOT_ON_DISK
         static.parent.mkdir(parents=True, exist_ok=True)
         static.write_text("# A stale copy\n", encoding="utf-8")
-        config = load_target_config(tmp_path / "targets", "prod")
+        config = load_target_config(tmp_path / "targets", "claude")
         with pytest.raises(SystemExit, match="produced both by a template"):
             build_target(tmp_path, config)
         assert not (tmp_path / config.source).exists(), "the refusal comes before the build writes or copies anything"

@@ -14,7 +14,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexRunSkill:
@@ -96,7 +96,7 @@ class TestPipelexRunSkill:
         assert "For a file named but not on disk, read [team-files.md](../shared/team-files.md) before asking for it." in values
         assert "**`mthds_list_files`**: optional, never stop for one." in self.the_line(body, "**`mthds_download_artifacts`**, ")
         frontmatter = body.split("\n---\n", 1)[0]
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"  - {CLAUDE_TOOL_PREFIX}mthds_list_files" in frontmatter
         else:
             assert "mcp__" not in frontmatter
@@ -278,7 +278,7 @@ class TestPipelexRunSkill:
         assert "# Run an MTHDS method" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"{CLAUDE_TOOL_PREFIX}mthds_run" in body
             assert "cross-skill invocation" not in body
         else:

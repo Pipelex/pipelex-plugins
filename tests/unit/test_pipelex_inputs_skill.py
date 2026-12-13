@@ -14,7 +14,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexInputsSkill:
@@ -28,7 +28,7 @@ class TestPipelexInputsSkill:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    REFERENCES_DIR = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
+    REFERENCES_DIR = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references"
     REFERENCES = ("synthetic.md", "user-data.md", "published-address.md", "prepare-errors.md")
 
     def render(self, target_name: str) -> str:
@@ -161,7 +161,7 @@ class TestPipelexInputsSkill:
         body = self.render(target_name)
         assert "**`mthds_list_files`** are optional" in self.the_line(body, "**`mthds_list_methods`** and")
         frontmatter = body.split("\n---\n", 1)[0]
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"  - {CLAUDE_TOOL_PREFIX}mthds_list_files" in frontmatter
         else:
             assert "mcp__" not in frontmatter
@@ -448,7 +448,7 @@ class TestPipelexInputsSkill:
         assert "# Prepare Inputs for MTHDS methods" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"{CLAUDE_TOOL_PREFIX}mthds_prepare_inputs" in body
         else:
             assert "mcp__" not in body

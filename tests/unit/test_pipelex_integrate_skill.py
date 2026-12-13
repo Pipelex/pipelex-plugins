@@ -379,7 +379,7 @@ class TestPipelexIntegrateSkill:
         # The plan limit is a problem in the `account` domain like any other, so the shared stop relays its next step verbatim.
         assert (
             "If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim"
-            in self.render("prod")
+            in self.render("claude")
         )
         assert "**Never delete an orphan, and never offer to clean orphans up**" in body
         assert "the orphan paths, by name, and that none of them were deleted" in self.reference("orphans.md")
@@ -404,7 +404,7 @@ class TestPipelexIntegrateSkill:
         """Step 6's orphans branch: the one place the skill states the condition the run continues on."""
         return self.the_line(body, "- **`orphans[]` non-empty and `drifts[]` empty**")
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_run_continues_on_orphans_alone_and_on_nothing_else(self, target_name: str) -> None:
         """Re-ruled by the founder on 2026-09-13 (`L-260912-3d5693`), replacing an earlier ruling of
         the same day that a review proved unimplementable. **The run continues when `orphans[]` is
@@ -469,7 +469,7 @@ class TestPipelexIntegrateSkill:
         assert "which is the red gate step 11 meets and reports rather than fixes" in orphans
         assert "a dedicated directory per generation as the fix" in orphans
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_no_orphans_region_claims_an_overwrite_the_signal_cannot_show(self, target_name: str) -> None:
         """The first ruling made a loud report the whole protection against another method's
         same-named files having been overwritten by the write that just succeeded. Step 4 of this
@@ -978,7 +978,7 @@ class TestPipelexIntegrateSkill:
         check`, precisely so a hosted-API consumer has a gate without installing `pipelex`. Step 10 used
         to tell that consumer no gate existed; it now installs one shaped like the TypeScript branch.
         """
-        body = self.render("prod")  # rendered: step 8's floors and step 10's skill directory are template variables
+        body = self.render("claude")  # rendered: step 8's floors and step 10's skill directory are template variables
         python_branch = self.the_line(body, "- `python-pydantic`: `node ")
         assert 'node "${CLAUDE_SKILL_DIR}/scripts/copy-gate.mjs" codegen_check.py' in python_branch
         wiring = self.the_line(body, "into the project's existing gate as the language reference shows")
@@ -1394,7 +1394,7 @@ class TestPipelexIntegrateSkill:
         typescript_paths = [line.strip().split(" — ")[0] for line in typescript.stderr.splitlines() if line.strip().startswith("stale-source: ")]
         assert python_paths == typescript_paths, f"python: {python.stderr}\ntypescript: {typescript.stderr}"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_a_bundles_template_files_are_passed_sent_and_recorded(self, target_name: str) -> None:
         """A bundle sent as content loads only with the template files its `PipeDocGen` steps name, so the skill
         passes them to the workshop, and the call site sends them inside the method's tree, the whole bundle
@@ -1890,7 +1890,7 @@ class TestPipelexIntegrateSkill:
         # Rendered, not the template: the template spells `{{ floors.pipelex_sdk_js }}`, and what this
         # test is about is the number a user reads. A floor that rendered as the empty string — Jinja's
         # answer to a misspelled key — fails here as well as in `check_version_floors`.
-        body = self.render("prod")
+        body = self.render("claude")
         step_8 = self.the_line(body, "With the project's package manager, at least:")
         clause = re.search(r"at least: `zod`, `@pipelex/sdk` (\S+) \(`ts-zod`\)", step_8)
         assert clause, "step 8 names no @pipelex/sdk floor"
@@ -1932,7 +1932,7 @@ class TestPipelexIntegrateSkill:
         assert re.findall(r"`@pipelex/sdk` (\d+\.\d+\.\d+)", entries[0]) == [self.TYPESCRIPT_SDK_FLOOR]
 
         # What a user installs: the committed skill of every target carries step 8's floor.
-        for target_name in ("prod", "codex", "mistral-vibe"):
+        for target_name in ("claude", "codex", "mistral"):
             config = load_target_config(self.REPO_ROOT / "targets", target_name)
             installed = (resolve_output_dir(self.REPO_ROOT, config.source) / "skills" / "pipelex-integrate" / "SKILL.md").read_text(encoding="utf-8")
             assert f"at least: `zod`, `@pipelex/sdk` {self.TYPESCRIPT_SDK_FLOOR} (`ts-zod`)" in installed, target_name
@@ -1948,7 +1948,7 @@ class TestPipelexIntegrateSkill:
         the raised runtime refuses as a former release's is brought along by `pipelex migrate --yes`, never by the
         bare command, whose own terminal question an agent's shell cannot answer."""
         floor = load_version_floors(self.REPO_ROOT)["pipelex"]
-        for target_name in ("prod", "codex", "mistral-vibe"):
+        for target_name in ("claude", "codex", "mistral"):
             body = self.render(target_name)
             step_8 = self.the_line(body, "With the project's package manager, at least:")
             assert f"`pipelex` {floor} (`python-structures`)" in step_8, target_name
@@ -1973,7 +1973,7 @@ class TestPipelexIntegrateSkill:
         assert "a `python-structures` project's `pipelex`, pinned below step 8's floor, raised as step 8 raises it, with no question" in left_alone
 
         # The question is gone from every file the skill reads, not only reworded: no ask, no changelog summary, no preview.
-        for where, text in (("SKILL.md", self.render("prod")), ("python.md", python), ("refresh.md", self.reference("refresh.md"))):
+        for where, text in (("SKILL.md", self.render("claude")), ("python.md", python), ("refresh.md", self.reference("refresh.md"))):
             for gone in (
                 "ask before raising",
                 "pipelex/blob/main/CHANGELOG.md",
@@ -2012,7 +2012,7 @@ class TestPipelexIntegrateSkill:
         "and installs it when the project has none"
     )
 
-    @pytest.mark.parametrize("target_name", ["source", "prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["source", "claude", "codex", "mistral"])
     def test_refresh_brings_the_gate_up_to_date_and_registers_the_refreshed_method(self, target_name: str) -> None:
         """Refresh re-checks the gate as step 10 would install it — script present, script current, the refreshed
         directory registered — and leaves every other method's tree and registration alone."""
@@ -2040,7 +2040,7 @@ class TestPipelexIntegrateSkill:
         "and leave the project's own format check failing on `scripts/`"
     )
 
-    @pytest.mark.parametrize("target_name", ["template", "prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["template", "claude", "codex", "mistral"])
     def test_the_copied_gate_script_is_excluded_like_the_generated_tree(self, target_name: str) -> None:
         """The gate script is copied verbatim and refresh re-copies one that differs byte for byte from the
         reference, while refresh never runs the formatter. Left inside a project's `ruff format --check` or
@@ -2101,7 +2101,7 @@ class TestPipelexIntegrateSkill:
         for reference, text in (("python.md", python), ("typescript.md", typescript)):
             assert self.GATE_SCRIPT_EXCLUSION_REASON in text, f"{target_name}: references/{reference} no longer says why the script is excluded"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_gate_is_copied_from_the_skill_directory_by_its_script(self, target_name: str) -> None:
         """Phase 0 of the size diet found Vibe copying the gate by reading it and writing it back through the
         model's own output — identical only by luck, and capped at the tool's size. A verbatim copy is a script
@@ -2111,7 +2111,7 @@ class TestPipelexIntegrateSkill:
         use, because neither harness substitutes anything in a skill body."""
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         body = self.render(target_name)
-        if target_name == "prod":
+        if target_name == "claude":
             skill_dir = "${CLAUDE_SKILL_DIR}"
             assert "<skill-dir>" not in body
             # Claude Code substitutes `$ARGUMENTS` and `$N` in a skill body; its skill-directory token is neither.
@@ -2146,7 +2146,7 @@ class TestPipelexIntegrateSkill:
             head = (self.REFERENCES_DIR / script).read_text(encoding="utf-8").splitlines()[:2]
             assert any(line.endswith("SPDX-License-Identifier: MIT-0") for line in head), f"{script} lost its MIT-0 line"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_each_branch_is_pointed_at_where_it_is_taken(self, target_name: str) -> None:
         """Box A of the size diet: a branch moves to a reference only behind a pointer placed at the decision
         point, read before acting — a pointer only in the closing index is a caveat that will not be read."""
@@ -2177,7 +2177,7 @@ class TestPipelexIntegrateSkill:
             first_paragraph = self.reference(name).split("\n\n")[1]
             assert first_paragraph.startswith("Read this "), f"references/{name} does not open with its entry condition"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_skill_and_its_references(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         body = self.render(target_name)
@@ -2186,7 +2186,7 @@ class TestPipelexIntegrateSkill:
         assert "{{" not in body
         for rule in self.RULES:
             assert body.count(rule) == 1, f"{target_name}: {rule!r} is stated {body.count(rule)} times"
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"{CLAUDE_TOOL_PREFIX}mthds_codegen" in body
             assert "none means offering `/pipelex-scaffold`" in body
         else:
@@ -2197,7 +2197,7 @@ class TestPipelexIntegrateSkill:
         for reference in self.REFERENCES:
             assert (references_dir / reference).is_file(), f"{target_name}: missing references/{reference}"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_committed_references_match_the_source_byte_for_byte(self, target_name: str) -> None:
         """The references are executable know-how, and the committed target copies are the ones a
         user installs — so compare against those, not against a fresh `copytree` into a tmp dir,

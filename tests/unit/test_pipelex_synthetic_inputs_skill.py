@@ -21,7 +21,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.platform_shell import remove_printed_temp_dir, run_in_platform_shell
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexSyntheticInputsSkillShape:
@@ -152,7 +152,7 @@ class TestPipelexSyntheticInputsSkillShape:
         OpenDocument file is read as the PDF the platform converts it to, since the extractors and models that read Office
         files read only the modern formats, so its test file is a `pdf`, which exercises the reader but not the
         conversion's losses."""
-        body = self.render("prod")
+        body = self.render("claude")
         rule = self.the_line(body, "A `Document` whose originals are `.docx`, `.xlsx` or `.pptx` files")
         assert "is one like them, or a `pdf` when the caller asks." in rule
         assert "A legacy or OpenDocument original (`.doc`, `.xls`, `.ppt`, `.odt`, `.ods`, `.odp`) gets a `pdf`" in rule
@@ -238,7 +238,7 @@ class TestPipelexSyntheticInputsSkillShape:
         constants map from it."""
         body = self.render(target_name)
         assert "and an `xlsx`'s layout" in self.the_line(body, "- `constraints`:")
-        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         assert "**A workbook's layout follows the steps that take it**" in synthetic
         assert "`layout: plain, sheet: Feuil1, header_row: 3, totals: yes`" in synthetic
         assert "`layout: table, name: Expenses`" in synthetic
@@ -267,7 +267,7 @@ class TestPipelexSyntheticInputsSkillShape:
         assert "prints this invocation's temporary directory" in self.the_line(body, "**Rung 1 — `uv --version` answers**")
         assert "./inputs/" not in body
         assert ".gitignore` holding `*`" not in body, "nothing the factory writes by default lies in a tree it must mark"
-        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         assert "`<tmp>` being a temporary directory made once for the preparation with `node -p " in synthetic
         assert "For a case's copies, `<output_dir>/inputs/` stands in for `<tmp>`" in synthetic
         assert "No `target` lies beside the method" in synthetic
@@ -292,7 +292,7 @@ class TestPipelexSyntheticInputsSkillShape:
         assert command == """node -p "require('fs').mkdtempSync(require('path').join(require('os').tmpdir(), 'synth-'))\""""
         assert command.count('"') == 2, "a double quote inside the script does not survive Windows PowerShell 5.1"
         node = shutil.which("node")
-        if node is None or target_name != "prod":
+        if node is None or target_name != "claude":
             return  # the wording holds on every target; the command itself runs once, where Node is installed
         result = run_in_platform_shell(command, cwd=tmp_path)
         assert result.returncode == 0, result.stderr
@@ -325,7 +325,7 @@ class TestPipelexSyntheticInputsSkillShape:
     def test_the_verify_step_matches_the_harness(self, target_name: str) -> None:
         """Only Claude Code has a tool that shows the model an image; elsewhere the check stands on its own."""
         verify = self.the_line(self.render(target_name), "Reopen the file with its reference's verify command")
-        if target_name == "prod":
+        if target_name == "claude":
             assert "view a PNG with the `Read` tool" in verify
             assert "Open a PNG if the harness can display images" not in verify
         else:

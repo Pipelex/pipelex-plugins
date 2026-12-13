@@ -14,7 +14,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 
 
@@ -115,7 +115,7 @@ class TestPipelexLabSkill:
         assert "# Experiment with a method" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert "cross-skill invocation" not in body
         else:
             assert "mcp__" not in body
@@ -196,7 +196,7 @@ class TestPipelexLabSkill:
         """The lab hands every run to `/pipelex-run`, which owns the credit guard and the run id, and every fix to
         `/pipelex-edit` or `/pipelex-design`. So on Claude it pre-approves the tools that read a run and none that
         starts one, saves a method or validates a bundle."""
-        frontmatter = render("prod").split("\n---\n", 1)[0]
+        frontmatter = render("claude").split("\n---\n", 1)[0]
         tools = re.findall(rf"{re.escape(CLAUDE_TOOL_PREFIX)}(\w+)", frontmatter)
         assert sorted(tools) == ["mthds_download_artifacts", "mthds_run_results", "mthds_run_status"]
 
@@ -204,14 +204,14 @@ class TestPipelexLabSkill:
         """Framing and setting up need only files, so an absent workshop stops the loop and nothing before it. That
         is not the hard stop `MCP_SKILLS` asserts in `test_gen_skill_docs.py`, and the stop's recovery is the shared
         connection reference."""
-        requirements = render("prod").split("## Requirements", 1)[1].split("\n## ", 1)[0]
+        requirements = render("claude").split("## Requirements", 1)[1].split("\n## ", 1)[0]
         assert "frame and set up, then stop before the loop" in requirements
         assert "](../shared/credentials.md#the-tool-is-absent)" in requirements
 
     def test_the_loop_has_every_stop_the_ruling_bounds_it_with(self) -> None:
         """DB5 was ruled an autonomous loop, bounded by stops rather than by a go per round. Each stop is one numbered
         item of the list that ends the turn, so none can drift into prose a model skims past."""
-        loop = the_move(render("prod"), 3)
+        loop = the_move(render("claude"), 3)
         stops = loop.split("**The loop stops, and ends the turn on the scorecard**, when:", 1)[1]
         numbered = re.findall(r"^(\d+)\. ", stops, flags=re.MULTILINE)
         assert numbered == [str(n) for n in range(1, 8)], f"the loop's stops are numbered {numbered}"

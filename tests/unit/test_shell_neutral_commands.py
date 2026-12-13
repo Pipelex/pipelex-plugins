@@ -20,10 +20,10 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).parents[2]
-INTEGRATE = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-integrate"
+INTEGRATE = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-integrate"
 COPY_GATE = INTEGRATE / "scripts" / "copy-gate.mjs"
-USER_DATA = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "user-data.md"
-SYNTHETIC = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md"
+USER_DATA = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "user-data.md"
+SYNTHETIC = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "synthetic.md"
 MARKER = "Copied verbatim into a project by /pipelex-integrate"
 GATES = ("codegen-check.mjs", "codegen_check.py")
 
@@ -101,7 +101,7 @@ class TestShellNeutralCommands:
         for target, skill_dir in (
             ("pipelex-code-codex", "<skill-dir>"),
             ("pipelex-code-vibe", "<skill-dir>"),
-            ("pipelex-code", "${CLAUDE_SKILL_DIR}"),
+            ("pipelex-code-claude", "${CLAUDE_SKILL_DIR}"),
         ):
             body = (REPO_ROOT / target / "skills" / "pipelex-integrate" / "SKILL.md").read_text(encoding="utf-8")
             for gate in GATES:

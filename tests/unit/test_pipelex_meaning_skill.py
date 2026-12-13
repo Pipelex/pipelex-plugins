@@ -22,7 +22,7 @@ import pytest
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 SHAPES = REPO_ROOT / "skills" / "pipelex-meaning" / "references" / "shapes.md"
 CHECK_MJS = REPO_ROOT / "templates" / "hooks" / "assets" / "check.mjs"
@@ -182,7 +182,7 @@ class TestTheHandOffs:
     @staticmethod
     def reaches_meaning(target_name: str, line: str) -> bool:
         """Claude invokes a sibling skill; Codex and Vibe have no cross-skill invocation, so they open its file."""
-        if target_name == "prod":
+        if target_name == "claude":
             return "invoke `/pipelex-meaning`" in line
         return "open `../pipelex-meaning/SKILL.md` and follow it" in line and "invoke" not in line
 

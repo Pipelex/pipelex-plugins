@@ -8,7 +8,7 @@ Foundational decisions are recorded in `docs/decisions.md`. The README is the fr
 
 ## Brand boundaries
 
-The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude) and `pipelex-agent/` (Agent Plugins 1.0). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
+The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code-claude/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude) and `pipelex-agent/` (Agent Plugins 1.0). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
 
 ## Repository Structure
 
@@ -29,9 +29,9 @@ packaging/
 └── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL; the public marketplace lists the Pipelex plugin only once production serves the build tools
 targets/
 ├── defaults.toml              # Shared template variable defaults (trimmed set)
-├── prod.toml                  # Claude prod target config (version, identity)
+├── claude.toml                # Claude Code target config (version, identity)
 ├── codex.toml                 # Codex target config (version, identity)
-├── mistral-vibe.toml          # Mistral Vibe target config (version, identity)
+├── mistral.toml               # Mistral Vibe target config (version, identity)
 └── pipelex.toml               # The Pipelex plugin: two packages, the Pipelex MCP's tool names, its address and dev variant, the split reference
 templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-plugin/
@@ -109,7 +109,7 @@ skills/                        # SOURCE OF TRUTH for static (non-templated) skil
 ├── pipelex-catalog/references/                         # python.md — which .py files a PipeFunc bundle sends, read at Save step 3; link-file.md — a save whose link write failed; conflict.md — a save refused at expected_updated_at, or a restore of a pulled version; unknown-id.md — a miss or a problem at method_id, from a save, a publish or a pull, told apart by its code; each read on its condition
 ├── pipelex-integrate/references/                       # typescript.md, python.md — detection, call-site templates, list narrowing, what the results carry; refresh.md, harness.md, signature-fallback.md, orphans.md, gate-failures.md — the branches, each read on its condition; codegen-check.mjs, codegen_check.py — the offline gates copied into TS and python-pydantic projects
 └── pipelex-scaffold/                                   # references/: initializers.md, the ecosystem initializers and the env verdict's words; uncreated-copy.md, a method-app copy `npm run create` has not run in; version-managers.md and github.md; each read on its condition; scripts/: commit-pristine.mjs and write-env-file.mjs, the initializer branch's pristine commit and env file, read-copy-git.mjs, the uncreated copy's git reading, discard-copy.mjs, which deletes a declined preview's copy, plane.mjs, which names the plane a new method app runs against for the report, and method-app.mjs, which runs the initializer and the copy's `npm run create` from a request file the agent writes, all run by path
-pipelex-code/                  # The Pipelex Code plugin for Claude Code (generated, checked in)
+pipelex-code-claude/           # The Pipelex Code plugin for Claude Code (generated, checked in)
 pipelex-code-codex/            # The Pipelex Code plugin for Codex (generated, checked in)
 pipelex-code-vibe/             # The Pipelex Code plugin for Mistral Vibe, native (generated, checked in; plugin.json at its root with the ai.mistral.vibe extension; its hook in ai.mistral.vibe/hooks.toml; linked into ~/.vibe/plugins/pipelex-code; mcp/vibe-mcp.toml appended to the user's config)
 pipelex/                       # The Pipelex plugin for Claude hosts (generated, checked in; .claude-plugin/plugin.json, .mcp.json naming the Pipelex MCP)
@@ -143,7 +143,7 @@ Another repository renders these skills from a target file and templates of its 
 ### Key commands
 
 ```bash
-make build           # Build all targets (prod + codex + mistral-vibe + pipelex)
+make build           # Build all targets (claude + codex + mistral + pipelex)
 make zips            # Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev Pipelex MCP)
 make check-shared    # Shared checks + template freshness + lint/type checks
 make check-claude    # Claude marketplace consistency checks
@@ -153,7 +153,7 @@ make agent-check     # Full quality gate for agents (fix imports + format + lint
 make test            # Run unit tests
 make test-recipes    # Execute the shipped synthetic-inputs recipes (opt-in; runs uv, downloads packages)
 make agent-test      # Run unit tests quietly (a summary line on success, the output on failure) — what CI runs; agents leave the whole suite to CI
-make gen-skill-docs  # Build default target (prod); use TARGET=codex for others
+make gen-skill-docs  # Build default target (claude); use TARGET=codex for others
 make vendor-hook     # Rebuild check.mjs in ../pipelex-sdk/js and copy it into templates/hooks/assets/
 make check-hook-fresh  # Release gate: fail when check.mjs is behind npm's tools-wasm or a rebuild in ../pipelex-sdk/js
 make check-outside-smoke  # Build the package and run its pipelex-plugins-render --check on a copy of the smoke fixture (CI runs it)
@@ -197,7 +197,7 @@ Deliberately **not** carried over from `mthds-plugins`: `min_mthds_version`, `en
 
 ### Version management
 
-- **Plugin version**: source of truth is `targets/prod.toml [plugin].version`; `pipelex-code/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their target TOMLs.
+- **Plugin version**: source of truth is `targets/claude.toml [plugin].version`; `pipelex-code-claude/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their target TOMLs.
 - **Marketplace version**: `.claude-plugin/marketplace.json metadata.version` — bumped on any release.
 - Versions start at **0.1.0**.
 
@@ -212,9 +212,9 @@ To dogfood local changes instead of the published GitHub plugin, point the `pipe
 /reload-plugins
 ```
 
-The marketplace serves the **prod** output (`pipelex-code/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
+The marketplace serves the `claude` target's output (`pipelex-code-claude/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
 
-Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code`.
+Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code-claude`.
 
 ## PostToolUse Hook — CLI-free wasm+API pipeline
 

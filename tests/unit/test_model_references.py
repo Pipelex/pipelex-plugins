@@ -14,7 +14,7 @@ import pytest
 from scripts.gen_skill_docs import load_target_config, render_templates
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 SECTION_HEADING = "### Model references"
 ANCHOR = "../shared/writing-mthds.md#model-references"
@@ -180,7 +180,7 @@ class TestModelReferences:
     @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit"])
     def test_the_writing_skills_pre_approve_the_lookup_on_claude(self, skill: str) -> None:
         """A read-only lookup that prompts on its first call is friction in the skills that write models."""
-        frontmatter = skill_body("prod", skill).split("\n---\n", 1)[0]
+        frontmatter = skill_body("claude", skill).split("\n---\n", 1)[0]
         assert f"  - {CLAUDE_TOOL_PREFIX}mthds_models" in frontmatter
 
     @pytest.mark.parametrize(
@@ -188,7 +188,7 @@ class TestModelReferences:
     )
     def test_no_other_skill_declares_the_lookup(self, skill: str) -> None:
         """Only design and edit write a `model` field; the other readers of the language reference never call it."""
-        assert f"{CLAUDE_TOOL_PREFIX}mthds_models" not in skill_body("prod", skill)
+        assert f"{CLAUDE_TOOL_PREFIX}mthds_models" not in skill_body("claude", skill)
 
 
 def extract_section(target_name: str) -> str:

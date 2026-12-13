@@ -4,10 +4,10 @@ How to build the plugin from its templates, check it, and run a change in your o
 
 ## The build
 
-The plugin is rendered from the Jinja2 templates in `templates/`, with the variables in `targets/`, into checked-in outputs: the Pipelex Code plugin's `pipelex-code/` for Claude Code, `pipelex-code-codex/` for Codex and `pipelex-code-vibe/` for Mistral Vibe, and the Pipelex plugin's `pipelex/` for Claude hosts and `pipelex-agent/` for ChatGPT ([build-targets.md](build-targets.md), "The Pipelex plugin"). Never edit a generated output directly; the next build overwrites it, and `make check` fails while it differs from its source. Nor add a file to one: the build owns those directories and removes whatever no template or source produces, a `.j2` template and a file git ignores aside, so a file added there by hand is gone after the next build.
+The plugin is rendered from the Jinja2 templates in `templates/`, with the variables in `targets/`, into checked-in outputs: the Pipelex Code plugin's `pipelex-code-claude/` for Claude Code, `pipelex-code-codex/` for Codex and `pipelex-code-vibe/` for Mistral Vibe, and the Pipelex plugin's `pipelex/` for Claude hosts and `pipelex-agent/` for ChatGPT ([build-targets.md](build-targets.md), "The Pipelex plugin"). Never edit a generated output directly; the next build overwrites it, and `make check` fails while it differs from its source. Nor add a file to one: the build owns those directories and removes whatever no template or source produces, a `.j2` template and a file git ignores aside, so a file added there by hand is gone after the next build.
 
 ```bash
-make build           # render every target (prod, codex, mistral-vibe, pipelex)
+make build           # render every target (claude, codex, mistral, pipelex)
 make check           # template freshness, marketplace and version consistency, lint and type checks
 make agent-check     # fix unused imports, format and lint, then make check
 make agent-test      # the unit tests, quiet unless one fails
@@ -44,12 +44,12 @@ Point the `pipelex-plugins` marketplace at this checkout. Removing a marketplace
 /reload-plugins
 ```
 
-The marketplace serves the prod output, `pipelex-code/`. After each edit, run `make build`, then `/reload-plugins`.
+The Claude marketplace serves the `claude` target's output, `pipelex-code-claude/`. After each edit, run `make build`, then `/reload-plugins`.
 
 To try a change for one session without touching your global configuration, start Claude Code with the plugin directory instead:
 
 ```bash
-claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code
+claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code-claude
 ```
 
 To go back to the published plugin, remove the marketplace and add it again as `Pipelex/pipelex-plugins`, as in [the install page](install.md#claude-code).
