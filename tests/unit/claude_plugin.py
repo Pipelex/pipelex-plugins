@@ -28,7 +28,7 @@ CREDENTIAL_PREFIXES = ("PIPELEX_", "CLAUDE_PLUGIN_OPTION_")
 
 
 def copy_built_plugin(parent: Path) -> Path:
-    """The checked-in `pipelex-code-claude/` manifest and hooks, copied to `<parent>/plug in/pipelex-code`, which the build keeps fresh."""
+    """The checked-in `pipelex-code-claude/` manifest and hooks, copied to `<parent>/plug in/pipelex-code-claude`, which the build keeps fresh."""
     root = parent / SPACED_ROOT_NAME / BUILT_PLUGIN.name
     for name in (".claude-plugin", "hooks"):
         shutil.copytree(BUILT_PLUGIN / name, root / name)
