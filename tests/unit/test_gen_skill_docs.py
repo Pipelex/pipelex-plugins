@@ -151,7 +151,7 @@ def _create_shared_templates(templates_dir: Path) -> None:
 
 @pytest.fixture()
 def template_tree(tmp_path: Path) -> Path:
-    """Create a minimal repo with templates/, one skill, and a prod target."""
+    """Create a minimal repo with templates/, one skill, and a claude target."""
     templates_dir = tmp_path / "templates"
     shared = templates_dir / "skills" / "shared"
     shared.mkdir(parents=True)
@@ -179,7 +179,7 @@ def template_tree(tmp_path: Path) -> Path:
     targets_dir = tmp_path / "targets"
     targets_dir.mkdir()
     (targets_dir / "defaults.toml").write_text('[vars]\nmarketplace_name = "pipelex-plugins"\nplatform = "claude"\n')
-    (targets_dir / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
+    (targets_dir / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
 
     return tmp_path
 
@@ -230,11 +230,11 @@ def _create_codex_tree(tmp_path: Path) -> Path:
         '[vars.mcp_server.user_config.api_key]\ntype = "string"\ntitle = "Pipelex API key"\ndescription = "Key."\nsensitive = true\n\n'
         '[vars.mcp_server.user_config.base_url]\ntype = "string"\ntitle = "Pipelex API base URL"\ndescription = "URL."\n'
     )
-    (targets_dir / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
+    (targets_dir / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
     (targets_dir / "codex.toml").write_text(
         '[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex-codex/"\n\n[vars]\nplatform = "codex"\n'
     )
-    (targets_dir / "mistral-vibe.toml").write_text(
+    (targets_dir / "mistral.toml").write_text(
         '[plugin]\nname = "pipelex-vibe"\nversion = "1.0.0"\nsource = "pipelex-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n'
     )
 
@@ -424,7 +424,7 @@ class TestSkillOverlay:
 
     def test_overlay_absent_for_other_target(self, tmp_path: Path) -> None:
         templates_dir = self._write_overlay_skill(tmp_path)
-        assert "OVERLAY" not in self._skill_body(templates_dir, tmp_path, "prod")
+        assert "OVERLAY" not in self._skill_body(templates_dir, tmp_path, "claude")
 
     def test_no_target_name_skips_overlay(self, tmp_path: Path) -> None:
         templates_dir = self._write_overlay_skill(tmp_path)
@@ -433,7 +433,7 @@ class TestSkillOverlay:
 
 class TestGenerate:
     def test_writes_files(self, template_tree: Path) -> None:
-        result = generate(template_tree, "prod")
+        result = generate(template_tree, "claude")
         assert result == 0
         output = template_tree / "pipelex" / "skills" / "pipelex-test" / "SKILL.md"
         assert output.is_file()
@@ -453,12 +453,12 @@ class TestGenerate:
         repository's own files or another target's output would have them deleted; the build and the
         check refuse it instead, and touch nothing."""
         tree = _create_codex_tree(tmp_path / "repo")
-        (tree / "targets" / "prod.toml").write_text(f'[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "{source}"\n')
+        (tree / "targets" / "claude.toml").write_text(f'[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "{source}"\n')
         before = sorted(path for path in tree.rglob("*"))
         with pytest.raises(SystemExit, match=re.escape(refusal)):
-            generate(tree, "prod")
+            generate(tree, "claude")
         with pytest.raises(SystemExit, match=re.escape(refusal)):
-            check_freshness(tree, "prod")
+            check_freshness(tree, "claude")
         assert sorted(path for path in tree.rglob("*")) == before
 
     @pytest.mark.parametrize(("source", "overlap"), [("hooks/", "hooks/"), ("mcp/", "mcp/"), ("hooks/extra/", "hooks/")])
@@ -468,11 +468,11 @@ class TestGenerate:
         pruning then deleted the root target's hook files, leaving `--check` failing with no rebuild able to fix it.
         The root target's top-level directories count as its output, derived from `templates/`."""
         tree = _create_codex_tree(tmp_path / "repo")
-        (tree / "targets" / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "./"\n')
+        (tree / "targets" / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "./"\n')
         (tree / "targets" / "stray.toml").write_text(f'[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "{source}"\n')
-        generate(tree, "prod")
+        generate(tree, "claude")
         before = sorted(path for path in tree.rglob("*"))
-        refusal = f"overlaps the output of target 'prod', which writes {overlap} at the repository root"
+        refusal = f"overlaps the output of target 'claude', which writes {overlap} at the repository root"
         with pytest.raises(SystemExit, match=re.escape(refusal)):
             generate(tree, "stray")
         with pytest.raises(SystemExit, match=re.escape(refusal)):
@@ -485,30 +485,30 @@ class TestGenerate:
         targets_dir = tmp_path / "targets"
         targets_dir.mkdir()
         (targets_dir / "defaults.toml").write_text('[vars]\nmarketplace_name = "pipelex-plugins"\n')
-        (targets_dir / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
+        (targets_dir / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
         with pytest.raises(SystemExit, match="shared template not found"):
-            generate(tmp_path, "prod")
+            generate(tmp_path, "claude")
 
 
 class TestCheckFreshness:
     def test_fresh_passes(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
-        assert check_freshness(template_tree, "prod") == 0
+        generate(template_tree, "claude")
+        assert check_freshness(template_tree, "claude") == 0
 
     def test_stale_fails(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         (template_tree / "pipelex" / "skills" / "pipelex-test" / "SKILL.md").write_text("outdated content\n")
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
 
     def test_missing_md_fails(self, template_tree: Path) -> None:
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
 
     def test_orphaned_md_fails(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         orphan_dir = template_tree / "pipelex" / "skills" / "pipelex-orphan"
         orphan_dir.mkdir()
         (orphan_dir / "SKILL.md").write_text("orphaned content\n")
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
 
     def test_dry_run_no_side_effects(self, template_tree: Path) -> None:
         # Second Claude target (reuses the existing .claude-plugin base).
@@ -556,32 +556,32 @@ class TestCheckFreshness:
         assert check_freshness(tree, "all") == 0
 
     def test_a_retired_skill_leaves_with_its_directory(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         retired = template_tree / "pipelex" / "skills" / "pipelex-retired"
         (retired / "references").mkdir(parents=True)
         (retired / "SKILL.md").write_text("a skill whose template was removed\n", encoding="utf-8")
         (retired / "references" / "branch.md").write_text("its reference\n", encoding="utf-8")
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
 
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         assert not retired.exists()
         assert (template_tree / "pipelex" / "skills" / "pipelex-test" / "SKILL.md").is_file()
-        assert check_freshness(template_tree, "prod") == 0
+        assert check_freshness(template_tree, "claude") == 0
 
     def test_a_target_at_the_repository_root_is_never_pruned(self, template_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
         """The root holds every source beside the output, so a leftover there is reported with the
         cure that works, deleting it, and the build removes nothing."""
-        (template_tree / "targets" / "prod.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "./"\n')
-        generate(template_tree, "prod")
-        assert check_freshness(template_tree, "prod") == 0
+        (template_tree / "targets" / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "./"\n')
+        generate(template_tree, "claude")
+        assert check_freshness(template_tree, "claude") == 0
         leftover = template_tree / "skills" / "pipelex-retired" / "SKILL.md"
         leftover.parent.mkdir(parents=True)
         leftover.write_text("a skill whose template was removed\n", encoding="utf-8")
 
         capsys.readouterr()
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
         assert "ORPHAN: skills/pipelex-retired/SKILL.md (no template produces it: delete it" in capsys.readouterr().out
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         assert leftover.is_file(), "the build pruned the repository root"
 
     def test_a_template_leaked_into_mcp_is_reported_and_never_deleted(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -608,7 +608,7 @@ class TestCheckFreshness:
             pytest.skip("no git on the PATH")
         subprocess.run([git, "init", "-q", str(template_tree)], check=True)
         (template_tree / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         junk = template_tree / "pipelex" / "skills" / ".DS_Store"
         junk.write_bytes(b"\x00\x00\x00\x01Bud1")
         stray = template_tree / "pipelex" / "skills" / "stray.md"
@@ -616,24 +616,24 @@ class TestCheckFreshness:
         assert orphaned_outputs(
             template_tree,
             template_tree / "pipelex",
-            build_target(template_tree, load_target_config(template_tree / "targets", "prod"), dry_run=True).produced,
+            build_target(template_tree, load_target_config(template_tree / "targets", "claude"), dry_run=True).produced,
         ) == [stray]
 
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         assert junk.is_file(), "the build deleted a file git ignores"
         assert not stray.exists()
-        assert check_freshness(template_tree, "prod") == 0
+        assert check_freshness(template_tree, "claude") == 0
 
     def test_a_repository_inside_a_target_is_never_removed(self, template_tree: Path) -> None:
         """A `.git` in an output is a repository's history, which no build prunes, whatever git ignores."""
         git = shutil.which("git")
         if git is None:
             pytest.skip("no git on the PATH")
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         repository = template_tree / "pipelex" / "skills"
         subprocess.run([git, "init", "-q", str(repository)], check=True)
         history = sorted(path for path in (repository / ".git").rglob("*") if path.is_file())
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         assert history
         assert all(path.is_file() for path in history), "the build deleted a repository's history"
 
@@ -665,7 +665,7 @@ class TestCodexDiscoveryMarketplace:
         assert synced.read_text(encoding="utf-8") == canonical
 
     def test_generate_skips_discovery_when_source_absent(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         assert not (template_tree / CODEX_DISCOVERY_MARKETPLACE_DST).exists()
 
     def test_check_freshness_detects_missing_discovery(self, tmp_path: Path) -> None:
@@ -750,7 +750,7 @@ class TestTargetConfig:
 
     def test_load_mistral_vibe_target_config(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "mistral-vibe")
+        config = load_target_config(tree / "targets", "mistral")
         assert config.platform == "mistral-vibe"
         assert config.plugin_name == "pipelex-vibe"
         assert config.include_skills is None
@@ -768,12 +768,12 @@ class TestTargetConfig:
         """
         targets = tmp_path / "targets"
         shutil.copytree(self.REPO_ROOT / "targets", targets)
-        with (targets / "prod.toml").open("a", encoding="utf-8") as prod_toml:
-            prod_toml.write(self.DEV_OVERRIDE)
+        with (targets / "claude.toml").open("a", encoding="utf-8") as claude_toml:
+            claude_toml.write(self.DEV_OVERRIDE)
 
         defaults_server = load_defaults(self.REPO_ROOT / "targets")["mcp_server"]
         assert isinstance(defaults_server, dict)
-        config = load_target_config(targets, "prod")
+        config = load_target_config(targets, "claude")
         assert config.template_vars["mcp_server"] == {**defaults_server, "command": "node", "args": ["../pipelex-code-mcp/dist/main.js"]}
 
         manifest = make_plugin_json(self.REPO_ROOT, config)
@@ -786,7 +786,7 @@ class TestTargetConfig:
                 "env": {"PIPELEX_PLUGIN_API_KEY": "${user_config.api_key}"},
             }
         }
-        rendered = render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, config.template_vars, include_skills=[], target_name="prod")
+        rendered = render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, config.template_vars, include_skills=[], target_name="claude")
         launcher = rendered[self.REPO_ROOT / "hooks" / "launch-pipelex-code-mcp.mjs"]
         hook = rendered[self.REPO_ROOT / "hooks" / "check-mthds.mjs"]
         assert "env.PIPELEX_API_KEY = process.env.PIPELEX_PLUGIN_API_KEY;" in launcher
@@ -802,24 +802,24 @@ class TestTargetConfig:
         user_config = defaults_server["user_config"]
         assert isinstance(user_config, dict)
         assert set(cast("dict[str, object]", user_config)) == {"api_key"}
-        manifest = json.loads((self.REPO_ROOT / "pipelex-code" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((self.REPO_ROOT / "pipelex-code-claude" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         assert set(manifest["userConfig"]) == {"api_key"}
         assert "PIPELEX_PLUGIN_BASE_URL" not in json.dumps(manifest)
 
     def test_a_nested_table_merges_an_array_replaces_and_no_target_aliases_another(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
-        (tree / "targets" / "prod.toml").write_text(
+        (tree / "targets" / "claude.toml").write_text(
             '[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n\n'
             '[vars.mcp_server]\nenv_vars = ["PIPELEX_API_KEY"]\n\n[vars.mcp_server.user_config.api_key]\ntitle = "Key"\n'
         )
         defaults = load_defaults(tree / "targets")
-        prod = load_target_config(tree / "targets", "prod", defaults)
+        claude = load_target_config(tree / "targets", "claude", defaults)
         codex = load_target_config(tree / "targets", "codex", defaults)
 
-        prod_server = prod.template_vars["mcp_server"]
-        assert isinstance(prod_server, dict)
-        assert prod_server["env_vars"] == ["PIPELEX_API_KEY"], "an array replaces the default's, never extends it"
-        assert prod_server["user_config"] == {
+        claude_server = claude.template_vars["mcp_server"]
+        assert isinstance(claude_server, dict)
+        assert claude_server["env_vars"] == ["PIPELEX_API_KEY"], "an array replaces the default's, never extends it"
+        assert claude_server["user_config"] == {
             "api_key": {"type": "string", "title": "Key", "description": "Key.", "sensitive": True},
             "base_url": {"type": "string", "title": "Pipelex API base URL", "description": "URL."},
         }
@@ -850,7 +850,7 @@ class TestPluginManifests:
 
     def test_claude_plugin_json_uses_claude_base(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "prod")
+        config = load_target_config(tree / "targets", "claude")
         plugin_json = make_plugin_json(tree, config)
         assert plugin_json["name"] == "pipelex"
         assert "skills" not in plugin_json
@@ -868,7 +868,7 @@ class TestPluginManifests:
         which surfaces as a config-class "Unauthorized" that hard-stops every
         MCP-backed skill (regressed in 0.3.1, restored here)."""
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "prod")
+        config = load_target_config(tree / "targets", "claude")
         plugin_json = make_plugin_json(tree, config)
         assert plugin_json["userConfig"] == {
             "api_key": {"type": "string", "title": "Pipelex API key", "description": "Key.", "sensitive": True},
@@ -891,7 +891,7 @@ class TestPluginManifests:
         launcher, never `npx` itself, which is a batch file Claude Code cannot
         spawn on Windows; with nothing to promote, the entry carries no env."""
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "prod")
+        config = load_target_config(tree / "targets", "claude")
         mcp_server = config.template_vars["mcp_server"]
         assert isinstance(mcp_server, dict)
         mcp_server.pop("user_config")
@@ -923,7 +923,7 @@ class TestPluginManifests:
 
     def test_claude_plugin_json_without_mcp_server_skips_entry(self, template_tree: Path) -> None:
         """A tree that defines no mcp_server block gets no mcpServers key."""
-        config = load_target_config(template_tree / "targets", "prod")
+        config = load_target_config(template_tree / "targets", "claude")
         plugin_json = make_plugin_json(template_tree, config)
         assert "mcpServers" not in plugin_json
 
@@ -943,7 +943,7 @@ class TestPluginManifests:
         """Vibe reads an Agent Plugins 1.0 manifest at the plugin's root: identity from the target, the rest from
         `.vibe-plugin/plugin-base.json`, and no server, since the workshop is an entry in the user's configuration."""
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "mistral-vibe")
+        config = load_target_config(tree / "targets", "mistral")
         result = build_target(tree, config)
         manifest = tree / "pipelex-vibe" / "plugin.json"
         assert tree / "pipelex-vibe" / ".claude-plugin" / "plugin.json" not in result.files
@@ -963,7 +963,7 @@ class TestPluginManifests:
 
     def test_build_claude_target_writes_claude_plugin_dir(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
-        config = load_target_config(tree / "targets", "prod")
+        config = load_target_config(tree / "targets", "claude")
         result = build_target(tree, config)
         claude_manifest = tree / "pipelex" / ".claude-plugin" / "plugin.json"
         codex_manifest = tree / "pipelex" / ".codex-plugin" / "plugin.json"
@@ -1006,9 +1006,9 @@ class TestSkillFailureDiscipline:
     @pytest.mark.parametrize(
         "target_name, manifest_spawns",
         [
-            ("prod", True),
+            ("claude", True),
             ("codex", True),
-            ("mistral-vibe", False),
+            ("mistral", False),
         ],
     )
     def test_absent_tools_stop_message_matches_platform(self, target_name: str, manifest_spawns: bool) -> None:
@@ -1040,7 +1040,7 @@ class TestSkillFailureDiscipline:
             )
             assert "env" not in absent, f"{target_name}: the entry carries no key, so the stop line sends the user to no env table"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_credential_sentence_names_the_platform_channel(self, target_name: str) -> None:
         """Where the workshop gets its API key from differs per harness, so the
         sentence differs per harness — it used to be shared by Claude and Codex.
@@ -1070,7 +1070,7 @@ class TestSkillFailureDiscipline:
         assert "The pipelex CLI's `pipelex login` saves to the same file, so a key it saved counts too." in body
         assert "the saved one is never consulted until that key is removed or replaced" in body, f"{target_name}: a host key shadows the file"
         assert "skips validating it against the API" in body, f"{target_name}: the hook reads no saved key"
-        if target_name == "prod":
+        if target_name == "claude":
             assert "the key entered in the **plugin configuration**" in body, f"{target_name}: Claude's host key is the plugin configuration's"
             assert "OS keychain" in body, f"{target_name}: say where the configured key is kept"
             assert "Claude Desktop" in body, f"{target_name}: name the host where the shell environment does not exist"
@@ -1187,7 +1187,7 @@ class TestSharedSkillIncludes:
         )
         assert carriers == ["pipelex-design", "pipelex-explain", "pipelex-run"]
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_language_reference_carries_the_same_warning(self, target_name: str) -> None:
         """The language reference is where a designer reads what a PipeFunc is; a
         warning absent there is a warning the author never meets. It used to be a
@@ -1250,7 +1250,7 @@ class TestSharedSkillIncludes:
         ]
         assert offenders == [], f"the ignore check reaches a skill through skills/shared/git-ignore.md.j2 alone: {offenders}"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_submission_convention_names_the_workshop_s_path_containment(self, target_name: str) -> None:
         """`L-260923-019e50`: the local workshop refuses a `{ path }` item that resolves
         outside its own working directory, an absolute one included (`pipelex-code-mcp`,
@@ -1367,7 +1367,7 @@ class TestSharedSkillIncludes:
             for listing in listings:
                 assert listing not in text, f"{reference.relative_to(references)} still lists the bundle's files: {listing!r}"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_a_folder_form_skill_names_files_only_where_the_folder_cannot_go(self, target_name: str) -> None:
         """The structural half of the sweep above, which a rewording cannot slip past: in every skill
         that passes the folder, `files` is named only where the folder cannot go. That is the
@@ -1400,7 +1400,7 @@ class TestSharedSkillIncludes:
                 allowed += 1
             assert body.count("`files`") == allowed, f"{target_name}/{skill} names `files` outside the inline fallback and its known exception"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_save_says_the_catalog_keeps_no_template_file(self, target_name: str) -> None:
         """Design, edit and organize end by saving the linked draft without the bundle's template files, which
         `mthds_save_method` does not take, so the saved draft reports its template missing. The catalog's save says
@@ -1614,7 +1614,7 @@ class TestPipelexRunSkill:
         only a lab case keeps `inputs.json` naming its copies with the prepared values
         beside it. An example still writing a prepared file beside a method, or still
         saying that preparation never rewrites `inputs.json`, teaches the retired layout."""
-        references = self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
+        references = self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references"
         texts = {"SKILL.md.j2": self.inputs_skill} | {path.name: path.read_text(encoding="utf-8") for path in sorted(references.glob("*.md"))}
         for name, text in texts.items():
             for retired in (
@@ -1652,7 +1652,7 @@ class TestPipelexRunSkill:
         assert body.index("Skip the call for the Template strategy") < delete
         assert delete < body.index("Skip the call too **when every file-ish value is already")
         assert delete < body.index("If the user declines, stop before the call")
-        errors = (Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(
+        errors = (Path(__file__).parents[2] / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md").read_text(
             encoding="utf-8"
         )
         assert "the skill's step 5 deleted any earlier one before the call" in errors
@@ -1665,7 +1665,7 @@ class TestPipelexRunSkill:
         upload the same bytes. A directory per list input, its files named by position,
         leaves no name two values can share — and a worked example is what a model
         copies, so none of them may show a list flat under `inputs/`."""
-        references = Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references"
+        references = Path(__file__).parents[2] / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references"
         user_data = (references / "user-data.md").read_text(encoding="utf-8")
         synthetic = (references / "synthetic.md").read_text(encoding="utf-8")
         assert "A list input's files go in a directory named after the input, each named by its position" in user_data
@@ -1680,7 +1680,7 @@ class TestPipelexRunSkill:
         `L-260924-208499` only a lab case gets copies, and a link there names a path on this machine,
         so the case would not run from another clone. A link an earlier preparation left behind is
         replaced by a copy of its target."""
-        user_data = (Path(__file__).parents[2] / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(
+        user_data = (Path(__file__).parents[2] / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "user-data.md").read_text(
             encoding="utf-8"
         )
         assert "or symlink" not in user_data
@@ -1729,7 +1729,7 @@ class TestPipelexRunSkill:
         assert '**"save run X"**' in body
         assert "download the files from run X" not in body
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_run_tools_left_pipelex_inputs(self, target_name: str) -> None:
         """The four run tools are pipelex-run's. A rendered pipelex-inputs that
         still declares them would let it run a method behind the hand-off."""
@@ -1746,7 +1746,7 @@ class TestPipelexRunSkill:
         for tool in ("mthds_run", "mthds_run_status", "mthds_run_results", "mthds_download_artifacts"):
             assert f"{CLAUDE_TOOL_PREFIX}{tool}" not in inputs, f"{target_name}: pipelex-inputs still declares {tool}"
         assert f"`{config.template_vars['skill_prefix']}pipelex-run`" in inputs, f"{target_name}: pipelex-inputs must hand the run over"
-        if target_name == "prod":
+        if target_name == "claude":
             for tool in ("mthds_run", "mthds_run_status", "mthds_run_results", "mthds_download_artifacts"):
                 assert f"{CLAUDE_TOOL_PREFIX}{tool}" in run, f"{target_name}: pipelex-run must declare {tool}"
 
@@ -2135,7 +2135,7 @@ class TestPipelexCatalogSkill:
         assert "publishing to GitHub is another gesture, which no skill here performs" in body
         assert "`/pipelex-integrate` publishes" not in body
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_catalog_tools_are_declared_and_nothing_that_writes_files_is(self, target_name: str) -> None:
         """Pre-approval, not restriction: an unlisted tool still asks, so the narrow
         set is what makes a write in this skill stop for the user. A bare `Bash`
@@ -2151,7 +2151,7 @@ class TestPipelexCatalogSkill:
             target_name=config.name,
         )
         body = next(content for path, content in rendered.items() if path.match("skills/pipelex-catalog/SKILL.md"))
-        if target_name == "prod":
+        if target_name == "claude":
             for tool in ("mthds_list_methods", "mthds_save_method", "mthds_publish_method", "mthds_get_method"):
                 assert f"{CLAUDE_TOOL_PREFIX}{tool}" in body, f"{target_name}: pipelex-catalog must declare {tool}"
             assert "mthds_validate" not in body, f"{target_name}: a save returns its own verdict"
@@ -2181,10 +2181,10 @@ class TestVibeMcpFragment:
         return render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, config.template_vars, include_skills=[], target_name=config.name)
 
     def _fragment(self) -> str:
-        return self._render("mistral-vibe")[self.REPO_ROOT / "mcp" / "vibe-mcp.toml"]
+        return self._render("mistral")[self.REPO_ROOT / "mcp" / "vibe-mcp.toml"]
 
     def test_fragment_declares_the_launcher_from_defaults(self) -> None:
-        config = load_target_config(self.REPO_ROOT / "targets", "mistral-vibe")
+        config = load_target_config(self.REPO_ROOT / "targets", "mistral")
         mcp_server = config.template_vars["mcp_server"]
         assert isinstance(mcp_server, dict)
         servers = tomllib.loads(self._fragment())["mcp_servers"]
@@ -2198,7 +2198,7 @@ class TestVibeMcpFragment:
 
     def test_a_launcher_path_holding_a_space_stays_one_word(self) -> None:
         """Vibe splits a string command with `shlex`, so the fragment renders it as a one-element list (L-260912-0d6469)."""
-        config = load_target_config(self.REPO_ROOT / "targets", "mistral-vibe")
+        config = load_target_config(self.REPO_ROOT / "targets", "mistral")
         launcher: dict[str, object] = {"command": "/opt/Node JS/bin/node", "args": ["/opt/pipelex mcp/main.js"]}
         template_vars: dict[str, TemplateVarValue] = {**config.template_vars, "mcp_server": launcher}
         rendered = render_templates(self.REPO_ROOT / "templates", self.REPO_ROOT, template_vars, include_skills=[], target_name=config.name)
@@ -2242,7 +2242,7 @@ class TestVibeMcpFragment:
     def test_the_hook_ships_in_the_plugin_hooks_file(self) -> None:
         """Vibe 3.0.4 and later run a native plugin's `ai.mistral.vibe/hooks.toml`, so the hook is the plugin's own: one
         `post_tool` hook, not strict, whose command names its interpreter and the plugin root the shell expands."""
-        rendered = self._render("mistral-vibe")
+        rendered = self._render("mistral")
         assert self.REPO_ROOT / "hooks" / "vibe-hooks.toml" not in rendered
         body = rendered[self.REPO_ROOT / "ai.mistral.vibe" / "hooks.toml"]
         hooks = tomllib.loads(body)["hooks"]
@@ -2261,7 +2261,7 @@ class TestVibeMcpFragment:
         base = json.loads((self.REPO_ROOT / ".vibe-plugin" / "plugin-base.json").read_text(encoding="utf-8"))
         assert base["extensions"] == {"ai.mistral.vibe": {"schemaVersion": 1}}
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex"])
     def test_plugin_targets_do_not_ship_the_fragment(self, target_name: str) -> None:
         rendered = self._render(target_name)
         assert not any(path.name == "vibe-mcp.toml" for path in rendered)
@@ -2284,7 +2284,7 @@ class TestPipelexInputsSizeLimitDiscipline:
 
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATE = REPO_ROOT / "templates" / "skills" / "pipelex-inputs" / "SKILL.md.j2"
-    REFERENCE = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
+    REFERENCE = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "prepare-errors.md"
     SIZE_BRANCH = "## `upload_too_large`: a file over the storage size limit"
     NON_SIZE_BRANCH = "## A file the walk could not read or take"
     GUARDRAILS = (
@@ -2332,7 +2332,7 @@ class TestPipelexInputsSizeLimitDiscipline:
         assert "retry only when the documented error policy explicitly permits" in non_size_branch
         assert "don't revalidate it" in non_size_branch
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_same_size_limit_guardrails(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         rendered = render_templates(
@@ -2443,7 +2443,7 @@ class TestAdaptiveDesignSkill:
         assert "**Retain the original contents until the final verdict is restored.**" in body
         assert "restore the retained baseline contents and report the failure" in body
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_adaptive_workflow(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         rendered = render_templates(
@@ -2466,7 +2466,7 @@ class TestAdaptiveDesignSkill:
         assert self.stepwise.startswith("# Signature-driven stepwise construction")
         assert self.reentry.startswith("# Re-entering an existing method")
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_design_is_model_invocable_on_every_platform(self, target_name: str) -> None:
         """The design skill must stay reachable without a slash command.
 
@@ -2572,7 +2572,7 @@ class TestSyntheticInputsSkill:
         assert "leave that one input unfilled, carry on with the others" in inputs
         # The inline recipes moved out wholesale — no second home for "make a file",
         # the synthetic strategy's reference included.
-        synthetic = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
+        synthetic = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "synthetic.md").read_text(encoding="utf-8")
         for text in (inputs, synthetic):
             assert "### PDF Documents" not in text
             assert "## Document Generation" not in text
@@ -2580,7 +2580,7 @@ class TestSyntheticInputsSkill:
             assert "reportlab" not in text
             assert "openpyxl" not in text
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_skill_and_its_references(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         rendered = render_templates(
@@ -2600,7 +2600,7 @@ class TestSyntheticInputsSkill:
         for reference in self.REFERENCES:
             assert (references_dir / reference).is_file(), f"{target_name}: missing references/{reference}"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_delegation_sentence_matches_the_platform(self, target_name: str) -> None:
         """Only Claude Code can invoke a sibling skill; the others are told to
         read it off disk, which the copied-whole plugin directory makes reachable."""
@@ -2613,14 +2613,14 @@ class TestSyntheticInputsSkill:
             target_name=config.name,
         )
         body = next(content for path, content in rendered.items() if path.match("skills/pipelex-inputs/SKILL.md"))
-        if target_name == "prod":
+        if target_name == "claude":
             assert "Invoke it with `/pipelex-synthetic-inputs`." in body
             assert "open `../pipelex-synthetic-inputs/SKILL.md`" not in body
         else:
             assert "open `../pipelex-synthetic-inputs/SKILL.md` and follow it." in body
             assert "Invoke it with `/pipelex-synthetic-inputs`." not in body
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_build_copies_the_references_it_ships(self, target_name: str, tmp_path: Path) -> None:
         """Exercise the copy step, not the committed tree.
 
@@ -2640,7 +2640,7 @@ class TestSyntheticInputsSkill:
                 f"{target_name}: references/{reference} was copied but does not match its source"
             )
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_freshness_catches_a_stale_reference_copy(self, target_name: str, tmp_path: Path) -> None:
         """A reference edited without `make build` must fail `make check`.
 
@@ -2660,7 +2660,7 @@ class TestSyntheticInputsSkill:
         stale.unlink()
         assert any("MISSING" in problem for problem in static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills))
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_orphan_copies_are_reported_and_the_build_clears_them(self, target_name: str, tmp_path: Path) -> None:
         """Both kinds of orphaned copy, and the build's answer to them.
 
@@ -2718,11 +2718,11 @@ class TestSyntheticInputsSkill:
         # `.DS_Store` too: the copy has no git to say it is ignored, so one Finder left in an output
         # directory of the checkout would be an orphan of the copy.
         shutil.copytree(self.REPO_ROOT, tree, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "node_modules", ".DS_Store"))
-        assert check_freshness(tree, "prod") == 0, "the copied tree should start fresh"
+        assert check_freshness(tree, "claude") == 0, "the copied tree should start fresh"
 
-        shipped = tree / "pipelex-code" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
+        shipped = tree / "pipelex-code-claude" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
         shipped.write_text(shipped.read_text(encoding="utf-8") + "\nedited without a rebuild\n", encoding="utf-8")
-        assert check_freshness(tree, "prod") == 1, "a stale reference copy must fail the freshness gate"
+        assert check_freshness(tree, "claude") == 1, "a stale reference copy must fail the freshness gate"
 
 
 class TestPipelexExplainSkill:
@@ -2733,11 +2733,11 @@ class TestPipelexExplainSkill:
 
     REPO_ROOT = Path(__file__).parents[2]
     TEMPLATE = REPO_ROOT / "templates" / "skills" / "pipelex-explain" / "SKILL.md.j2"
-    RENDERED = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "SKILL.md"
+    RENDERED = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-explain" / "SKILL.md"
     # The size diet's phase 6 moved the old step 8 — a catalog id or a published
     # address — to this reference, read before the first call on one; its guards
     # stayed in SKILL.md (`tests/unit/test_skill_guards.py`).
-    NOT_ON_DISK = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
+    NOT_ON_DISK = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md"
 
     # Every pipe type the authoring reference documents. The old skill named
     # eight of them and left PipeCompose out entirely.
@@ -2863,7 +2863,7 @@ class TestPipelexExplainSkill:
 
     def test_the_writing_skills_keep_the_default_tool_list(self) -> None:
         """Box M: explain gets the narrow list, the other skills keep today's."""
-        design = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-design" / "SKILL.md").read_text(encoding="utf-8")
+        design = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-design" / "SKILL.md").read_text(encoding="utf-8")
         frontmatter = design.split("---")[1]
         for tool in ("  - Bash", "  - Read", "  - Write", "  - Edit", "  - Grep", "  - Glob"):
             assert tool in frontmatter, f"the default list lost {tool.strip()}"
@@ -3103,7 +3103,7 @@ class TestEditClassifiesFirstAndTriggersStopColliding:
             body = path.read_text(encoding="utf-8")
             assert "Each skill defines its own default" not in body, path.relative_to(self.REPO_ROOT)
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_modes_inputs_actually_has(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         rendered = render_templates(
@@ -3196,7 +3196,7 @@ class TestHookRendering:
     @pytest.mark.cross_os
     def test_generate_writes_lf_line_endings(self, template_tree: Path) -> None:
         """The build writes `\n` whatever the OS, so a build on Windows matches the checked-in trees byte for byte."""
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         for path in (template_tree / "pipelex").rglob("*"):
             if path.is_file():
                 assert b"\r\n" not in path.read_bytes(), f"{path} was written with CRLF line endings"
@@ -3216,7 +3216,7 @@ class TestHookRendering:
         assert results[asset_output] == STATIC_ASSET_BODIES["hooks/assets/check.mjs"]
 
     def test_generate_writes_static_asset_into_target(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         for name, body in STATIC_ASSET_BODIES.items():
             asset = template_tree / "pipelex" / "hooks" / Path(name).name
             assert asset.is_file()
@@ -3228,9 +3228,9 @@ class TestHookRendering:
             render_templates(template_tree / "templates", template_tree, DEFAULT_VARS)
 
     def test_check_freshness_detects_stale_static_asset(self, template_tree: Path) -> None:
-        generate(template_tree, "prod")
+        generate(template_tree, "claude")
         (template_tree / "pipelex" / "hooks" / "check.mjs").write_text("// stale bundle\n")
-        assert check_freshness(template_tree, "prod") == 1
+        assert check_freshness(template_tree, "claude") == 1
 
     def test_vibe_and_codex_ship_the_static_asset(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
@@ -3254,7 +3254,7 @@ class TestNoShippedSkillNamesAnAbsentSkill:
     """
 
     REPO_ROOT = Path(__file__).parents[2]
-    TARGETS = ("prod", "codex", "mistral-vibe")
+    TARGETS = ("claude", "codex", "mistral")
 
     # A backticked slash command (`/pipelex-design`) and a relative sibling path
     # (`../pipelex-design/SKILL.md`) are the only two ways a body names another skill. The
@@ -3313,7 +3313,9 @@ class TestPublishedAddressTarget:
     @property
     def inputs_address_reference(self) -> str:
         """`pipelex-inputs`' address branch, read at step 1 when the target is a `method_ref` (size diet, phase 3)."""
-        return (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(encoding="utf-8")
+        return (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-inputs" / "references" / "published-address.md").read_text(
+            encoding="utf-8"
+        )
 
     @property
     def run_address_reference(self) -> str:
@@ -3484,7 +3486,7 @@ class TestCatalogIdInEverySkill:
         body = self.skill(skill)
         assert 'include "skills/shared/saved-copy-notice.md.j2"' in body
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_bridge_resumes_at_a_named_step_on_every_target(self, target_name: str) -> None:
         """`catalog_id_bridge_resume` is interpolated bare, and `StrictUndefined`
         is what fails the render when a skill forgets to set it — a guard around
@@ -3704,7 +3706,9 @@ class TestCatalogIdInEverySkill:
         The cause is the not-on-disk reference's since the size diet, and the
         skill's stop row names it through it."""
         body = self.skill("pipelex-explain")
-        reference = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(
+            encoding="utf-8"
+        )
         assert "a local workshop that predates the tool" in reference
         assert "npx -y @pipelex/code-mcp@latest" in reference
         assert "hosted console" not in reference, "the console serves no `mthds_*` tool, so it is no cause of this one's absence"
@@ -3714,7 +3718,9 @@ class TestCatalogIdInEverySkill:
     def test_explain_validates_the_bare_id_where_suffixes_are_refused(self) -> None:
         """A platform that does not resolve versions yet refuses `mt_…@draft`, and its hint says a bare
         id reads the draft there, so the explanation keeps its verdict by validating the bare id."""
-        reference = (self.REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(encoding="utf-8")
+        reference = (self.REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-explain" / "references" / "not-on-disk.md").read_text(
+            encoding="utf-8"
+        )
         assert "A platform that does not resolve versions yet refuses the suffix" in reference
         assert "validate the bare id then" in reference
 
@@ -3803,7 +3809,7 @@ class TestRenderedFrontmatterShape:
 
     REPO_ROOT = Path(__file__).parents[2]
 
-    @pytest.mark.parametrize("target", ["pipelex-code", "pipelex-code-codex", "pipelex-code-vibe"])
+    @pytest.mark.parametrize("target", ["pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"])
     def test_no_blank_line_inside_the_frontmatter(self, target: str) -> None:
         for skill_md in sorted((self.REPO_ROOT / target / "skills").glob("*/SKILL.md")):
             text = skill_md.read_text(encoding="utf-8")

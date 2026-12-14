@@ -9,7 +9,7 @@
 # else — `dev`, or a branch below it in a stack — runs no job and is checked
 # against nothing.
 #
-# The version of record is `targets/prod.toml`'s `[plugin].version`, which the
+# The version of record is `targets/claude.toml`'s `[plugin].version`, which the
 # repo's CLAUDE.md names the source of truth; `make check` is what holds every
 # other target and the Claude marketplace to it, so this workflow checks the one
 # thing that has nowhere else to be checked — that the number in the files and
@@ -17,7 +17,7 @@
 # outside the /release skill's own procedure compared them.
 #
 # Follows ../pipelex-sdk-js/.github/workflows/version-check.yml, reading
-# `targets/prod.toml` where that one reads `package.json`. All PR refs travel
+# `targets/claude.toml` where that one reads `package.json`. All PR refs travel
 # through env: and are never interpolated into a shell command, because a fork's
 # branch name is attacker-controlled text.
 name: Version check
@@ -61,7 +61,7 @@ jobs:
       - name: Read PR version
         id: pr_version
         run: |
-          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/prod.toml").read_text())["plugin"]["version"])')
+          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/claude.toml").read_text())["plugin"]["version"])')
           # No `ref:` is passed to the checkout above, so what this reads is the
           # pull request's merge commit — the tree that would land — and not its
           # head. Either way the value is somebody else's file, so it is validated
@@ -69,7 +69,7 @@ jobs:
           # otherwise write extra keys into $GITHUB_OUTPUT, and anything
           # non-numeric would reach the comparison below as a shell error.
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::targets/prod.toml [plugin].version is not an X.Y.Z version: $VERSION"
+            echo "::error::targets/claude.toml [plugin].version is not an X.Y.Z version: $VERSION"
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -100,7 +100,9 @@ jobs:
         env:
           PR_VERSION: ${{ steps.pr_version.outputs.version }}
         run: |
-          MAIN_VERSION=$(git show "origin/${BASE_BRANCH}:targets/prod.toml" \
+          # `main` holds the version in `targets/prod.toml`, the file's name until then, up to the first
+          # release that carries `targets/claude.toml`.
+          MAIN_VERSION=$({ git show "origin/${BASE_BRANCH}:targets/claude.toml" 2>/dev/null || git show "origin/${BASE_BRANCH}:targets/prod.toml"; } \
             | python3 -c 'import sys,tomllib;print(tomllib.loads(sys.stdin.read())["plugin"]["version"])')
           if [[ ! "$MAIN_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "::error::the version on $BASE_BRANCH is not an X.Y.Z version: $MAIN_VERSION"
@@ -133,7 +135,7 @@ jobs:
           RELEASE_VERSION: ${{ steps.base.outputs.target_release_version }}
         run: |
           if [[ "$PR_VERSION" != "$RELEASE_VERSION" ]]; then
-            echo "::error::targets/prod.toml version ($PR_VERSION) does not match target release branch (release/v$RELEASE_VERSION)."
+            echo "::error::targets/claude.toml version ($PR_VERSION) does not match target release branch (release/v$RELEASE_VERSION)."
             exit 1
           fi
 
@@ -144,6 +146,6 @@ jobs:
           RELEASE_VERSION: ${{ steps.source.outputs.source_release_version }}
         run: |
           if [[ "$PR_VERSION" != "$RELEASE_VERSION" ]]; then
-            echo "::error::targets/prod.toml version ($PR_VERSION) does not match source release branch (release/v$RELEASE_VERSION)."
+            echo "::error::targets/claude.toml version ($PR_VERSION) does not match source release branch (release/v$RELEASE_VERSION)."
             exit 1
           fi

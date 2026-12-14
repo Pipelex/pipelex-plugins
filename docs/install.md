@@ -176,7 +176,7 @@ The last line is the login from [Before you start](#before-you-start), which sav
 claude plugin marketplace remove pipelex-plugins
 ```
 
-**From a clone, for development.** The repository holds the built plugin, so a clone runs as it is, with no build step, which matters on Windows, where there is no `make`. In a session, run `/plugin marketplace add C:\path\to\pipelex-plugins`, then `/plugin install pipelex-code@pipelex-plugins` and `/reload-plugins`, after removing the published marketplace if you added it. For one session only, start `claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex-code"`, with the quotes, so a path holding a space stays whole. [The development page](development.md#claude-code) has the rest.
+**From a clone, for development.** The repository holds the built plugin, so a clone runs as it is, with no build step, which matters on Windows, where there is no `make`. In a session, run `/plugin marketplace add C:\path\to\pipelex-plugins`, then `/plugin install pipelex-code@pipelex-plugins` and `/reload-plugins`, after removing the published marketplace if you added it. For one session only, start `claude --plugin-dir "C:\path\to\pipelex-plugins\pipelex-code-claude"`, with the quotes, so a path holding a space stays whole. [The development page](development.md#claude-code) has the rest.
 
 **WSL.** Inside WSL the plugin behaves as on Linux, provided Claude Code and Node.js 24.14.1 or later are both installed inside WSL: a Node.js installed on Windows does not serve it. Run the login inside WSL as well, since WSL has a home folder of its own.
 

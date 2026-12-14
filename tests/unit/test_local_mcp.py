@@ -253,9 +253,9 @@ class TestClaudeCopy:
         copy = render_claude_copy(repo, launcher)
         assert copy == repo / LOCAL_DIR_NAME / workshop_key(launcher) / "pipelex-code"
 
-        shipped_config = load_target_config(repo / "targets", "prod")
+        shipped_config = load_target_config(repo / "targets", "claude")
         write_files(build_target(repo, shipped_config).files)
-        shipped_dir = repo / "pipelex-code"
+        shipped_dir = repo / "pipelex-code-claude"
         server = shipped_config.template_vars["mcp_server"]
         assert isinstance(server, dict)
         shipped = Launcher(command=str(server["command"]), args=[str(arg) for arg in cast("list[object]", server["args"])], label="shipped")

@@ -1,5 +1,5 @@
 # Tags a release when its merge lands on `main`: the annotated tag `vX.Y.Z`, read from
-# `targets/prod.toml`'s `[plugin].version`, on the merge commit. The marketplace still serves
+# `targets/claude.toml`'s `[plugin].version`, on the merge commit. The marketplace still serves
 # `main` itself; the tag is the pin an outside target renders the skills at
 # (`uvx --from git+https://github.com/Pipelex/pipelex-plugins@vX.Y.Z pipelex-plugins-render`),
 # and the release skill's "What ships" section names this workflow and the tag, which
@@ -50,11 +50,11 @@ jobs:
         with:
           fetch-depth: 0 # the tag list, and the commit before the push, to know what is already tagged and what changed
 
-      - name: Read the version from targets/prod.toml
+      - name: Read the version from targets/claude.toml
         run: |
-          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/prod.toml").read_text())["plugin"]["version"])')
+          VERSION=$(python3 -c 'import tomllib,pathlib;print(tomllib.loads(pathlib.Path("targets/claude.toml").read_text())["plugin"]["version"])')
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::targets/prod.toml [plugin].version is not an X.Y.Z version: $VERSION"
+            echo "::error::targets/claude.toml [plugin].version is not an X.Y.Z version: $VERSION"
             exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
@@ -64,7 +64,9 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          PREVIOUS=$(git show "$BEFORE:targets/prod.toml" | python3 -c 'import sys,tomllib;print(tomllib.loads(sys.stdin.read())["plugin"]["version"])')
+          # The commit before the first release that carries `targets/claude.toml` holds the version in
+          # `targets/prod.toml`, the file's name until then.
+          PREVIOUS=$({ git show "$BEFORE:targets/claude.toml" 2>/dev/null || git show "$BEFORE:targets/prod.toml"; } | python3 -c 'import sys,tomllib;print(tomllib.loads(sys.stdin.read())["plugin"]["version"])')
           TAGGED_AT=$(git rev-list -n 1 "refs/tags/v$VERSION" 2>/dev/null || true)
           if ! python3 -c 'import sys; before, after = (tuple(int(part) for part in v.split(".")) for v in sys.argv[1:]); sys.exit(after <= before)' "$PREVIOUS" "$VERSION"; then
             if [ -z "$TAGGED_AT" ]; then

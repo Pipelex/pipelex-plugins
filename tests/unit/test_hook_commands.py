@@ -14,9 +14,9 @@ import pytest
 from scripts.gen_skill_docs import load_target_config, render_templates
 
 REPO_ROOT = Path(__file__).parents[2]
-# The targets whose harness runs the hook command through a shell. Claude Code spawns the prod target's hook in its
+# The targets whose harness runs the hook command through a shell. Claude Code spawns the claude target's hook in its
 # exec form, `node` with an `args` array, with no shell on any OS (tests/unit/test_claude_hook.py).
-SHELL_FORM_TARGETS = ("codex", "mistral-vibe")
+SHELL_FORM_TARGETS = ("codex", "mistral")
 # The placeholders a harness replaces with the plugin root. Codex honours the Claude spelling too.
 ROOT_PLACEHOLDERS = ("${CLAUDE_PLUGIN_ROOT}", "${PLUGIN_ROOT}")
 SPACED_ROOT_NAME = "plug in"
@@ -201,7 +201,7 @@ class TestHookCommands:
 
     def test_the_claude_hooks_use_no_shell(self, tmp_path: Path) -> None:
         """Every Claude hook is in the exec form, so no shell runs it, PowerShell included, and none is in the shell form."""
-        hooks = _render_hooks("prod", tmp_path / SPACED_ROOT_NAME)
+        hooks = _render_hooks("claude", tmp_path / SPACED_ROOT_NAME)
         config = json.loads(hooks[tmp_path / SPACED_ROOT_NAME / "hooks" / "hooks.json"])
         entries = [hook for groups in config["hooks"].values() for group in groups for hook in group["hooks"]]
         assert entries
@@ -225,7 +225,7 @@ class TestHookCommands:
             )
             runs: dict[str, str] = {"the shell expanding the root": command}
             # Vibe never substitutes a hook command's text: only Codex does, and Claude Code's shell expands the variable.
-            if target_name != "mistral-vibe":
+            if target_name != "mistral":
                 runs["the root substituted into the text"] = _substituted(command, plugin_root)
             for how, runnable in runs.items():
                 result = _run_in_shell(runnable, plugin_root=plugin_root, cwd=project)
@@ -239,7 +239,7 @@ class TestHookCommands:
         working directory and PLUGIN_ROOT set to it. The command names `bash`, so the wrapper starts all the same, under a
         root holding a space, and receives the argument that tells it the plugin's hook called it."""
         plugin_root = tmp_path / SPACED_ROOT_NAME
-        hooks = _render_hooks("mistral-vibe", plugin_root)
+        hooks = _render_hooks("mistral", plugin_root)
         [command] = _shell_commands(hooks)
         _stub_every_script(hooks, mode=0o644)
         wrapper = plugin_root / "hooks" / "check-mthds-vibe.sh"
@@ -383,7 +383,7 @@ class TestVibeWrapper:
     @pytest.fixture
     def plugin_root(self, tmp_path: Path) -> Path:
         root = tmp_path / SPACED_ROOT_NAME
-        _render_hooks("mistral-vibe", root)
+        _render_hooks("mistral", root)
         shutil.copy(REPO_ROOT / "templates" / "hooks" / "assets" / "check.mjs", root / "hooks" / "check.mjs")
         return root
 

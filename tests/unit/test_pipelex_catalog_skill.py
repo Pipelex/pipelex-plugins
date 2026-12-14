@@ -10,7 +10,7 @@ import pytest
 from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexCatalogSkillShape:
@@ -153,7 +153,7 @@ class TestPipelexCatalogSkillShape:
         assert "# The method catalog" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name != "prod":
+        if target_name != "claude":
             assert "mcp__" not in body
 
     @pytest.mark.parametrize("target_name", TARGETS)

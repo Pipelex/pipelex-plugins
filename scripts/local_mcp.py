@@ -79,7 +79,7 @@ INTERPRETER_VARIABLES = frozenset({"PYTHON_VERSION"})
 # A word of `MAKEFLAGS` that assigns a variable: `NAME=value`, a space inside a value escaped with a backslash.
 MAKEFLAGS_ASSIGNMENT = re.compile(r"(?:^|(?<!\\)\s)([A-Za-z_][A-Za-z0-9_]*)=")
 
-CLAUDE_TARGET = "prod"
+CLAUDE_TARGET = "claude"
 CODEX_TARGET = "codex"
 KEY_VARIABLE = "PIPELEX_API_KEY"
 

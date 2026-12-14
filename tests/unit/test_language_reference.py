@@ -21,7 +21,7 @@ import pytest
 
 from scripts.gen_skill_docs import load_target_config, render_templates
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 PAID_PLUGIN_NAMES = ("docgen-template", "pipelex-doc-gen", "document generation plugin", "Docgen")
 
@@ -66,7 +66,7 @@ def shipped_text_files() -> list[Path]:
     """Every Markdown and Jinja source the plugin ships from or renders, the vendored corpus and the hook bundle
     aside, which this repository never edits."""
     roots = [REPO_ROOT / "templates" / "skills", REPO_ROOT / "skills"]
-    roots += [REPO_ROOT / output / "skills" for output in ("pipelex-code", "pipelex-code-codex", "pipelex-code-vibe")]
+    roots += [REPO_ROOT / output / "skills" for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe")]
     return sorted(path for root in roots for path in root.rglob("*") if path.is_file() and path.suffix in {".md", ".j2"})
 
 
@@ -96,10 +96,10 @@ class TestLanguageReference:
     @pytest.mark.parametrize("native", ["Markdown", "Choice", "Rating", "Audio", "Transcript"])
     def test_the_newer_natives_are_taught(self, native: str) -> None:
         """A native missing from the tables is a concept an author may declare, and the runtime refuses that."""
-        reference = rendered_shared("prod", "writing-mthds.md")
+        reference = rendered_shared("claude", "writing-mthds.md")
         assert f"| `{native}` |" in section(reference, "## 3. Native Concepts")
         assert "`native_concept_redeclaration`" in reference
-        content_types = rendered_shared("prod", "native-content-types.md")
+        content_types = rendered_shared("claude", "native-content-types.md")
         assert f"\n### {native} — `{native}Content`\n" in content_types, f"native-content-types.md gives {native} no section"
         assert f'"concept": "native.{native}"' in content_types, f"native-content-types.md shows no {native} input"
 
@@ -156,7 +156,7 @@ class TestLanguageReference:
 
     def test_a_rating_carries_its_label(self) -> None:
         """`RatingContent` has an optional `label`, the selected level's name, which is what `$var` renders."""
-        content_types = rendered_shared("prod", "native-content-types.md")
+        content_types = rendered_shared("claude", "native-content-types.md")
         summary = section(content_types, "## Content Type Summary")
         rating_row = next(line for line in summary.splitlines() if line.startswith("| `Rating` |"))
         for attribute in ("`level`", "`label`", "`confidence`", "`probabilities`", "`position`"):
@@ -166,7 +166,7 @@ class TestLanguageReference:
     def test_a_page_view_comes_from_a_pdf_or_an_office_file(self) -> None:
         """The hosted platform converts an Office file to PDF for a step that sets `page_views = true`, so the content
         types reference no longer says a page view needs a PDF, and names the runner without a converter instead."""
-        content_types = " ".join(rendered_shared("prod", "native-content-types.md").split())
+        content_types = " ".join(rendered_shared("claude", "native-content-types.md").split())
         assert "PDFs only" not in content_types
         assert content_types.count("on a PDF, or on an Office file the hosted platform converts to PDF") == 3
         assert "a runner with no converter configured refuses an Office file" in content_types
@@ -174,7 +174,7 @@ class TestLanguageReference:
     def test_a_document_reaches_a_model_that_reads_it(self) -> None:
         """A `PipeLLM` sends a `Document` named in its prompt to its model, as the reference's own `PipeLLM`
         example does; the content types reference used to say a document could not reach a model at all."""
-        content_types = rendered_shared("prod", "native-content-types.md")
+        content_types = rendered_shared("claude", "native-content-types.md")
         assert "Documents cannot be sent directly to LLMs" not in content_types
         document = section(content_types, "### Document — `DocumentContent`")
         assert "A PipeLLM whose prompt names the document" in document
@@ -195,13 +195,13 @@ class TestLanguageReference:
 
     def test_a_report_for_a_document_is_markdown(self) -> None:
         """A `Text` report prints its Markdown marks as they are; the canonical case declares `Markdown`."""
-        docgen = section(rendered_shared("prod", "writing-mthds.md"), "### PipeDocGen — ")
+        docgen = section(rendered_shared("claude", "writing-mthds.md"), "### PipeDocGen — ")
         assert 'output      = "Markdown"' in docgen
         assert 'inputs      = { report = "Markdown" }' in docgen
         assert "**So the report an LLM writes for a document is declared `Markdown`**" in docgen
 
     def test_a_pdf_without_a_template_is_laid_out_and_pptx_never_is(self) -> None:
-        docgen = section(rendered_shared("prod", "writing-mthds.md"), "### PipeDocGen — ")
+        docgen = section(rendered_shared("claude", "writing-mthds.md"), "### PipeDocGen — ")
         assert "**Without a template, the step lays its inputs out itself**, for `pdf`, `xlsx` and `docx`" in docgen
         assert "`pptx` has no layout of its own and always takes a `template_file`" in docgen
 
@@ -212,7 +212,7 @@ class TestLanguageReference:
         that step, and lists what it sent; listed in `files`, a template goes as a path. The section used to fall
         back to an inline template when the runner refused the file; the workshop now takes it, so a refusal names
         an older workshop and its refresh, never a rewrite of the step."""
-        docgen = section(rendered_shared("prod", "writing-mthds.md"), "### PipeDocGen — ")
+        docgen = section(rendered_shared("claude", "writing-mthds.md"), "### PipeDocGen — ")
         assert "A template file beside the bundle, its path relative to the `.mthds` file that names it" in docgen
         assert "#### Template files" in docgen
         assert "**A template file travels with the bundle**" in docgen
@@ -229,7 +229,7 @@ class TestLanguageReference:
         assert "Never rewrite the step to do without its template to get past it." in docgen
         assert "write an inline `template` for a `pdf`, or none for the layout, in its place" not in docgen
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_what_belongs_to_the_folder_is_said_and_a_saved_run_is_kept_out(self, target_name: str) -> None:
         """The workshop's membership rule decides what a `method_dir` sends, and it reads the `.gitignore` files
         inside the folder, which is how a saved run is kept out of the method: `mthds_download_artifacts` writes a
@@ -243,7 +243,7 @@ class TestLanguageReference:
         assert "`mthds_download_artifacts` writes one holding `*` into each `runs/` it creates" in docgen
         assert "/pipelex-" not in section(docgen, "#### Template files")
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_an_older_workshop_is_refreshed_and_the_files_listed_meanwhile_said_aloud(self, target_name: str) -> None:
         """A workshop older than the folder form drops `method_dir`, an argument it does not know, and answers that
         no method was given. The cure is the cached release's refresh, which needs the host to restart the server;
@@ -267,7 +267,7 @@ class TestLanguageReference:
         assert '{% set validate_call_folder = false %}{% include "skills/shared/validate-call.md.j2" %}' in source
         assert "Prefer the path form" not in source, "the listing reaches the reference through the include alone"
 
-    @pytest.mark.parametrize("target_name", ["prod", "codex", "mistral-vibe"])
+    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_a_template_is_written_before_the_step_that_names_it(self, target_name: str) -> None:
         """The edit hook sends no template it cannot find, so the API refuses a step whose template is not written
         yet and blocks the edit, and writing the template afterwards runs no hook. The order is said, and the cure
@@ -284,7 +284,7 @@ class TestLanguageReference:
         """`mthds_save_method` takes `.mthds` and `.py` files alone, so a saved method whose step names a template
         file does not load by its id; and a valid verdict's `pipelex.docgen.template_warning` is acted on by whoever wrote
         the template, which the skills that report a verdict point at."""
-        docgen = section(rendered_shared("prod", "writing-mthds.md"), "### PipeDocGen — ")
+        docgen = section(rendered_shared("claude", "writing-mthds.md"), "### PipeDocGen — ")
         assert "**The catalog stores no template file yet**" in docgen
         assert "does not load by its id, while its directory still validates and runs as `method_dir`" in docgen
         assert "**A `pipelex.docgen.template_warning` in a valid verdict's `warnings`**" in docgen
@@ -299,7 +299,7 @@ class TestLanguageReference:
     def test_a_missing_engine_is_reported_by_validation_and_told(self) -> None:
         """On the hosted plane on 2026-10-12 a templated `pdf` validated as refused at load, naming its engine;
         the PDF laid out from the inputs validated. The section says which prints where, and that the user is told."""
-        docgen = section(rendered_shared("prod", "writing-mthds.md"), "### PipeDocGen — ")
+        docgen = section(rendered_shared("claude", "writing-mthds.md"), "### PipeDocGen — ")
         assert "A `pdf` laid out from its inputs prints on the built-in engine." in docgen
         assert "so `mthds_validate` reports it before any run spends credit" in docgen
         assert "Tell the user, and offer the PDF laid out from the inputs rather than changing the format in silence." in docgen
@@ -369,7 +369,7 @@ class TestLanguageReference:
 
     def test_the_engine_is_checked_never_listed(self) -> None:
         """The workshop's lookup takes `doc_gen` in a check alone: the listing holds no document engines."""
-        reference = rendered_shared("prod", "writing-mthds.md")
+        reference = rendered_shared("claude", "writing-mthds.md")
         models = section(reference, "### Model references")
         model_field = next(line for line in models.splitlines() if line.startswith("Every pipe with a `model` field"))
         assert "`PipeDocGen`" in model_field
@@ -428,7 +428,7 @@ class TestLanguageReference:
     def operators(self) -> list[str]:
         """The operators the reference documents, each a `### PipeX — ` heading of section 6 that is neither a
         controller nor the signature: every place that enumerates the operators again names each of them."""
-        reference = rendered_shared("prod", "writing-mthds.md")
+        reference = rendered_shared("claude", "writing-mthds.md")
         pipe_types = reference.split("\n## 6. Pipe Type Reference\n", 1)[1].split("\n## 7. ", 1)[0]
         names = re.findall(r"^### (Pipe[A-Za-z]+) — ", pipe_types, flags=re.MULTILINE)
         controllers = {"PipeSequence", "PipeBatch", "PipeParallel", "PipeCondition", "PipeSignature"}
@@ -440,7 +440,7 @@ class TestLanguageReference:
         assert "PipeDocGen" in self.operators()
 
     def test_the_signature_leaf_list_names_every_operator(self) -> None:
-        reference = rendered_shared("prod", "writing-mthds.md")
+        reference = rendered_shared("claude", "writing-mthds.md")
         leaves = next(line for line in reference.splitlines() if line.startswith("- **Operator (leaf)**"))
         for name in self.operators():
             assert f"`{name}`" in leaves, f"the signature's leaf list lacks `{name}`"

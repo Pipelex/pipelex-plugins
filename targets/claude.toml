@@ -2,7 +2,7 @@
 name = "pipelex-code"
 version = "0.29.1"
 description = "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools."
-source = "pipelex-code/"
+source = "pipelex-code-claude/"
 
 [vars]
 # Inherits all defaults from defaults.toml.

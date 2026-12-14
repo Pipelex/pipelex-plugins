@@ -23,10 +23,10 @@ targets/<name>.toml             per-target plugin identity + variable overrides 
        v
 scripts/gen_skill_docs.py       renders .j2 templates with merged variables
        |
-       +---> pipelex-code/skills/*/SKILL.md                 (prod target, output)
-       +---> pipelex-code/skills/shared/*.md                (prod target, output)
-       +---> pipelex-code/hooks/{hooks.json,check-mthds.mjs,launch-pipelex-code-mcp.mjs}  (prod target, PostToolUse hook and workshop launcher)
-       +---> pipelex-code/.claude-plugin/plugin.json        (generated: plugin-base.json + target overrides)
+       +---> pipelex-code-claude/skills/*/SKILL.md          (claude target, output)
+       +---> pipelex-code-claude/skills/shared/*.md         (claude target, output)
+       +---> pipelex-code-claude/hooks/{hooks.json,check-mthds.mjs,launch-pipelex-code-mcp.mjs}  (claude target, PostToolUse hook and workshop launcher)
+       +---> pipelex-code-claude/.claude-plugin/plugin.json (generated: plugin-base.json + target overrides)
        +---> pipelex-code-codex/skills/*/SKILL.md           (codex target, output)
        +---> pipelex-code-codex/hooks/codex-hooks.json      (codex target, bundled hook config)
        +---> pipelex-code-codex/.codex-plugin/plugin.json   (generated: plugin-base.json + target overrides)
@@ -40,9 +40,9 @@ scripts/gen_skill_docs.py       renders .j2 templates with merged variables
 
 ## Template vs output directories
 
-**`templates/`** holds all `.j2` source files. Never edit files in `pipelex-code/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` directly — they are generated output.
+**`templates/`** holds all `.j2` source files. Never edit files in `pipelex-code-claude/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` directly — they are generated output.
 
-**`skills/`** at the repo root (if present) holds only static per-skill assets — `references/`, read on a branch, and `scripts/`, run by path — that are copied into every target, a script's executable bit included. Most skills use it — and a reference need not be Markdown: `pipelex-integrate` ships `codegen-check.mjs` and `codegen_check.py`, the scripts the skill copies verbatim into TypeScript and Python projects, so a reference edit is followed by `make build` and, for a script, by running it — `tests/unit/test_pipelex_integrate_skill.py` executes both, and pyright type-checks the Python one against the real `pipelex-sdk`. **`pipelex-code/`**, **`pipelex-code-codex/`**, **`pipelex-code-vibe/`**, **`pipelex/`** and **`pipelex-agent/`** are generated output directories (build artifacts checked into git).
+**`skills/`** at the repo root (if present) holds only static per-skill assets — `references/`, read on a branch, and `scripts/`, run by path — that are copied into every target, a script's executable bit included. Most skills use it — and a reference need not be Markdown: `pipelex-integrate` ships `codegen-check.mjs` and `codegen_check.py`, the scripts the skill copies verbatim into TypeScript and Python projects, so a reference edit is followed by `make build` and, for a script, by running it — `tests/unit/test_pipelex_integrate_skill.py` executes both, and pyright type-checks the Python one against the real `pipelex-sdk`. **`pipelex-code-claude/`**, **`pipelex-code-codex/`**, **`pipelex-code-vibe/`**, **`pipelex/`** and **`pipelex-agent/`** are generated output directories (build artifacts checked into git).
 
 **A reference that differs by target is rendered instead of copied** (see "Rendered references" below): its template sits at `templates/skills/<skill>/references/<name>.j2` and renders to the same `skills/<skill>/references/<name>` a static one would, beside the copied ones.
 
@@ -87,7 +87,7 @@ sensitive = true
 
 Reintroduce a variable only when a skill or hook actually branches on it — the `[vars.mcp_server]` table arrived with MCP registration (it feeds the `mcpServers` entry of the generated Claude and Codex manifests, and the Vibe target's `mcp/vibe-mcp.toml` fragment, as the local workshop launcher; `env_vars` lists the variable names Codex forwards into the spawn, since Codex whitelist-filters MCP spawn env — see [decisions.md](decisions.md) "Dual-MCP flip". Running against another workshop edits none of it: `make claude-local-mcp` renders the Claude target with `command`/`args` overridden into the ignored `.local-mcp/`, and `make codex-local-mcp` overrides Codex's entry with `-c`, as [development.md](development.md#a-local-build-of-pipelex-code-mcp) says; a target's own `[vars.mcp_server]` merges into this table, as "Variable resolution" below says, and so does that override, which keeps the rest of it). The `user_config` sub-tables, the API key alone, become the Claude manifest's `userConfig` (enable-time prompt; sensitive values keychain-stored; the base URL is deliberately not an option, as [decisions.md](decisions.md) "The base URL is not a plugin option" says) and drive both the MCP entry's `env` block (`${user_config.*}` → `PIPELEX_*`) and the hook wrapper's `CLAUDE_PLUGIN_OPTION_*` promotion — see [decisions.md](decisions.md) "Claude credentials move to plugin userConfig". Don't port dead switches.
 
-### Per-target files (prod.toml, codex.toml, mistral-vibe.toml)
+### Per-target files (claude.toml, codex.toml, mistral.toml)
 
 Each target defines plugin identity and can override any default variable:
 
@@ -96,7 +96,7 @@ Each target defines plugin identity and can override any default variable:
 name = "pipelex-code"
 version = "0.1.0"
 description = "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools."
-source = "pipelex-code/"     # output directory
+source = "pipelex-code-claude/"  # output directory
 
 [vars]
 # Override any default variable here.
@@ -133,7 +133,7 @@ All variables are available in all `.j2` templates as `{{ variable_name }}`.
 Each target specifies a `source` directory where its output is written. Claude/Codex targets produce complete plugin directories:
 
 ```
-pipelex/                       (prod target)
+pipelex-code-claude/           (claude target)
 ├── .claude-plugin/
 │   └── plugin.json           generated (inherits author/repo/license from plugin-base.json)
 ├── hooks/
@@ -157,7 +157,7 @@ Every rendered `SKILL.md` opens with YAML frontmatter that `make check` parses *
 
 ### The Vibe plugin
 
-The Mistral Vibe target is a native Vibe plugin: `pipelex-code-vibe/plugin.json` is an Agent Plugins 1.0 manifest at the plugin's root, identity from `targets/mistral-vibe.toml` and the rest from `.vibe-plugin/plugin-base.json`. A user links the clone's `pipelex-code-vibe/` into `$VIBE_HOME/plugins/pipelex-code` and adds one entry the plugin cannot carry to their Vibe configuration, which the install page has `vibe mcp add` write and which ships as `mcp/vibe-mcp.toml` for a hand edit: Vibe starts a plugin-declared server in the plugin's directory, where the workshop would refuse every file of the project, so the plugin declares none, and the entry carries no key, since the workshop reads the one its login saved. The hook ships in the plugin. `.vibe-plugin/plugin-base.json` declares the `ai.mistral.vibe` extension at `schemaVersion` 1, without which Vibe never reads a plugin's hooks file, and the template `templates/ai.mistral.vibe/hooks.toml.j2` renders `ai.mistral.vibe/hooks.toml`, which Vibe 3.0.4 and later run from the session's copy of the plugin. Its command is `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`: the shell expands the root Vibe sets, `bash` is named because that copy is rebuilt without mode bits, and the argument lets the wrapper ignore an entry an earlier release had users append to their hooks file. `make check` refuses a build that still ships that entry, `hooks/vibe-hooks.toml` ([install.md](install.md#mistral-vibe), [hooks.md](hooks.md) "The Vibe hook — loading and payload", and [decisions.md](decisions.md) "The Vibe hook ships in the plugin, and the Vibe build requires Vibe 3.0.4"). Vibe names the plugin's skills `pipelex-code:<skill>`, so the target sets `skill_prefix = "/pipelex-code:"`, the prefix a skill names another by, which `make check` holds to the manifest name.
+The Mistral Vibe target is a native Vibe plugin: `pipelex-code-vibe/plugin.json` is an Agent Plugins 1.0 manifest at the plugin's root, identity from `targets/mistral.toml` and the rest from `.vibe-plugin/plugin-base.json`. A user links the clone's `pipelex-code-vibe/` into `$VIBE_HOME/plugins/pipelex-code` and adds one entry the plugin cannot carry to their Vibe configuration, which the install page has `vibe mcp add` write and which ships as `mcp/vibe-mcp.toml` for a hand edit: Vibe starts a plugin-declared server in the plugin's directory, where the workshop would refuse every file of the project, so the plugin declares none, and the entry carries no key, since the workshop reads the one its login saved. The hook ships in the plugin. `.vibe-plugin/plugin-base.json` declares the `ai.mistral.vibe` extension at `schemaVersion` 1, without which Vibe never reads a plugin's hooks file, and the template `templates/ai.mistral.vibe/hooks.toml.j2` renders `ai.mistral.vibe/hooks.toml`, which Vibe 3.0.4 and later run from the session's copy of the plugin. Its command is `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`: the shell expands the root Vibe sets, `bash` is named because that copy is rebuilt without mode bits, and the argument lets the wrapper ignore an entry an earlier release had users append to their hooks file. `make check` refuses a build that still ships that entry, `hooks/vibe-hooks.toml` ([install.md](install.md#mistral-vibe), [hooks.md](hooks.md) "The Vibe hook — loading and payload", and [decisions.md](decisions.md) "The Vibe hook ships in the plugin, and the Vibe build requires Vibe 3.0.4"). Vibe names the plugin's skills `pipelex-code:<skill>`, so the target sets `skill_prefix = "/pipelex-code:"`, the prefix a skill names another by, which `make check` holds to the manifest name.
 
 ## The Pipelex plugin
 
@@ -331,7 +331,7 @@ The compaction ceiling and the strict-YAML frontmatter check are not run on an o
 
 ```bash
 make build                       # build all targets
-make gen-skill-docs              # build default target (prod)
+make gen-skill-docs              # build default target (claude)
 make gen-skill-docs TARGET=codex # build a specific target
 
 # Validation
@@ -348,9 +348,9 @@ make zips VARIANT=dev   # the dev variant, rendered in memory, naming the dev Pi
 The underlying script accepts:
 
 ```bash
-python -m scripts.gen_skill_docs --target prod        # one target
+python -m scripts.gen_skill_docs --target claude         # one target
 python -m scripts.gen_skill_docs --target all         # all targets
-python -m scripts.gen_skill_docs --target prod --check # freshness check
+python -m scripts.gen_skill_docs --target claude --check # freshness check
 ```
 
 ## Adding a new target
@@ -365,7 +365,7 @@ python -m scripts.gen_skill_docs --target prod --check # freshness check
 
 All targets share the same version string in lockstep — `make check` fails on drift between `targets/*.toml`.
 
-- **Plugin version**: `targets/prod.toml [plugin].version` is the source of truth; `pipelex/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their own target TOMLs and must match.
+- **Plugin version**: `targets/claude.toml [plugin].version` is the source of truth; `pipelex-code-claude/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their own target TOMLs and must match.
 - **Marketplace version**: `.claude-plugin/marketplace.json metadata.version` is bumped on any release; `make check-claude` fails if it lags behind the highest Claude target version.
 - Versions start at **0.1.0**.
 
@@ -376,8 +376,8 @@ All targets share the same version string in lockstep — `make check` fails on 
 | `marketplace_name` | `defaults.toml` | reserved for skills/hooks that reference the marketplace |
 | `platform` | `defaults.toml` (overridden per target) | `frontmatter.md.j2` (Claude-only `allowed-tools`) |
 | `harness_name` | `defaults.toml` (overridden per target) | every template that names the harness to the user or the model: skill text and shared partials, the hook wrappers, `launch-pipelex-code-mcp.mjs.j2` and `mcp/vibe-mcp.toml.j2` |
-| `skill_dir` | `defaults.toml` (`${CLAUDE_SKILL_DIR}`), overridden to `<skill-dir>` in `codex.toml` and `mistral-vibe.toml` | a sentence that names one of the skill's own files by path — today `pipelex-integrate`'s `copy-gate.mjs`, which copies its gate scripts, and `pipelex-scaffold`'s Node scripts, `commit-pristine.mjs` and `write-env-file.mjs`, run with `node`. See below |
-| `skill_prefix` | `defaults.toml` (`/`), overridden to `/pipelex-code:` in `mistral-vibe.toml`, which `make check` holds to the manifest's name, and to the empty string in `pipelex.toml`, whose hosts each qualify a plugin's skills their own way and whose models open a skill by its bare name | every place a skill names another as the user types it, `{{ skill_prefix }}pipelex-design`: Claude Code and Codex call a skill `/pipelex-design`, and Vibe namespaces a plugin's skills, `/pipelex-code:pipelex-design`. A literal compared or written into a user's project keeps the bare spelling, and so do the static files under `skills/`, copied verbatim; on Vibe, the skills whose references route the user carry `reference-names.md.j2`, which has the agent rewrite a bare name it hands the user, and the lines of scaffold's and integrate's references that reach the user name the skill in words instead, those two having no room for the sentence |
+| `skill_dir` | `defaults.toml` (`${CLAUDE_SKILL_DIR}`), overridden to `<skill-dir>` in `codex.toml` and `mistral.toml` | a sentence that names one of the skill's own files by path — today `pipelex-integrate`'s `copy-gate.mjs`, which copies its gate scripts, and `pipelex-scaffold`'s Node scripts, `commit-pristine.mjs` and `write-env-file.mjs`, run with `node`. See below |
+| `skill_prefix` | `defaults.toml` (`/`), overridden to `/pipelex-code:` in `mistral.toml`, which `make check` holds to the manifest's name, and to the empty string in `pipelex.toml`, whose hosts each qualify a plugin's skills their own way and whose models open a skill by its bare name | every place a skill names another as the user types it, `{{ skill_prefix }}pipelex-design`: Claude Code and Codex call a skill `/pipelex-design`, and Vibe namespaces a plugin's skills, `/pipelex-code:pipelex-design`. A literal compared or written into a user's project keeps the bare spelling, and so do the static files under `skills/`, copied verbatim; on Vibe, the skills whose references route the user carry `reference-names.md.j2`, which has the agent rewrite a bare name it hands the user, and the lines of scaffold's and integrate's references that reach the user name the skill in words instead, those two having no room for the sentence |
 | `shared_dir` | `defaults.toml` (`../shared`); set to `shared` by an outside target's `in-each-skill` layout, and never by a target's own `[vars]` | every link to a shared file, `{{ shared_dir }}/<file>`, in a skill or an include-only partial. See "Outside targets" |
 | `mcp_server` | `defaults.toml` (`[vars.mcp_server]` table, overridable per target, key by key) | `make_plugin_json()` — the local workshop launcher baked into the plugin-declared `pipelex-code` entry: Claude gets `type: stdio` with `command: "node"` and the `launch-pipelex-code-mcp.mjs` launcher as its argument (which promotes the `PIPELEX_PLUGIN_*` user-config values to their real `PIPELEX_*` names only when non-empty, then spawns `command`/`args`, written into the script as JSON literals by Jinja's `tojson`, so a path holding `$`, a backtick, `"` or `\` reaches the workshop as it is; on Windows it runs `npx` through npm's `npx-cli.js` beside `node.exe`, see [decisions.md](decisions.md), "The MCP launcher and the Claude Code hook run on Node"), the same launcher with no `env` block when the target declares no `user_config`, since Windows cannot spawn `npx`, a batch file, without a shell; Codex gets bare `command`/`args` plus `env_vars` (variable *names* forwarded from the user's env — Codex whitelist-filters MCP spawn env; see [decisions.md](decisions.md) "Dual-MCP flip"). Dev override: `make claude-local-mcp` renders the Claude target with `command`/`args` pointed at another workshop into a directory of that workshop's own under the ignored `.local-mcp/` (`scripts/local_mcp.py`), and `make codex-local-mcp` starts Codex with `-c` overrides of its `pipelex-code` entry, `env_vars` included, since an entry at that tier replaces the plugin's whole; neither edits a tracked file. A target's own table merges into the defaults', so `env_vars` and `user_config` stay, and `make check` fails a target that lost the credential wiring anyway. `mcp/vibe-mcp.toml.j2`, the Vibe target's one MCP template (`MCP_TEMPLATES_BY_PLATFORM`), renders the same `command`, as a one-element list, and `args` as the Vibe `[[mcp_servers]]` stdio entry the user appends, with no `env` table: Vibe forwards only a few basic shell variables, none of the `PIPELEX_` ones, and the workshop reads the key its login saved through `HOME` |
 | `files` | `defaults.toml` (`disk`), set to `workspace` by a target for a host without a disk; the renderer refuses any other value | the templates that speak of where a method's files are: today `pipelex-inputs` and `pipelex-explain`'s not-on-disk reference. See "Where a method's files live" below |
