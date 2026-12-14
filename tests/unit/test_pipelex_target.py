@@ -73,6 +73,10 @@ class TestPipelexTarget:
         assert not Platform.CLAUDE.renders_agent_package
         assert not Platform.CLAUDE.ships_linked_only
 
+    def test_the_public_claude_marketplace_takes_both_plugins_claude_packages(self) -> None:
+        listed = {platform for platform in Platform if platform.is_listed_in_claude_marketplace}
+        assert listed == {Platform.CLAUDE, Platform.HOSTED_MCP}
+
     def test_both_packages_carry_the_same_skills_and_their_own_manifests(self) -> None:
         files = _rendered()
         claude = {rel.removeprefix("pipelex/"): text for rel, text in files.items() if rel.startswith("pipelex/")}
@@ -521,13 +525,32 @@ class TestPipelexTarget:
         (base / "pipelex-agent" / "skills" / "pipelex-inputs" / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
         assert any("skills differ: skills/pipelex-inputs/SKILL.md" in error for error in check_pipelex_plugin_packages(base))
 
-    def test_the_public_marketplace_never_lists_the_pipelex_plugin(self, tmp_path: Path) -> None:
+    def test_the_public_marketplace_lists_the_pipelex_plugin_by_its_claude_package(self) -> None:
+        assert check_marketplace_plugins(REPO_ROOT) == []
+        document = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        assert {"name": "pipelex", "source": "./pipelex"}.items() <= next(
+            entry for entry in document["plugins"] if entry["name"] == "pipelex"
+        ).items()
+
+    def test_the_public_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
         marketplace = base / ".claude-plugin" / "marketplace.json"
         document = json.loads(marketplace.read_text(encoding="utf-8"))
-        document["plugins"].append({"name": "pipelex", "source": "./pipelex"})
+        document["plugins"] = [entry for entry in document["plugins"] if entry["name"] != "pipelex"]
         marketplace.write_text(json.dumps(document), encoding="utf-8")
-        assert any("lists the Pipelex plugin 'pipelex'" in error for error in check_marketplace_plugins(base))
+        assert "Claude target plugin 'pipelex' missing from .claude-plugin/marketplace.json plugins array" in check_marketplace_plugins(base)
+
+    def test_the_public_marketplace_lists_the_pipelex_plugin_s_claude_package_not_its_agent_package(self, tmp_path: Path) -> None:
+        base = _package_copy(tmp_path)
+        marketplace = base / ".claude-plugin" / "marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        for entry in document["plugins"]:
+            if entry["name"] == "pipelex":
+                entry["source"] = "./pipelex-agent"
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert ".claude-plugin/marketplace.json plugin 'pipelex' has source './pipelex-agent', expected './pipelex'" in check_marketplace_plugins(
+            base
+        )
 
     def test_the_test_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
