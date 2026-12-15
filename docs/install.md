@@ -302,7 +302,7 @@ You can then delete the copy in `~/.local/share/pipelex-plugins`. To turn the pl
 
 If an earlier version of this page had you set Vibe up by hand, or under the names `pipelex` and `pipelex-vibe`, clean up as follows:
 
-- **The plugin's old names.** The plugin was called `pipelex` and linked from `pipelex-vibe`. Remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`. If you already have the clone in `~/.local/share/pipelex-plugins`, update it with `git -C ~/.local/share/pipelex-plugins pull` instead of cloning again, then run the `ln -s` and `vibe mcp add` commands above; otherwise run them all. The name `pipelex` now belongs to the Pipelex MCP.
+- **The plugin's old names.** Up to version 0.28.5 this plugin was called `pipelex` and linked from `pipelex-vibe` as `~/.vibe/plugins/pipelex`. The folder `pipelex-vibe/` now holds another package, the Pipelex plugin as one skill for Vibe on the web, which has no plugin manifest, so after an update Vibe reports "No supported plugin manifest was found" for that old link. Replace it with the new install rather than leave it: remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`. If you already have the clone in `~/.local/share/pipelex-plugins`, update it with `git -C ~/.local/share/pipelex-plugins pull` instead of cloning again, then run the `ln -s` and `vibe mcp add` commands above; otherwise run them all. The name `pipelex` now belongs to the Pipelex plugin and its server, the Pipelex MCP: to use that plugin in Vibe Code instead, follow [Mistral Vibe Code](#mistral-vibe-code) in place of those commands, whose first step replaces the old link itself, and install one plugin or the other, never both.
 - **A key in the entry.** An entry holding your key in an `env` table works, but Vibe copies its configuration into its session logs, and the login keeps the key out of them; to switch, run `vibe mcp remove pipelex-code`, then the `vibe mcp add` command above.
 - **An old hook entry.** Delete any `check-mthds` hook from `~/.vibe/hooks.toml` and from a project's `.vibe/hooks.toml`. The plugin ships its own hook now, and the old entry checks nothing any more, so it is only clutter.
 - **An old skills path.** Remove any `skill_paths` entry naming `pipelex-vibe/skills` or `pipelex-code-vibe/skills` from your Vibe configuration: the plugin brings the skills, and that entry loads them a second time.
@@ -343,15 +343,16 @@ Vibe Code, Mistral Vibe in the terminal, reads plugins in Claude's format, so it
 
 > **Not working yet.** Today the sign-in in step 3 fails with an "Authorization server metadata issuer mismatch" error, so Vibe Code cannot use the Pipelex MCP yet: it loads the plugin's skills with no Pipelex tools behind them.
 
-1. **Put the package in Vibe's plugins folder** as `pipelex`. From a clone of this repository, which holds the released package:
+1. **Put the package in Vibe's plugins folder** as `pipelex`. An earlier setup of the Pipelex Code plugin may have left a link at that path, which now points at a folder Vibe cannot load as a plugin, so the commands below remove such a link first: `rm -f` removes a link and never what it points to, and refuses a real folder. From a clone of this repository, which holds the released package:
 
     ```bash
     git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins
     mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
+    rm -f "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
     ln -s ~/.local/share/pipelex-plugins/pipelex "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
     ```
 
-    While the plugin is in testing, unzip instead the `-claude` zip your Pipelex contact gave you, whose files sit at its root, into a new folder of that name: `unzip pipelex-<version>-claude.zip -d "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"`. If you already have the clone, update it with `git -C ~/.local/share/pipelex-plugins pull` rather than cloning again.
+    While the plugin is in testing, unzip instead the `-claude` zip your Pipelex contact gave you, whose files sit at its root, into a new folder of that name, after the same `rm -f` of an old link: `unzip pipelex-<version>-claude.zip -d "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"`. If you already have the clone, update it with `git -C ~/.local/share/pipelex-plugins pull` rather than cloning again.
 2. **Remove an older `pipelex` server.** A server named `pipelex` in `~/.vibe/config.toml`, such as one an earlier setup of the Pipelex Code plugin or a Pipelex MCP added by hand left there, takes the place of the plugin's server. Remove it with `vibe mcp remove pipelex`.
 3. **Sign in.** Start a Vibe Code session and type `/mcp login pipelex` there. This slash command is the only way to sign in: the `vibe mcp` command adds and removes servers only.
 
