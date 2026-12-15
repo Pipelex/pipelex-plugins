@@ -1,10 +1,12 @@
-"""Package the Pipelex plugin's two packages as the zips their hosts take (`make zips`).
+"""Package the Pipelex plugin's packages as the zips their hosts take (`make zips`).
 
 claude.ai takes a Claude plugin as a zip upload, with `.claude-plugin/plugin.json` at the zip's root, and a
-ChatGPT workspace admin publishes an Agent Plugins 1.0 package as a ZIP with `plugin.json` at its root. This
-script writes both into `dist/`, which git ignores:
+ChatGPT workspace admin publishes an Agent Plugins 1.0 package as a ZIP with `plugin.json` at its root. Mistral
+Vibe on the web and on the desktop takes no zip but imports a folder as one skill, so the one-skill package's zip
+holds that folder, `pipelex/`, as its one top folder, with the package's README beside it, for a person to unzip
+and import. This script writes the three into `dist/`, which git ignores:
 
-- With no variant, the committed packages, `pipelex/` and `pipelex-agent/`, which name the
+- With no variant, the committed packages, `pipelex/`, `pipelex-agent/` and `pipelex-vibe/`, which name the
   production console. It refuses a package the build would change, so a zip is always what is committed.
 - With `--variant dev`, the target rendered with its `[variants.dev.vars]` laid over its variables, in
   memory and never written to the repository: the same skills, naming the dev console.
@@ -45,10 +47,11 @@ ZIP_CREATE_SYSTEM = 3
 
 
 class PipelexZips(NamedTuple):
-    """The two zips one packaging wrote."""
+    """The three zips one packaging wrote."""
 
     claude: Path
     agent: Path
+    vibe: Path
 
 
 def zip_package(files: Mapping[Path, str], package_dir: Path, zip_path: Path) -> None:
@@ -81,33 +84,44 @@ def _rendering(base_dir: Path, config: TargetConfig, *, variant: str | None) -> 
     # The variant is checked before anything else, and its rendering stays in memory: the paths below
     # are where its files would go, under the ignored dist/, and nothing is written there but the zips.
     staged = f"{DIST_DIR_NAME}/{PIPELEX_TARGET}-{variant}"
-    variant_config = with_variant(config, variant, source=f"{staged}/{PIPELEX_TARGET}/", agent_source=f"{staged}/{PIPELEX_TARGET}-agent/")
+    variant_config = with_variant(
+        config,
+        variant,
+        source=f"{staged}/{PIPELEX_TARGET}/",
+        agent_source=f"{staged}/{PIPELEX_TARGET}-agent/",
+        single_skill_source=f"{staged}/{PIPELEX_TARGET}-vibe/",
+    )
     return variant_config, build_target(base_dir, variant_config, dry_run=True).files
 
 
 def package(base_dir: Path, *, variant: str | None = None) -> PipelexZips:
-    """Write the Pipelex target's claude.ai zip and ChatGPT ZIP into `dist/`, for production or for `variant`."""
+    """Write the Pipelex target's claude.ai zip, ChatGPT ZIP and Vibe zip into `dist/`, for production or for `variant`."""
     config = load_target_config(base_dir / TARGETS_DIR_NAME, PIPELEX_TARGET)
     packaged, files = _rendering(base_dir, config, variant=variant)
     if packaged.agent_source is None:
         msg = f"targets/{PIPELEX_TARGET}.toml names no [plugin].agent_source"
         raise SystemExit(msg)
+    if packaged.single_skill is None:
+        msg = f"targets/{PIPELEX_TARGET}.toml has no [single_skill]"
+        raise SystemExit(msg)
     suffix = "" if variant is None else f"-{variant}"
     stem = f"{config.plugin_name}-{config.plugin_version}{suffix}"
     dist_dir = base_dir / DIST_DIR_NAME
-    zips = PipelexZips(claude=dist_dir / f"{stem}-claude.zip", agent=dist_dir / f"{stem}-chatgpt.zip")
+    zips = PipelexZips(claude=dist_dir / f"{stem}-claude.zip", agent=dist_dir / f"{stem}-chatgpt.zip", vibe=dist_dir / f"{stem}-vibe.zip")
     zip_package(files, resolve_output_dir(base_dir, packaged.source), zips.claude)
     zip_package(files, resolve_output_dir(base_dir, packaged.agent_source), zips.agent)
+    zip_package(files, resolve_output_dir(base_dir, packaged.single_skill.source), zips.vibe)
     return zips
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Package the Pipelex plugin's packages as the zips claude.ai and ChatGPT take.")
+    parser = argparse.ArgumentParser(description="Package the Pipelex plugin's packages as the zips claude.ai, ChatGPT and Mistral Vibe take.")
     parser.add_argument("--variant", default=None, help="a [variants.<name>] of the Pipelex target, such as dev; production when left out")
     args = parser.parse_args(argv)
     zips = package(REPO_ROOT, variant=args.variant)
     print(f"claude.ai zip: {zips.claude}")
     print(f"ChatGPT ZIP:   {zips.agent}")
+    print(f"Vibe zip:      {zips.vibe}")
     return 0
 
 

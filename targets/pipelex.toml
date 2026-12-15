@@ -121,3 +121,20 @@ starts = "### PipeFunc — call a Python function of the method's folder"
 file = "writing-mthds-meaning.md"
 topic = "meaning: what a method tells people"
 starts = "## 12. Meaning: what a method tells people"
+
+# The one-skill package, for Mistral Vibe on the web and on the desktop, which take no plugin but import one folder as
+# one skill. The same skills are rendered once more with `vars` laid over the target's, then laid out under
+# `<source><name>/` by scripts/single_skill.py: the `entry` skill becomes the root SKILL.md, under this `name` and
+# `description`, and the others sit beside it as its sub-skills. The build owns `source` as it owns the packages, and
+# writes the package's README there, beside the folder a person imports (docs/build-targets.md, "The one-skill
+# package"). The description alone decides whether the host opens the skill, so it names what a person says.
+[single_skill]
+source = "pipelex-vibe/"
+name = "pipelex"
+entry = "pipelex-build"
+description = "Build, change, explain, try, run and publish AI methods with Pipelex, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
+
+# What the package says otherwise: the model Vibe builds methods best with, and where a person connects Pipelex.
+[single_skill.vars.hosted]
+connect_where = "on Vibe's Connectors page"
+models = [{ name = "Mistral Large 4 at high effort" }]
