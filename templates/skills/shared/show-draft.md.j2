@@ -16,5 +16,5 @@
 
    Strips its own trailing newline (the closing comment below), so it can be
    included mid-paragraph. -#}
-**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `{{ skill_prefix }}pipelex-build`'s step 4 says; then call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, which draws its graph and {{ workspace.run_form }}, {% include "skills/shared/run-form-handoff.md.j2" %} Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `{{ skill_prefix }}{{ hosted.entry_skill }}`'s step 4 says; then call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, which draws its graph and {{ workspace.run_form }}, {% include "skills/shared/run-form-handoff.md.j2" %} Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
 {#- -#}

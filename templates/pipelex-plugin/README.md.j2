@@ -1,7 +1,9 @@
 {#- The README both packages of the Pipelex plugin carry at their root
    (PACKAGE_TEMPLATES_BY_PLATFORM in scripts/gen_skill_docs.py), rendered with
    the target's variables so it names the Pipelex MCP address the package itself
-   names: production in the committed packages, the dev Pipelex MCP in a dev zip. -#}
+   names: production in the committed packages, the dev Pipelex MCP in a dev zip.
+   Its model recommendation is `[vars.hosted].models`, which the entry skill
+   reads too. -#}
 # Pipelex
 
 Build AI methods with Pipelex from your agent. This plugin gives the agent's own model the skills to design, write, check and explain a method, and connects it to the Pipelex MCP at `{{ console.url }}`, where the method's draft lives in your Pipelex organization. You run a method in its run form, or in the conversation where your host draws none, and open it in the Pipelex Studio.
@@ -30,4 +32,4 @@ Nothing is spent by writing or checking a method. A run spends inference credit 
 
 ## Models
 
-The plugin works best with **Sonnet 5.5 or Opus 5.5 with extended thinking** on Claude, and **GPT-6.2 Sol at medium or high reasoning** on ChatGPT.
+The plugin works best with {% for model in hosted.models %}{% if not loop.first %}{{ ", and " if loop.last else ", " }}{% endif %}**{{ model.name }}**{% if model.host is defined %} on {{ model.host }}{% endif %}{% endfor %}.

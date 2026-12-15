@@ -12,7 +12,10 @@
    Only a target whose `[skills] include` names it renders it
    (`INCLUDE_ONLY_SKILLS` in scripts/gen_skill_docs.py): it speaks of the
    console's drafts alone. Its opening lines carry the model recommendation of
-   the design's section 9.4. -#}
+   the design's section 9.4, read from `[vars.hosted]` with the rest of the
+   wording the one-skill package for Mistral Vibe says otherwise: there this
+   skill is the root `SKILL.md` and the others are its sub-skills
+   (docs/build-targets.md, "The one-skill package"). -#}
 ---
 name: pipelex-build
 description: Build an AI method with Pipelex — create a method's draft or open one, write and check its files through the Pipelex MCP, try it in its run form, and publish it when the user asks. Use when the user wants to build, create, design, change, fix, explain, try or publish a Pipelex or MTHDS method, names one by its catalog id (mt_…), or asks which methods they have. Read it before any {{ tools.file_write }} or {{ tools.create_method }} call.
@@ -21,10 +24,15 @@ description: Build an AI method with Pipelex — create a method's draft or open
 
 # Build a method with Pipelex
 
-**Works best with Sonnet 5.5 or Opus 5.5 with extended thinking on Claude, and GPT-6.2 Sol at medium or high reasoning on ChatGPT.** On another model, say once that a method may take more rounds of fixing.
+**Works best with {% for model in hosted.models %}{% if not loop.first %}{{ ", and " if loop.last else ", " }}{% endif %}{{ model.name }}{% if model.host is defined %} on {{ model.host }}{% endif %}{% endfor %}.** On another model, say once that a method may take more rounds of fixing.
 
-A method is a set of `.mthds` files that turn inputs into results with AI steps. It lives in the user's Pipelex organization as a **draft**, named by its catalog id (`mt_…`), which nobody runs by the bare id until it is published. This skill opens the work, tries the method and publishes it; the skills beside it write and read it.
+A method is a set of `.mthds` files that turn inputs into results with AI steps. It lives in the user's Pipelex organization as a **draft**, named by its catalog id (`mt_…`), which nobody runs by the bare id until it is published. {% if hosted.single_skill -%}
+This file opens the work, tries the method and publishes it; the sub-skills in the folders beside it write and read it.
 
+**This skill is a folder of several files, and this file is only its entry.** Each folder beside it holds a sub-skill in its own `SKILL.md`, and `shared/` holds the MTHDS language reference they all use. Open a file when a step names it, before doing that step, and never write a `.mthds` file from memory. A link is relative to the file that holds it: a sub-skill climbs one folder with `../` to reach this file or the reference in `shared/`.
+{% else -%}
+This skill opens the work, tries the method and publishes it; the skills beside it write and read it.
+{% endif %}
 ## Requirements
 
 - **The Pipelex MCP's build tools** (`{{ tools.create_method }}`, `{{ tools.file_write }}`, `{{ tools.validate }}` and the rest) are required: nothing here builds a method without them.
@@ -49,7 +57,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 ### 2. Write it
 
-Open the skill for the work and follow it:
+Open the {{ 'sub-skill' if hosted.single_skill else 'skill' }} for the work and follow it:
 
 | The user wants | Open |
 |---|---|

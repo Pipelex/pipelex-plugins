@@ -228,7 +228,7 @@ INCLUDE_ONLY_SKILLS = ("pipelex-build",)
 WORKSPACE_SELECTORS = ("method_dir", "method_id")
 # Variable tables a target may only re-value: a key the defaults do not define is a misspelling,
 # which would otherwise merge in unread and leave every default in place.
-CLOSED_VAR_TABLES = ("tools", "workspace")
+CLOSED_VAR_TABLES = ("tools", "workspace", "hosted")
 
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle

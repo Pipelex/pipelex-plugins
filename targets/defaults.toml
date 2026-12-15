@@ -109,6 +109,24 @@ file_links = "pipelex_file_links"
 selector = "method_dir"
 run_form = "the Preview form"
 
+# The Pipelex plugin's wording that differs by the package it ships in, read only in its forms (the
+# `hosted-mcp` platform and the `method_id` workspace form). These defaults are what its Claude plugin and its
+# Agent Plugins package say; the one-skill package for Mistral Vibe on the web and on the desktop lays its own
+# over them through `[single_skill.vars]` in targets/pipelex.toml. `models` is the model recommendation, each
+# entry a model with the host it is recommended on, if it names one; `connect_where` is where a person connects
+# Pipelex and signs in; `entry_skill` is the name the other skills give the entry skill; `single_skill` says the
+# skills are laid out as one skill, the entry at its root and the others beside it as sub-skills. The one-skill
+# package derives the last two from `[single_skill]`, and the renderer refuses a key this table lacks
+# (docs/build-targets.md, "The Pipelex plugin").
+[vars.hosted]
+connect_where = "on the plugin's page in their host's settings"
+entry_skill = "pipelex-build"
+single_skill = false
+models = [
+  { name = "Sonnet 5.5 or Opus 5.5 with extended thinking", host = "Claude" },
+  { name = "GPT-6.2 Sol at medium or high reasoning", host = "ChatGPT" },
+]
+
 # Version floors the skills state to the user. One table, so a bump is one edit
 # rather than a hunt through prose. These are VALUE substitutions — the kind the
 # trimmed-variable rule allows — not switches a skill branches on: nothing reads
