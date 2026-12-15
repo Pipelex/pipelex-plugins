@@ -131,17 +131,25 @@ class TestLayout:
     def test_the_root_routes_a_run_before_any_build_tool_stop(self) -> None:
         """A runner's role is offered the run tools and no build tool, so a run must reach `pipelex-run` before the root's stop."""
         root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
-        route = root.index("**To run a method, follow a run or get its results, open [`pipelex-run`](pipelex-run/SKILL.md) now")
+        route = root.index(
+            "**When the user only wants to run a method, follow a run or get its results, open [`pipelex-run`](pipelex-run/SKILL.md) now"
+        )
         assert route < root.index("STOP")
         assert route < root.index("## Requirements")
         assert "**If the user wants a method built or changed and the Pipelex MCP's build tools are absent from this session**, STOP." in root
         assert "are required to build or change a method: nothing here builds one without them." in root
 
+    def test_the_root_keeps_a_change_and_run_here(self) -> None:
+        """ "Change X and run it" is a build first: the root routes only a plain run to `pipelex-run`, so the change is made and
+        its draft tried rather than the unchanged published version run."""
+        root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        assert "A request to change a method and run it stays here: make the change first, then try its draft (`mt_…@draft`) as step 3 says." in root
+
     def test_the_plugin_packages_keep_their_build_requirements(self) -> None:
         """The run route and the narrowed stop are the one-skill package's: each plugin's `pipelex-run` is a skill its host opens itself."""
         for plugin_dir in ("pipelex", "pipelex-agent"):
             text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-build" / "SKILL.md").read_text(encoding="utf-8")
-            assert "**To run a method, follow a run or get its results" not in text, plugin_dir
+            assert "follow a run or get its results, open [`pipelex-run`]" not in text, plugin_dir
             assert "are required: nothing here builds a method without them." in text, plugin_dir
             assert "**If the Pipelex MCP's build tools are absent from this session**, STOP." in text, plugin_dir
 
@@ -173,6 +181,33 @@ class TestLayout:
             text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
             assert "show the method again with the same arguments and `inputs_in_chat: true`" in text, plugin_dir
             assert "**This host draws the form on every show**" not in text, plugin_dir
+
+    def test_a_build_never_shows_the_draft_again_for_its_form(self) -> None:
+        """Where the Pipelex MCP draws the form on every show (`hosted.form_always_drawn`), the entry's try step and the
+        hand-off where a build ends never offer a run in chat nor show the draft again, and send a user who sees no form to
+        the Pipelex Studio; the plugins render both sentences as before."""
+        folder = _folder()
+        root = (folder / "SKILL.md").read_text(encoding="utf-8")
+        assert (
+            "This host draws the form on every show, so never show the draft again to get it. **When the user says they see no form**,"
+            " point them to the method in the Pipelex Studio, which runs it too." in root
+        )
+        assert "Where no form is drawn" not in root
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
+            text = (folder / skill / "SKILL.md").read_text(encoding="utf-8")
+            assert (
+                "This host draws the form on every show, so never show the draft again for it; send a user who sees none to the method"
+                " in the Pipelex Studio." in text
+            ), skill
+            assert "Where none is drawn, offer the run" not in text, skill
+        for plugin_dir in ("pipelex", "pipelex-agent"):
+            entry = (REPO_ROOT / plugin_dir / "skills" / "pipelex-build" / "SKILL.md").read_text(encoding="utf-8")
+            assert "Where no form is drawn, as in Claude Code's terminal, offer to run the draft in the conversation" in entry, plugin_dir
+            assert "This host draws the form on every show" not in entry, plugin_dir
+            for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
+                text = (REPO_ROOT / plugin_dir / "skills" / skill / "SKILL.md").read_text(encoding="utf-8")
+                assert "Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes." in text, (plugin_dir, skill)
+                assert "This host draws the form on every show" not in text, (plugin_dir, skill)
 
     def test_an_ignored_file_in_the_folder_is_not_the_build_s(self, tmp_path: Path) -> None:
         """A `.DS_Store` git ignores is left out of the files the package tests compare with the build."""

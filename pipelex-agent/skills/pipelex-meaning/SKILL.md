@@ -71,7 +71,7 @@ Say in a few lines what each site now carries and what was left out and why: a r
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
-**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**, and before any publish: when the same request asked to publish, publish after this show, as `pipelex-build`'s step 4 says. Call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws its graph and the run form, send the user to the form, and stop there: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**, and before any publish: when the same request asked to publish, publish after this show, as `pipelex-build`'s step 4 says. Call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws its graph and the run form, send the user to the form, then publish if asked to, and only then stop: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
 
 ## Stops
 

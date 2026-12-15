@@ -343,7 +343,7 @@ Vibe Code, Mistral Vibe in the terminal, reads plugins in Claude's format, so it
 
 > **Not working yet.** Today the sign-in in step 3 fails with an "Authorization server metadata issuer mismatch" error, so Vibe Code cannot use the Pipelex MCP yet: it loads the plugin's skills with no Pipelex tools behind them.
 
-1. **Put the package in Vibe's plugins folder** as `pipelex`. An earlier setup of the Pipelex Code plugin may have left a link at that path, which now points at a folder Vibe cannot load as a plugin, so the commands below remove such a link first: `rm -f` removes a link and never what it points to, and refuses a real folder. From a clone of this repository, which holds the released package:
+1. **Put the package in Vibe's plugins folder** as `pipelex`. An earlier setup of the Pipelex Code plugin may have left a link at that path, which now points at a folder Vibe cannot load as a plugin, so the commands below remove such a link first: `rm -f` removes a link and never what it points to, and refuses a real folder. When it says the path is a directory, an unzipped copy installed earlier sits there: delete that folder first, since otherwise the link lands inside it and Vibe keeps loading the old copy. From a clone of this repository, which holds the released package:
 
     ```bash
     git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins

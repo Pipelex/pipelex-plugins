@@ -169,6 +169,9 @@ class TestPipelexTarget:
         assert "which `pipelex-build` shows for the draft" not in text
         assert "when the same request asked to publish, publish after this show, as `pipelex-build`'s step 4 says. Call `pipelex_show_method`" in text
         assert "publish first" not in text
+        # A requested publish survives the hand-off's stop: the turn ends only once it is made.
+        assert "send the user to the form, then publish if asked to, and only then stop: the user starts the run from it" in text
+        assert "send the user to the form, and stop there" not in text
 
     def test_saved_inputs_show_the_draft_again(self) -> None:
         """The form drawn before `inputs.json` was saved is not prefilled, so inputs re-show the draft after the save."""
