@@ -505,7 +505,10 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
 # picture a tool returns, so it is shown only when asked; Mistral Vibe hands it none, so the one-skill package hands
 # over the picture's download link instead and never names the pictures tool as one to use.
 _PIPELEX_PLUGIN_SHOW_PICTURES_GUARD = "**show them with `pipelex_show_images` only when the user asks**"
-_PIPELEX_PLUGIN_PICTURE_LINK_GUARD = "**When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link"
+_PIPELEX_PLUGIN_PICTURE_LINK_GUARD = (
+    "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`, "
+    "never the run id alone, which links files nobody asked for"
+)
 PIPELEX_PLUGIN_PACKAGE_GUARDS: dict[tuple[str, str], tuple[str, ...]] = {
     ("pipelex", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
     ("pipelex-agent", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),

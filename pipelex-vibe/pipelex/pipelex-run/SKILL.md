@@ -34,12 +34,12 @@ This skill runs a method and hands over what it made: it shows the method in the
 
 ### 2. Show it
 
-Call `pipelex_show_method` with the target, and with `inputs_in_chat: true` when no form is drawn where you run, as in Claude Code's terminal. It runs nothing and spends nothing. **Carry the `method_id` it returns into every later call**: a bare id comes back pinned to the version shown. When it is not runnable (`is_runnable: false`), report its `errors` and run nothing: a draft goes to [`pipelex-edit`](../pipelex-edit/SKILL.md), or to [`pipelex-design`](../pipelex-design/SKILL.md) for a structural fault, and a published method is not the user's to repair here.
+Call `pipelex_show_method` with the target. It runs nothing and spends nothing. **Carry the `method_id` it returns into every later call**: a bare id comes back pinned to the version shown. When it is not runnable (`is_runnable: false`), report its `errors` and run nothing: a draft goes to [`pipelex-edit`](../pipelex-edit/SKILL.md), or to [`pipelex-design`](../pipelex-design/SKILL.md) for a structural fault, and a published method is not the user's to repair here.
 
 Then do as its result says:
 
 - **The form is drawn**: send the user to the form, and stop there: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. Values the user types in chat, and a file attached to the conversation, go into the form.
-- **The result says a form is drawn, but none shows where you run**: show the method again with the same arguments and `inputs_in_chat: true`.
+- **This host draws the form on every show**: never show the method again to get the form or its inputs. **When the user says they see no form**, point them to the method in the Pipelex Studio, which runs it too.
 - **No form is drawn**: step 3.
 
 ### 3. The inputs, in chat
@@ -68,7 +68,7 @@ Call `pipelex_run_results` with the run id and `wait_seconds: 15`, again each ti
 
 On `completed`, relay the main output, `main_stuff`, in the user's words. When it was cut (`truncated: true`), say so, and read a part past the cap with `field`, a `$`-rooted path.
 
-- **Pictures** (`image_candidates`): a picture a tool returns never reaches you on this host, so never call `pipelex_show_images`. **When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link with its file's name, for them to open; when the result says the output is nothing but pictures, do so at once, since they are the result.
+- **Pictures** (`image_candidates`): a picture a tool returns never reaches you on this host, so never call `pipelex_show_images`. **When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`, never the run id alone, which links files nobody asked for, and hand back the picture's link with its file's name, for them to open; when the result says the output is nothing but pictures, link them at once, `image_candidates` as `uris`, ten a call, since they are the result.
 - **Files the run made**: say what they are and offer their download links. **Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file. Give each link with its file's name, saying that it works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
 
 ### 8. A failed run

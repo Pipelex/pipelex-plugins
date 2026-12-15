@@ -146,7 +146,11 @@ class TestLayout:
         """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone."""
         run = (_folder() / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
         assert "`pipelex_run_status` and `pipelex_file_links`** are optional" in run
-        assert "**When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link" in run
+        assert (
+            "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`"
+            in run
+        )
+        assert "never the run id alone, which links files nobody asked for" in run
         assert "so never call `pipelex_show_images`" in run
         assert run.count("pipelex_show_images") == 1
         for plugin_dir in ("pipelex", "pipelex-agent"):
@@ -154,6 +158,18 @@ class TestLayout:
             assert "`pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional" in text, plugin_dir
             assert "**show them with `pipelex_show_images` only when the user asks**" in text, plugin_dir
             assert "**When the user asks to see one**" not in text, plugin_dir
+
+    def test_the_run_never_shows_a_method_again_for_its_form(self) -> None:
+        """The Pipelex MCP draws Vibe's form on every show and ignores `inputs_in_chat` there, so the one-skill package never
+        asks for it; the plugins keep the terminal's route, since Claude Code's terminal is read as a host that draws views."""
+        run = (_folder() / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+        assert "inputs_in_chat" not in run
+        assert "**This host draws the form on every show**: never show the method again to get the form or its inputs." in run
+        assert "**When the user says they see no form**, point them to the method in the Pipelex Studio" in run
+        for plugin_dir in ("pipelex", "pipelex-agent"):
+            text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+            assert "show the method again with the same arguments and `inputs_in_chat: true`" in text, plugin_dir
+            assert "**This host draws the form on every show**" not in text, plugin_dir
 
     def test_the_committed_folder_passes_its_check(self) -> None:
         assert check_pipelex_vibe_skill(REPO_ROOT) == []

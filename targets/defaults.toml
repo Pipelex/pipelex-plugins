@@ -117,12 +117,15 @@ run_form = "the Preview form"
 # Pipelex and signs in; `entry_skill` is the name the other skills give the entry skill; `single_skill` says the
 # skills are laid out as one skill, the entry at its root and the others beside it as sub-skills;
 # `sees_pictures` says the host hands its model a picture a tool returns, so `pipelex-run` shows one with the
-# pictures tool, where otherwise it hands over the picture's download link. The one-skill package derives
+# pictures tool, where otherwise it hands over the picture's download link; `form_always_drawn` says the Pipelex
+# MCP draws the run form on every show from this host and ignores `inputs_in_chat`, so `pipelex-run` never shows a
+# method again to get its inputs (Mistral Vibe on the web and on the desktop). The one-skill package derives
 # `entry_skill` and `single_skill` from `[single_skill]`, and the renderer refuses a key this table lacks
 # (docs/build-targets.md, "The Pipelex plugin").
 [vars.hosted]
 connect_where = "on the plugin's page in their host's settings"
 sees_pictures = true
+form_always_drawn = false
 entry_skill = "pipelex-build"
 single_skill = false
 models = [

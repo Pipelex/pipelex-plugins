@@ -134,9 +134,11 @@ name = "pipelex"
 entry = "pipelex-build"
 description = "Build, change, explain, try, run and publish AI methods with Pipelex, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
 
-# What the package says otherwise: the model Vibe builds methods best with, where a person connects Pipelex, and that
-# Vibe hands its model no picture a tool returns, so a run's picture is handed over as its download link.
+# What the package says otherwise: the model Vibe builds methods best with, where a person connects Pipelex, that
+# Vibe hands its model no picture a tool returns, so a run's picture is handed over as its download link, and that the
+# Pipelex MCP draws the run form on every show from Vibe and ignores `inputs_in_chat` there.
 [single_skill.vars.hosted]
 connect_where = "on Vibe's Connectors page"
 sees_pictures = false
+form_always_drawn = true
 models = [{ name = "Mistral Large 4 at high effort" }]
