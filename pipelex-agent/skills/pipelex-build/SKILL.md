@@ -30,8 +30,8 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 ### 1. Open the method
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
-- **A method named without its id**: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A method named without its id**, to show, change or run: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
+- **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
 
 **Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**. Whatever it answers, carry on, and leave the name out of your closing message.
 
@@ -59,7 +59,7 @@ Where no form is drawn, as in Claude Code's terminal, offer to run the draft in 
 
 ### 4. Publish, when the user asks
 
-Call `pipelex_publish_method` with the method's id. It answers `published`, `unchanged` or `refused` with its reason: report it as given. A host that asks the user to confirm this call is right to.
+Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` came after its last write, show it first, as step 3 does. Then call `pipelex_publish_method` with the method's id and the `draft_updated_at` that show returned. It answers `published`, `unchanged` or `refused` with its reason: report it as given. **A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: show it again, and publish only on the user's word again.** A host that asks the user to confirm this call is right to.
 
 ## Stops
 

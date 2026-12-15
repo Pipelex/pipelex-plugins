@@ -8,7 +8,7 @@ Foundational decisions are recorded in `docs/decisions.md`. The README is the fr
 
 ## Brand boundaries
 
-The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code-claude/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude) and `pipelex-agent/` (Agent Plugins 1.0). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
+The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code-claude/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude), `pipelex-agent/` (Agent Plugins 1.0) and `pipelex-vibe/`, the same skills laid out as one skill a host imports as a folder (Mistral Vibe on the web and on the desktop). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
 
 ## Repository Structure
 
@@ -32,10 +32,12 @@ targets/
 ├── claude.toml                # Claude Code target config (version, identity)
 ├── codex.toml                 # Codex target config (version, identity)
 ├── mistral.toml               # Mistral Vibe target config (version, identity)
-└── pipelex.toml               # The Pipelex plugin: two packages, the Pipelex MCP's tool names, its address and dev variant, the split reference
+└── pipelex.toml               # The Pipelex plugin: its Claude and Agent Plugins packages and the one-skill package ([single_skill]), the Pipelex MCP's tool names, its address and dev variant, the split reference
 templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-plugin/
 │   └── README.md.j2           # The Pipelex plugin's README: install, permissions, spending, models
+├── pipelex-vibe/
+│   └── README.md.j2           # The one-skill package's README: importing the folder into Vibe and updating it, connecting Pipelex, sharing, permissions, spending
 ├── skills/
 │   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form or through pipelex-run where none is drawn, publish on request (include-only skill, rendered only where a target names it)
 │   ├── pipelex-explain/SKILL.md.j2   # Read-and-explain a bundle directory or a saved method's source; a published address at contract level; strictly read-only (workshop optional)
@@ -114,12 +116,14 @@ pipelex-code-codex/            # The Pipelex Code plugin for Codex (generated, c
 pipelex-code-vibe/             # The Pipelex Code plugin for Mistral Vibe, native (generated, checked in; plugin.json at its root with the ai.mistral.vibe extension; its hook in ai.mistral.vibe/hooks.toml; linked into ~/.vibe/plugins/pipelex-code; mcp/vibe-mcp.toml appended to the user's config)
 pipelex/                       # The Pipelex plugin for Claude hosts (generated, checked in; .claude-plugin/plugin.json, .mcp.json naming the Pipelex MCP)
 pipelex-agent/                 # The Pipelex plugin as an Agent Plugins 1.0 package for ChatGPT (generated, checked in; plugin.json, mcp.json with the OAuth extension)
+pipelex-vibe/                  # The Pipelex plugin's skills as one skill, for Mistral Vibe on the web and on the desktop (generated, checked in; pipelex/, the folder a person imports, and README.md beside it)
 scripts/
 ├── gen_skill_docs.py          # Template renderer (multi-target)
 ├── check.py                   # Validation / freshness / packaging checks, the hook bundle's provenance guard included
 ├── outside_render.py          # Renders the skills for an outside target: a target file and templates kept in another repository
 ├── reference_split.py         # Splits a rendered reference by topic for a target's [split], and rewrites the links into it
-├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip and ChatGPT ZIP, into the ignored dist/
+├── single_skill.py            # The Pipelex target's one-skill package: reads [single_skill], lays the skills out as one, corrects their paths and checks the folder
+├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/
 ├── skill_links.py             # The link check both renderers hold their output to, with no dependency beyond the standard library
 ├── check_hook_fresh.py        # Release gate: the vendored check.mjs against npm's latest engine and a rebuild in ../pipelex-sdk/js
 ├── hook_bundle.py             # Reads the hook bundle's provenance banner and compares bundles below it
@@ -164,7 +168,7 @@ make codex-local-mcp   # The same for Codex, overriding only its pipelex-code se
 
 ### Editing workflow
 
-1. Edit `.j2` files in `templates/` (never edit the generated `pipelex-code*/`, `pipelex/` or `pipelex-agent/` outputs directly — they're regenerated).
+1. Edit `.j2` files in `templates/` (never edit the generated `pipelex-code*/`, `pipelex/`, `pipelex-agent/` or `pipelex-vibe/` outputs directly — they're regenerated).
 2. Run `make build` to regenerate all targets.
 3. Run `make check` (or `make agent-check`) to validate. `make agent-check` runs before every push.
 4. **In this public repository the full test suite runs in CI, not locally.** Run only the tests you are iterating on (one file, one test, a few), never `make agent-test` or `make test` as a whole; push, open the pull request as a draft, and let its CI run the suite. The draft's green CI validates the landing, and the release pull request's green CI validates a release. Recipe tests stay a focused local `make test-recipes` for whoever changes a recipe, or the path-filtered `Recipes` job. `docs/development.md`, "The build", has the rest.
@@ -188,6 +192,7 @@ Variables are defined in `targets/defaults.toml`, overridable per-target in `tar
 - `mcp_server` — a table (`[vars.mcp_server]`: `command`, `args`, `env_vars`, plus `user_config` sub-tables) describing the local workshop launcher that the Claude and Codex manifests and the Vibe `mcp/vibe-mcp.toml` entry bake; `env_vars` lists the variable *names* Codex forwards into the spawn, and `user_config` becomes the Claude manifest's `userConfig` (enable-time prompt for the API key alone, the base URL never being asked for, injected into the MCP spawn env as `PIPELEX_PLUGIN_*` — which the `launch-pipelex-code-mcp.mjs` launcher promotes to `PIPELEX_*` only when non-empty, so an unfilled option never shadows a shell-exported key — and delivered to the hook as `CLAUDE_PLUGIN_OPTION_*`)
 - `files` — where a method's files live: `disk` by default, a bundle directory the harness's file tools reach; `workspace` for a host without a disk, whose method's files are reached only through its tools (the Studio's build assistant). A template branches on `{% if files == "workspace" %}`, and the renderer refuses any other value. The workspace forms cover the skills the Pipelex plugin carries, `pipelex-inputs`, `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain` and its not-on-disk reference, `pipelex-run`'s hosted form, which the `method_id` selector alone takes, and `pipelex-synthetic-inputs`' hand-back to `pipelex-inputs`; see `docs/build-targets.md`, "Where a method's files live"
 - `workspace` — a table (`[vars.workspace]`) read only in the workspace forms: `selector`, how a tool names the method, `method_dir` (`"."`, the build assistant) or `method_id` (the catalog id, the Pipelex plugin), and `run_form`, what the host calls its run form ("the Preview form" by default). The renderer refuses another selector
+- `hosted` — a closed table (`[vars.hosted]`) read only in the Pipelex plugin's forms, for what one of its packages says otherwise: `models`, the recommended models with their hosts, `connect_where`, where a person connects Pipelex, `sees_pictures`, false where the host hands its model no picture a tool returns, so `pipelex-run` hands over a picture's link instead of showing it (the one-skill package), `form_always_drawn`, true where the Pipelex MCP draws the run form on every show from the host and ignores `inputs_in_chat`, so `pipelex-run`, `pipelex-build`'s try step and the hand-off where a build ends never show a method again for its form (the one-skill package), `entry_skill`, the name the other skills give `pipelex-build`, and `single_skill`, true in the one-skill package, which derives the last two from `[single_skill]`; see `docs/build-targets.md`, "The one-skill package"
 - `console` — the Pipelex plugin's table (`[vars.console]`): the Pipelex MCP's `url`, `https://mcp.pipelex.com/mcp` with no query, and its OAuth `authorization_server`, production in the committed packages and the dev Pipelex MCP in `[variants.dev]`; see `docs/build-targets.md`, "The Pipelex plugin"
 - `claude_tool_prefix` — derived, never set: the prefix Claude Code gives the plugin's MCP tools, `mcp__plugin_<plugin>_<server>__` with every character outside `[A-Za-z0-9_-]` turned to `_`, so `mcp__plugin_pipelex-code_pipelex-code__` on the Pipelex Code plugin. A template's `allowed-tools` writes `{{ claude_tool_prefix }}{{ tools.validate }}`, never the prefix itself, and the tests read it from the generator
 - `tools` — the tool vocabulary, a table (`[vars.tools]`) mapping each role to the tool name it goes by, the workshop's `mthds_*` names by default: **a template never spells a tool's name**, it writes `{{ tools.validate }}`, so a target whose server names its tools otherwise overrides the table key by key. `scripts/check.py`'s `check_tool_vocabulary` refuses a spelled `mthds_` identifier in any template and a role no template reads; a new tool gets its role in the change that first names it. The static references under `skills/` are not rendered and keep the literal names; one that must differ becomes a rendered reference, `templates/skills/<skill>/references/<name>.j2`. See `docs/build-targets.md`, "The tool vocabulary"

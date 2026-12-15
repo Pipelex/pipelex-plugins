@@ -22,9 +22,11 @@ registered under every skill that includes it: `git-ignore.md.j2`'s tracked-path
 `pipelex-inputs`, `pipelex-lab` and `pipelex-run` alike. A partial ships nowhere on its own, so it is
 never one of the files read on demand that the second assertion searches.
 
-The Pipelex plugin's two packages render the workspace forms of its skills, whose sentences differ from the disk
-forms the main registry holds, so its guards have a registry of their own, `PIPELEX_PLUGIN_GUARDS`, held by the same
-two assertions on both packages.
+The Pipelex plugin's Claude and Agent Plugins packages render the workspace forms of its skills, whose sentences differ
+from the disk forms the main registry holds, so its guards have a registry of their own, `PIPELEX_PLUGIN_GUARDS`, held
+by the same assertions on those packages and on its one-skill package, where `pipelex-build` is the folder's root
+`SKILL.md` and every other skill a sub-skill beside it. A guard one package words otherwise, such as how the one-skill
+package hands over a picture, is registered per package in `PIPELEX_PLUGIN_PACKAGE_GUARDS`.
 """
 
 from __future__ import annotations
@@ -35,6 +37,7 @@ from pathlib import Path
 import pytest
 
 from scripts.gen_skill_docs import TemplateVarValue, list_targets, load_target_config, render_templates, resolve_output_dir
+from scripts.single_skill import SingleSkill
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 TARGET_OUTPUTS = ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe")
@@ -397,8 +400,39 @@ GUARDS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-# The Pipelex plugin's Claude plugin and Agent Plugins 1.0 package, one rendering of the same skills.
-PIPELEX_PLUGIN_OUTPUTS = ("pipelex", "pipelex-agent")
+# The Pipelex plugin's Claude plugin and Agent Plugins 1.0 package, one rendering of the same skills, and its one-skill
+# package, the same skills laid out as one (docs/build-targets.md, "The one-skill package").
+PIPELEX_PLUGIN_OUTPUTS = ("pipelex", "pipelex-agent", "pipelex-vibe")
+
+
+def _one_skill() -> SingleSkill:
+    spec = load_target_config(REPO_ROOT / "targets", "pipelex").single_skill
+    assert spec is not None, "the Pipelex target has no [single_skill]"
+    return spec
+
+
+_ONE_SKILL = _one_skill()
+# Where each package keeps its skills: `skills/` in a plugin, the skill's own folder in the one-skill package.
+SKILLS_DIRS = {target: REPO_ROOT / target / "skills" for target in (*TARGET_OUTPUTS, "pipelex", "pipelex-agent")} | {
+    "pipelex-vibe": resolve_output_dir(REPO_ROOT, _ONE_SKILL.source) / _ONE_SKILL.name
+}
+
+
+def _skill_dir(target: str, skill: str) -> Path:
+    """A skill's own folder in the package: in the one-skill package, the entry skill's is the folder's root."""
+    if target == "pipelex-vibe" and skill == _ONE_SKILL.entry:
+        return SKILLS_DIRS[target]
+    return SKILLS_DIRS[target] / skill
+
+
+def _shipped_skills(target: str) -> set[str]:
+    """The skills a package ships, by name, the one-skill package's root counted as its entry skill."""
+    shipped = {path.parent.name for path in SKILLS_DIRS[target].glob("*/SKILL.md")}
+    if target == "pipelex-vibe" and (SKILLS_DIRS[target] / "SKILL.md").is_file():
+        shipped.add(_ONE_SKILL.entry)
+    return shipped
+
+
 # The guards `shared/mcp-requirements.md.j2` gives every skill of the Pipelex plugin (L-261212-c15d6f), which
 # `pipelex-build` alone stated before, out of reach of a specialist skill invoked by name. Explain writes nothing, so it
 # takes no write guard.
@@ -438,11 +472,19 @@ _PIPELEX_PLUGIN_GUARDS_ANY_TOOL = (
     _PIPELEX_PLUGIN_NAMING_GUARD,
 )
 _PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FORBIDDEN_GUARD, _PIPELEX_PLUGIN_NO_STRIP_GUARD)
+# Where a finished build or change hands the user the run form (`shared/show-draft.md.j2`), a publish the same request
+# asked for is made before the turn stops, so a request to build and publish never ends at the form, unpublished.
+_PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD = "then publish if asked to, and only then stop"
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-build": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
-    "pipelex-design": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
-    "pipelex-edit": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
-    "pipelex-meaning": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-design": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        _PIPELEX_PLUGIN_NAMING_GUARD,
+        _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
+    ),
+    "pipelex-edit": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD),
+    "pipelex-meaning": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD),
     "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
@@ -461,23 +503,37 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**Report the run id the moment it returns**",
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
-        "**show them with `pipelex_show_images` only when the user asks**",
         "**Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file.",
         "**Never run it again with altered inputs to see what happens**: that spends credit on a guess.",
         "**A `degraded` status is the last-known one: never call the run stuck or failed from it.**",
     ),
 }
 
-CASES = [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards] + [
-    (target, skill, guard) for target in PIPELEX_PLUGIN_OUTPUTS for skill, guards in PIPELEX_PLUGIN_GUARDS.items() for guard in guards
-]
+# The guards a package words otherwise, by package and skill. A run's picture: the plugins' hosts hand their model a
+# picture a tool returns, so it is shown only when asked; Mistral Vibe hands it none, so the one-skill package hands
+# over the picture's download link instead and never names the pictures tool as one to use.
+_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD = "**show them with `pipelex_show_images` only when the user asks**"
+_PIPELEX_PLUGIN_PICTURE_LINK_GUARD = (
+    "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`, "
+    "never the run id alone, which links files nobody asked for"
+)
+PIPELEX_PLUGIN_PACKAGE_GUARDS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("pipelex", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
+    ("pipelex-agent", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
+    ("pipelex-vibe", "pipelex-run"): (_PIPELEX_PLUGIN_PICTURE_LINK_GUARD,),
+}
+
+CASES = (
+    [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards]
+    + [(target, skill, guard) for target in PIPELEX_PLUGIN_OUTPUTS for skill, guards in PIPELEX_PLUGIN_GUARDS.items() for guard in guards]
+    + [(target, skill, guard) for (target, skill), guards in PIPELEX_PLUGIN_PACKAGE_GUARDS.items() for guard in guards]
+)
 
 
 def _on_demand_files(target: str, skill: str) -> list[Path]:
     """What the skill reads only when a branch sends it there: its references and the shared files."""
-    skills_dir = REPO_ROOT / target / "skills"
-    references = [path for path in (skills_dir / skill / "references").rglob("*") if path.is_file()]
-    return references + sorted((skills_dir / "shared").glob("*.md"))
+    references = [path for path in (_skill_dir(target, skill) / "references").rglob("*") if path.is_file()]
+    return references + sorted((SKILLS_DIRS[target] / "shared").glob("*.md"))
 
 
 def _spelled_for(target: str, guard: str) -> str:
@@ -491,10 +547,10 @@ def _spelled_for(target: str, guard: str) -> str:
 
 @pytest.mark.parametrize(("target", "skill", "guard"), CASES)
 def test_a_guard_is_stated_exactly_once_in_its_skill(target: str, skill: str, guard: str) -> None:
-    skill_md = REPO_ROOT / target / "skills" / skill / "SKILL.md"
+    skill_md = _skill_dir(target, skill) / "SKILL.md"
     guard = _spelled_for(target, guard)
     count = skill_md.read_text(encoding="utf-8").count(guard)
-    assert count == 1, f"{target}/skills/{skill}/SKILL.md states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
+    assert count == 1, f"{skill_md.relative_to(REPO_ROOT)} states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
 
 
 @pytest.mark.parametrize(("target", "skill", "guard"), CASES)
@@ -518,14 +574,14 @@ def test_the_registry_names_shipped_skills() -> None:
 
 def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
-        shipped = {path.parent.name for path in (REPO_ROOT / target / "skills").glob("*/SKILL.md")}
+        shipped = _shipped_skills(target)
         assert set(PIPELEX_PLUGIN_GUARDS) == shipped, f"{target}: the registry and the skills shipped differ"
 
 
 def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
     """The draft guards are the Pipelex MCP's: the Pipelex Code plugin works on disk, is the plugin they warn against, and names no method."""
     for target in TARGET_OUTPUTS:
-        for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
+        for skill_md in SKILLS_DIRS[target].glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
             for guard in _PIPELEX_PLUGIN_GUARDS_ANY_TOOL:
                 assert guard not in text, f"{skill_md.relative_to(REPO_ROOT)} states the Pipelex plugin's guard {guard!r}"
@@ -560,9 +616,9 @@ BRANDING_CASES = [
 
 @pytest.mark.parametrize(("target", "skill", "guard"), BRANDING_CASES)
 def test_the_branding_guard_is_stated_once_and_never_on_demand(target: str, skill: str, guard: str) -> None:
-    skill_md = REPO_ROOT / target / "skills" / skill / "SKILL.md"
+    skill_md = _skill_dir(target, skill) / "SKILL.md"
     count = skill_md.read_text(encoding="utf-8").count(guard)
-    assert count == 1, f"{target}/skills/{skill}/SKILL.md states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
+    assert count == 1, f"{skill_md.relative_to(REPO_ROOT)} states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
     for path in _on_demand_files(target, skill):
         if path.suffix == ".md":
             assert guard not in path.read_text(encoding="utf-8"), f"{path.relative_to(REPO_ROOT)} carries the guard {guard!r}"
@@ -570,10 +626,10 @@ def test_the_branding_guard_is_stated_once_and_never_on_demand(target: str, skil
 
 def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
-        assert (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").is_file()
+        assert (SKILLS_DIRS[target] / "shared" / "branded-documents.md").is_file()
     for target in TARGET_OUTPUTS:
-        assert not (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").exists()
-        for skill_md in (REPO_ROOT / target / "skills").glob("*/SKILL.md"):
+        assert not (SKILLS_DIRS[target] / "shared" / "branded-documents.md").exists()
+        for skill_md in SKILLS_DIRS[target].glob("*/SKILL.md"):
             text = skill_md.read_text(encoding="utf-8")
             assert "branded-documents.md" not in text, f"{skill_md.relative_to(REPO_ROOT)} points at a reference its package does not ship"
             assert "your closing message says in one plain line when a document wears the team's brand" not in text, (
@@ -593,7 +649,7 @@ FENCED_BLOCK = re.compile(r"^```[^\n]*\n(.*?)^```", re.DOTALL | re.MULTILINE)
 def test_the_pipelex_plugin_shows_no_styled_markup_in_an_example() -> None:
     """While the host refuses styled HTML, no example either package ships carries a construct the edge blocks."""
     for target in PIPELEX_PLUGIN_OUTPUTS:
-        markdown_files = sorted((REPO_ROOT / target / "skills").rglob("*.md"))
+        markdown_files = sorted(SKILLS_DIRS[target].rglob("*.md"))
         assert markdown_files, f"{target} ships no skill file"
         for path in markdown_files:
             for block in FENCED_BLOCK.findall(path.read_text(encoding="utf-8")):
@@ -605,7 +661,7 @@ def test_the_pipelex_plugin_shows_no_styled_markup_in_an_example() -> None:
 
 def test_the_pipelex_plugin_states_no_styled_branding_guard() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
-        for path in sorted((REPO_ROOT / target / "skills").rglob("*.md")):
+        for path in sorted(SKILLS_DIRS[target].rglob("*.md")):
             assert STYLED_BRANDING_GUARD not in path.read_text(encoding="utf-8"), f"{path.relative_to(REPO_ROOT)} promises a branded document"
 
 
@@ -659,8 +715,9 @@ PARKED_REFERENCE_RULES = (
 @pytest.mark.parametrize("rule", PARKED_REFERENCE_RULES)
 def test_the_pipelex_plugin_reference_parks_styling_without_touching_held_content(rule: str) -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
-        text = (REPO_ROOT / target / "skills" / "shared" / "branded-documents.md").read_text(encoding="utf-8")
-        assert text.count(rule) == 1, f"{target}/skills/shared/branded-documents.md states {rule!r} {text.count(rule)} times"
+        path = SKILLS_DIRS[target] / "shared" / "branded-documents.md"
+        text = path.read_text(encoding="utf-8")
+        assert text.count(rule) == 1, f"{path.relative_to(REPO_ROOT)} states {rule!r} {text.count(rule)} times"
 
 
 # Words only the parked text uses: the parking lives in `hosted-mcp` branches alone, so the same skills rendered for the

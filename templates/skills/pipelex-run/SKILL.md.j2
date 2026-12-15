@@ -8,8 +8,11 @@
    disk and no command. It shows the method first, which on a host that draws
    the run form hands the run to the user's click on Run; where no form is
    drawn, as in Claude Code's terminal, which the MCP reads as a views host and
-   which therefore passes `inputs_in_chat` (L-261212-c38f7f), or Mistral Vibe,
-   it takes the inputs in chat, asks before the paid run, follows the run with
+   which therefore passes `inputs_in_chat` (L-261212-c38f7f), or another
+   terminal such as Vibe Code's, it takes the inputs in chat; where the MCP
+   draws the form on every show and ignores `inputs_in_chat`
+   (`hosted.form_always_drawn`, Mistral Vibe on the web and on the desktop), it
+   never shows the method again to get it. It asks before the paid run, follows the run with
    `run_results` and `wait_seconds`, never a status call first, and hands over
    pictures only when asked and files as download links. How a file reaches a
    run in chat is its one reference, `files-in-chat.md`, rendered for this form
@@ -141,7 +144,7 @@ description: Run a Pipelex method and hand over what it made — a method's draf
 
 # Run a method
 
-This skill runs a method and hands over what it made: it shows the method in {{ workspace.run_form }} where the host draws one, and runs it in this conversation where none is drawn, as in Claude Code's terminal or Mistral Vibe. It changes nothing in a method: creating or changing one starts in [`pipelex-build`](../pipelex-build/SKILL.md).
+This skill runs a method and hands over what it made: it shows the method in {{ workspace.run_form }} where the host draws one, and runs it in this conversation where none is drawn, as in a terminal such as Claude Code's or Vibe Code's. It changes nothing in a method: creating or changing one starts in [`{{ hosted.entry_skill }}`](../pipelex-build/SKILL.md).
 
 ## Requirements
 
@@ -151,7 +154,7 @@ This skill runs a method and hands over what it made: it shows the method in {{ 
 {% set mcp_absent_builds = false -%}
 {% set workspace_files_read_only = true -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
-- **`{{ tools.list_methods }}`, `{{ tools.list_templates }}`, `{{ tools.list_files }}`, `{{ tools.upload_link }}`, `{{ tools.run_status }}`, `{{ tools.show_images }}` and `{{ tools.file_links }}`** are optional: never stop for one. **`{{ tools.upload_attachments }}`** is offered on ChatGPT alone.
+- **`{{ tools.list_methods }}`, `{{ tools.list_templates }}`, `{{ tools.list_files }}`, `{{ tools.upload_link }}`, `{{ tools.run_status }}`{% if hosted.sees_pictures %}, `{{ tools.show_images }}`{% endif %} and `{{ tools.file_links }}`** are optional: never stop for one. **`{{ tools.upload_attachments }}`** is offered on ChatGPT alone.
 
 ## Guards
 
@@ -171,12 +174,16 @@ This skill runs a method and hands over what it made: it shows the method in {{ 
 
 ### 2. Show it
 
-Call `{{ tools.show_method }}` with the target, and with `inputs_in_chat: true` when no form is drawn where you run, as in Claude Code's terminal. It runs nothing and spends nothing. **Carry the `method_id` it returns into every later call**: a bare id comes back pinned to the version shown. When it is not runnable (`is_runnable: false`), report its `errors` and run nothing: a draft goes to [`pipelex-edit`](../pipelex-edit/SKILL.md), or to [`pipelex-design`](../pipelex-design/SKILL.md) for a structural fault, and a published method is not the user's to repair here.
+Call `{{ tools.show_method }}` with the target{% if not hosted.form_always_drawn %}, and with `inputs_in_chat: true` when no form is drawn where you run, as in Claude Code's terminal{% endif %}. It runs nothing and spends nothing. **Carry the `method_id` it returns into every later call**: a bare id comes back pinned to the version shown. When it is not runnable (`is_runnable: false`), report its `errors` and run nothing: a draft goes to [`pipelex-edit`](../pipelex-edit/SKILL.md), or to [`pipelex-design`](../pipelex-design/SKILL.md) for a structural fault, and a published method is not the user's to repair here.
 
 Then do as its result says:
 
 - **The form is drawn**: {% include "skills/shared/run-form-handoff.md.j2" %} Values the user types in chat, and a file attached to the conversation, go into the form.
+{% if hosted.form_always_drawn -%}
+- **This host draws the form on every show**: never show the method again to get the form or its inputs. **When the user says they see no form**, point them to the method in the Pipelex Studio, which runs it too.
+{% else -%}
 - **The result says a form is drawn, but none shows where you run**: show the method again with the same arguments and `inputs_in_chat: true`.
+{% endif -%}
 - **No form is drawn**: step 3.
 
 ### 3. The inputs, in chat
@@ -205,7 +212,11 @@ Call `{{ tools.run_results }}` with the run id and `wait_seconds: 15`, again eac
 
 On `completed`, relay the main output, `main_stuff`, in the user's words. When it was cut (`truncated: true`), say so, and read a part past the cap with `field`, a `$`-rooted path.
 
+{% if hosted.sees_pictures -%}
 - **Pictures** (`image_candidates`): **show them with `{{ tools.show_images }}` only when the user asks**, or when the result says to because the output is nothing but pictures: a shown picture stays in the conversation for good.
+{% else -%}
+- **Pictures** (`image_candidates`): a picture a tool returns never reaches you on this host, so never call `{{ tools.show_images }}`. **When the user asks to see one**, call `{{ tools.file_links }}` with the run id and that picture's `image_candidates` reference as `uris`, never the run id alone, which links files nobody asked for, and hand back the picture's link with its file's name, for them to open; when the result says the output is nothing but pictures, link them at once, `image_candidates` as `uris`, ten a call, since they are the result.
+{% endif -%}
 - **Files the run made**: say what they are and offer their download links. **Call `{{ tools.file_links }}` only when the user asks for them**: a link lets whoever holds it download the file. Give each link with its file's name, saying that it works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
 
 ### 8. A failed run

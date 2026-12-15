@@ -28,6 +28,7 @@ The Pipelex Code plugin is for coding agents working on method files on disk. Ch
 | Codex, in the terminal or in the ChatGPT desktop app | The Pipelex Code plugin | [Codex](#codex) |
 | Mistral Vibe, in the terminal | The Pipelex Code plugin | [Mistral Vibe](#mistral-vibe) |
 | Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex MCP | [For chat apps](#the-pipelex-mcp-for-chatbots) |
+| Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill, in testing | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
 
@@ -286,7 +287,7 @@ Each Vibe session runs from its own copy of the plugin, taken when the session s
 
 ### Vibe's desktop app and VS Code extension
 
-Mistral Vibe also comes as a desktop app and a VS Code extension, which share the CLI's configuration. Mistral does not yet document whether they load plugins, and we have tested the Pipelex Code plugin in the Vibe CLI only.
+Mistral Vibe also comes as a desktop app and a VS Code extension, which share the CLI's configuration. Mistral does not yet document whether they load plugins, and we have tested the Pipelex Code plugin in the Vibe CLI only. The desktop app imports skills as Vibe on the web does, which is how it takes the Pipelex plugin: see [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop).
 
 ### Removing it, in Vibe
 
@@ -301,7 +302,7 @@ You can then delete the copy in `~/.local/share/pipelex-plugins`. To turn the pl
 
 If an earlier version of this page had you set Vibe up by hand, or under the names `pipelex` and `pipelex-vibe`, clean up as follows:
 
-- **The plugin's old names.** The plugin was called `pipelex` and linked from `pipelex-vibe`. Remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`. If you already have the clone in `~/.local/share/pipelex-plugins`, update it with `git -C ~/.local/share/pipelex-plugins pull` instead of cloning again, then run the `ln -s` and `vibe mcp add` commands above; otherwise run them all. The name `pipelex` now belongs to the Pipelex MCP.
+- **The plugin's old names.** Up to version 0.28.5 this plugin was called `pipelex` and linked from `pipelex-vibe` as `~/.vibe/plugins/pipelex`. The folder `pipelex-vibe/` now holds another package, the Pipelex plugin as one skill for Vibe on the web, which has no plugin manifest, so after an update Vibe reports "No supported plugin manifest was found" for that old link. Replace it with the new install rather than leave it: remove the old link and the old entry, `rm "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"` and `vibe mcp remove pipelex`. If you already have the clone in `~/.local/share/pipelex-plugins`, update it with `git -C ~/.local/share/pipelex-plugins pull` instead of cloning again, then run the `ln -s` and `vibe mcp add` commands above; otherwise run them all. The name `pipelex` now belongs to the Pipelex plugin and its server, the Pipelex MCP: to use that plugin in Vibe Code instead, follow [Mistral Vibe Code](#mistral-vibe-code) in place of those commands, whose first step replaces the old link itself, and install one plugin or the other, never both.
 - **A key in the entry.** An entry holding your key in an `env` table works, but Vibe copies its configuration into its session logs, and the login keeps the key out of them; to switch, run `vibe mcp remove pipelex-code`, then the `vibe mcp add` command above.
 - **An old hook entry.** Delete any `check-mthds` hook from `~/.vibe/hooks.toml` and from a project's `.vibe/hooks.toml`. The plugin ships its own hook now, and the old entry checks nothing any more, so it is only clutter.
 - **An old skills path.** Remove any `skill_paths` entry naming `pipelex-vibe/skills` or `pipelex-code-vibe/skills` from your Vibe configuration: the plugin brings the skills, and that entry loads them a second time.
@@ -322,7 +323,40 @@ The sign-in is OAuth, and the app drives it, including the choice of the organiz
 
 ## Building a method from a chat, in testing
 
-The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe, which permissions to give and which models work best. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe Code, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code, have their own sections below. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+
+### Mistral Vibe on the web and on the desktop
+
+Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which is also the one folder of the `-vibe` zip, `pipelex-<version>-vibe.zip`. While the plugin is in testing, use the copy your Pipelex contact gave you, which names the Pipelex MCP you were given.
+
+1. **Import the folder.** In Vibe, open **Contexte**, then **Skills**, then **Importer**, choose **Importer un dossier de skill**, and choose the folder `pipelex/` itself. Vibe takes no zip, so unzip the `-vibe` zip first. Save the skill.
+2. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
+3. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
+
+**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then import the folder of the new release.
+
+Which tools to allow, what a run spends and which model works best are in [`pipelex-vibe/README.md`](../pipelex-vibe/README.md).
+
+### Mistral Vibe Code
+
+Vibe Code, Mistral Vibe in the terminal, reads plugins in Claude's format, so it takes the Pipelex plugin's Claude package, the folder `pipelex/`. The Agent Plugins package, `pipelex-agent/`, is for ChatGPT: its server entry carries the sign-in extension ChatGPT needs, which Vibe Code refuses. Install the Pipelex plugin or [the Pipelex Code plugin](#mistral-vibe) in Vibe Code, never both.
+
+> **Not working yet.** Today the sign-in in step 3 fails with an "Authorization server metadata issuer mismatch" error, so Vibe Code cannot use the Pipelex MCP yet: it loads the plugin's skills with no Pipelex tools behind them.
+
+1. **Put the package in Vibe's plugins folder** as `pipelex`. An earlier setup of the Pipelex Code plugin may have left a link at that path, which now points at a folder Vibe cannot load as a plugin, so the commands below remove such a link first: `rm -f` removes a link and never what it points to, and refuses a real folder. When it says the path is a directory, an unzipped copy installed earlier sits there: delete that folder first, since otherwise the link lands inside it and Vibe keeps loading the old copy. From a clone of this repository, which holds the released package:
+
+    ```bash
+    git clone https://github.com/Pipelex/pipelex-plugins.git ~/.local/share/pipelex-plugins
+    mkdir -p "${VIBE_HOME:-$HOME/.vibe}/plugins"
+    rm -f "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
+    ln -s ~/.local/share/pipelex-plugins/pipelex "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
+    ```
+
+    While the plugin is in testing, unzip instead the `-claude` zip your Pipelex contact gave you, whose files sit at its root, into a new folder of that name, after the same `rm -f` of an old link: `unzip pipelex-<version>-claude.zip -d "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"`. If you already have the clone, update it with `git -C ~/.local/share/pipelex-plugins pull` rather than cloning again.
+2. **Remove an older `pipelex` server.** A server named `pipelex` in `~/.vibe/config.toml`, such as one an earlier setup of the Pipelex Code plugin or a Pipelex MCP added by hand left there, takes the place of the plugin's server. Remove it with `vibe mcp remove pipelex`.
+3. **Sign in.** Start a Vibe Code session and type `/mcp login pipelex` there. This slash command is the only way to sign in: the `vibe mcp` command adds and removes servers only.
+
+`/plugins` then lists the plugin, whose skills are named after it: `pipelex:pipelex-build`, `pipelex:pipelex-design` and so on. To update a clone, run `git -C ~/.local/share/pipelex-plugins pull` and start a new session; to update an unzipped copy, delete its folder and unzip the new zip. To remove the plugin, delete `~/.vibe/plugins/pipelex`.
 
 ## Good to know
 
