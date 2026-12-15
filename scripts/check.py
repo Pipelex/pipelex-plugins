@@ -1937,13 +1937,16 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
 
     An `mthds_*` name is the local workshop's, which the Pipelex MCP names otherwise, and a `pipelex_*` name outside
     `PIPELEX_MCP_TOOLS` is one it does not serve, such as a name it retired: either sends the model looking for a tool
-    that is not there.
+    that is not there. A file git ignores ships in no package and is not read: a binary `.DS_Store` a file picker
+    leaves beside the one-skill package's folder is no text to scan.
     """
     lookalikes = {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
     errors: list[str] = []
     for _target_name, config in _pipelex_plugin_targets(base_dir):
         for package_dir in _pipelex_plugin_package_dirs(base_dir, config):
-            for path in sorted(item for item in package_dir.rglob("*") if item.is_file()):
+            candidates = sorted(item for item in package_dir.rglob("*") if item.is_file())
+            ignored = git_ignored(base_dir, candidates)
+            for path in (item for item in candidates if item not in ignored):
                 text = path.read_text(encoding="utf-8")
                 rel = path.relative_to(base_dir).as_posix()
                 for idx, line in enumerate(text.splitlines(), start=1):

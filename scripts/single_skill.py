@@ -7,13 +7,15 @@ link to each other and to `shared/`, so importing each one alone would break tho
 this module lays the rendering out as one skill (docs/build-targets.md, "The one-skill package"):
 
 - the entry skill, `entry`, becomes the root `SKILL.md`, its frontmatter written from the table's `name` and
-  `description`, and any file of its own moves up beside it;
+  `description` as quoted scalars, which strict YAML reads as the strings they are, and any file of its own moves up
+  beside it;
 - every other skill stays a folder of its own beside it, a sub-skill, and `shared/` stays where it was;
 - every path the move changes is corrected, in a Markdown link and in inline code alike, since a routing table names
   its sub-skills as code (`../pipelex-design/SKILL.md` in the entry becomes `pipelex-design/SKILL.md`, and
   `../pipelex-build/SKILL.md` in a sub-skill becomes `../SKILL.md`);
-- a skill named with a slash, `/pipelex-organize`, as the static references spell it, loses the slash, since no
-  such skill exists where the skills are one.
+- a skill of the rendering named with a slash, `/pipelex-organize`, as the static references spell it, loses the
+  slash, since no such skill exists where the skills are one; a path that merely starts like one, such as
+  `~/pipelex-plugins` or `/pipelex-run/notes.md`, keeps it.
 
 It also holds the rule `make check` holds the committed folder to (`folder_errors`). It imports nothing outside the
 standard library and `scripts.skill_links`, so the build and the checks both import it.
@@ -21,9 +23,10 @@ standard library and `scripts.skill_links`, so the build and the checks both imp
 
 from __future__ import annotations
 
+import json
 import posixpath
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import cast
@@ -48,9 +51,9 @@ DERIVED_HOSTED_KEYS = ("entry_skill", "single_skill")
 TABLE_KEYS = frozenset({"source", "name", "entry", "description", "vars"})
 REQUIRED_KEYS = TABLE_KEYS - {"vars"}
 NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-# Text a plain YAML scalar cannot hold as it is, which the frontmatter's strict parse would read otherwise, and the
-# square brackets Vibe's slash completion reads as markup.
-DESCRIPTION_REFUSED = (": ", " #", "[", "]", "\n")
+# What a description may not hold, though the frontmatter quotes it: the square brackets Vibe's slash completion reads
+# as markup, and a line break, since a description is one line.
+DESCRIPTION_REFUSED = ("[", "]", "\n")
 
 # An inline code span holding a relative path to a Markdown file, with at least one folder in it, which the layout
 # corrects and the check resolves: `../pipelex-design/SKILL.md`, `shared/writing-mthds.md#anchor`. A bare file name,
@@ -59,8 +62,10 @@ INLINE_PATH_PATTERN = re.compile(r"(?:\.{1,2}/)*(?:[\w.-]+/)+[\w.-]+\.md(?:#[\w-
 # An inline code span, or a Markdown link's target, whichever comes first, so that a link written inside code is
 # left to the code.
 CODE_OR_LINK_PATTERN = re.compile(r"(?P<ticks>`+)(?P<code>[^`\n]*?)(?P=ticks)|\]\((?P<target>[^)\s]+)\)")
-# A skill named as a person types it on another host, `/pipelex-organize`: not a path's segment, and not a folder.
-SLASH_SKILL_NAME_PATTERN = re.compile(r"(?<![\w./-])/(pipelex-[a-z]+(?:-[a-z]+)*)(?![\w/-]|\.\w)")
+# A skill named as a person types it on another host, `/pipelex-organize`, filled in with the rendering's skill names:
+# not a path's segment, `~/pipelex-plugins`, and not followed by a folder's slash or a file's extension, though a
+# sentence's full stop may follow it.
+SLASH_SKILL_NAME_TEMPLATE = r"(?<![\w./~-])/({names})(?![\w/-]|\.\w)"
 URL_PATTERN = re.compile(r"^[a-z][a-z0-9+.\-]*:")
 
 
@@ -83,8 +88,8 @@ def parse_single_skill(raw: object, target_file: str, include_skills: list[str] 
     """Read a target's `[single_skill]` table, refusing one the build could not lay out or a host would refuse.
 
     `source` is a directory of its own, `name` a lower-case hyphenated name, `entry` one of the skills the target
-    includes, `description` a single line within the format's limit that strict YAML reads as it is, and `vars` a
-    table, which may not set what the package derives from the table itself.
+    includes, `description` a single line within the format's limit with no square bracket, and `vars` a table,
+    which may not set what the package derives from the table itself.
     """
     if not isinstance(raw, dict):
         msg = f"{target_file}: [single_skill] must be a table"
@@ -117,7 +122,7 @@ def parse_single_skill(raw: object, target_file: str, include_skills: list[str] 
     refused = [text for text in DESCRIPTION_REFUSED if text in description]
     if refused:
         shown = ", ".join(repr(text) for text in refused)
-        msg = f"{target_file}: [single_skill].description holds {shown}, which strict YAML or Vibe's slash completion misreads: reword it"
+        msg = f"{target_file}: [single_skill].description holds {shown}: it is one line, and Vibe's slash completion reads a bracket as markup"
         raise SingleSkillError(msg)
     raw_vars = table.get("vars", {})
     if not isinstance(raw_vars, dict):
@@ -142,6 +147,7 @@ def lay_out(files: Mapping[str, str], spec: SingleSkill) -> dict[str, str]:
     if f"{entry_prefix}{SKILL_FILE}" not in files:
         msg = f"[single_skill].entry {spec.entry!r} renders no {SKILL_FILE}"
         raise SingleSkillError(msg)
+    skill_names = sorted({rel.split("/", 1)[0] for rel in files if rel.count("/") == 1 and rel.endswith(f"/{SKILL_FILE}")})
     moved: dict[str, str] = {}
     for rel in files:
         new = rel.removeprefix(entry_prefix) if rel.startswith(entry_prefix) else rel
@@ -154,7 +160,7 @@ def lay_out(files: Mapping[str, str], spec: SingleSkill) -> dict[str, str]:
         new = moved[rel]
         if rel.endswith(".md"):
             text = relocate_paths(text, rel, new, moved)
-            text = drop_skill_slashes(text)
+            text = drop_skill_slashes(text, skill_names)
         if new == SKILL_FILE:
             text = with_frontmatter(text, spec.name, spec.description)
         laid[new] = text
@@ -162,13 +168,18 @@ def lay_out(files: Mapping[str, str], spec: SingleSkill) -> dict[str, str]:
 
 
 def with_frontmatter(text: str, name: str, description: str) -> str:
-    """The skill file with its frontmatter replaced by one naming `name` and `description`."""
+    """The skill file with its frontmatter replaced by one naming `name` and `description`.
+
+    Each value is written as a double-quoted scalar, JSON's string syntax, which YAML reads as the same string: a bare
+    scalar would turn `yes` or `on` into a boolean and refuse a value opening with a quote or `*` or holding `: `.
+    """
     closing = "\n---\n"
     end = text.find(closing, 4)
     if not text.startswith("---\n") or end == -1:
         msg = f"the entry skill opens with no `---` frontmatter block, so {name!r} has none to replace"
         raise SingleSkillError(msg)
-    return f"---\nname: {name}\ndescription: {description}{closing}{text[end + len(closing) :]}"
+    quoted_name, quoted_description = (json.dumps(value, ensure_ascii=False) for value in (name, description))
+    return f"---\nname: {quoted_name}\ndescription: {quoted_description}{closing}{text[end + len(closing) :]}"
 
 
 def _outside_fences(text: str, transform: Callable[[str], str]) -> str:
@@ -214,9 +225,13 @@ def relocate_paths(text: str, old_rel: str, new_rel: str, moved: Mapping[str, st
     return _outside_fences(text, lambda stretch: CODE_OR_LINK_PATTERN.sub(rewrite, stretch))
 
 
-def drop_skill_slashes(text: str) -> str:
-    """The text with every skill named with a slash, `/pipelex-organize`, named without it, outside fenced blocks."""
-    return _outside_fences(text, lambda stretch: SLASH_SKILL_NAME_PATTERN.sub(r"\1", stretch))
+def drop_skill_slashes(text: str, skill_names: Iterable[str]) -> str:
+    """The text with every skill of `skill_names` named with a slash, `/pipelex-organize`, named without it, outside fenced blocks."""
+    names = sorted(skill_names, key=len, reverse=True)
+    if not names:
+        return text
+    pattern = re.compile(SLASH_SKILL_NAME_TEMPLATE.format(names="|".join(re.escape(name) for name in names)))
+    return _outside_fences(text, lambda stretch: pattern.sub(r"\1", stretch))
 
 
 def inline_paths(text: str) -> list[str]:
@@ -233,8 +248,9 @@ def folder_errors(folder: Path, files: list[Path], label_root: Path) -> list[str
 
     `files` are the folder's files that ship, the caller having left out what git ignores. The folder holds
     `SKILL.md` at its root and Markdown alone, nothing in a dot-folder, no file over Vibe's size limit and no more
-    files beside the root than it keeps. Every link, anchor and inline-code path to a Markdown file resolves to a
-    file inside the folder, the root's own included, and every file but the root is named by another.
+    files beside the root than it keeps. Every link, anchor and inline-code path to a Markdown file resolves to one
+    of `files`, the root's own included, never merely to a file on disk, which may be one the package does not ship;
+    and every file but the root is named by another.
     """
 
     def label(path: Path) -> str:
@@ -248,6 +264,7 @@ def folder_errors(folder: Path, files: list[Path], label_root: Path) -> list[str
     if len(beside) > MAX_FILES_BESIDE:
         errors.append(f"{label(folder)}: {len(beside)} files beside {SKILL_FILE}, over the {MAX_FILES_BESIDE} an imported skill keeps")
     root = folder.resolve()
+    shipped = {path.resolve() for path in files}
     named: set[Path] = set()
     for path in files:
         rel = path.relative_to(folder)
@@ -269,7 +286,7 @@ def folder_errors(folder: Path, files: list[Path], label_root: Path) -> list[str
                     if not resolved.is_relative_to(root):
                         errors.append(f"{label(path)}: {kind} `{target}` leaves the skill's folder, which an import does not carry")
                         continue
-                    if not resolved.is_file():
+                    if resolved not in shipped:
                         errors.append(f"{label(path)}: {kind} `{target}` names no file of the skill")
                         continue
                     if resolved != path.resolve():

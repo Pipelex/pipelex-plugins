@@ -1,6 +1,6 @@
 ---
-name: pipelex
-description: Build, change, explain, try, run and publish AI methods with Pipelex, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool.
+name: "pipelex"
+description: "Build, change, explain, try, run and publish AI methods with Pipelex, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
 ---
 
 # Build a method with Pipelex

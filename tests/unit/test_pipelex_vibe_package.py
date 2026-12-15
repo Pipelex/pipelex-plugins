@@ -5,13 +5,20 @@ from __future__ import annotations
 
 import dataclasses
 import shutil
+import subprocess
 import zipfile
 from pathlib import Path
 
 import pytest
 import yaml
 
-from scripts.check import check_pipelex_plugin_no_command, check_pipelex_plugin_skills, check_pipelex_plugin_tool_names, check_pipelex_vibe_skill
+from scripts.check import (
+    _single_skill_frontmatter_errors,  # pyright: ignore[reportPrivateUsage]
+    check_pipelex_plugin_no_command,
+    check_pipelex_plugin_skills,
+    check_pipelex_plugin_tool_names,
+    check_pipelex_vibe_skill,
+)
 from scripts.gen_skill_docs import TargetConfig, build_target, load_target_config, resolve_output_dir
 from scripts.package_zips import PIPELEX_TARGET, package
 from scripts.single_skill import (
@@ -19,6 +26,7 @@ from scripts.single_skill import (
     FILE_MAX_BYTES,
     SingleSkill,
     SingleSkillError,
+    drop_skill_slashes,
     folder_errors,
     lay_out,
     parse_single_skill,
@@ -130,13 +138,25 @@ class TestLayout:
         assert any("pipelex-vibe/pipelex/pipelex-edit/SKILL.md" in error for error in check_pipelex_plugin_no_command(tmp_path))
         assert any("pipelex-vibe/pipelex/pipelex-lab" in error for error in check_pipelex_plugin_skills(tmp_path))
 
+    def test_the_tool_name_scan_skips_an_ignored_binary_file(self, tmp_path: Path) -> None:
+        """A `.DS_Store` a file picker leaves in the folder is ignored by git, ships nowhere and is never read as text."""
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        (tmp_path / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")
+        for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        binary = b"\x00\x00\x00\x01Bud1\xff\xfe\x80\x81"
+        for folder in (tmp_path / "pipelex-vibe", tmp_path / "pipelex-vibe" / "pipelex"):
+            (folder / ".DS_Store").write_bytes(binary)
+        assert check_pipelex_plugin_tool_names(tmp_path) == []
+        assert check_pipelex_vibe_skill(tmp_path) == []
+
 
 class TestLayOut:
     FILES = {  # noqa: RUF012 — read only
         "entry/SKILL.md": (
             "---\nname: entry\ndescription: x\n---\n\n"
-            "Open `../other/SKILL.md` or [it](../other/SKILL.md#step), see [ref](../shared/ref.md), run /pipelex-other.\n\n"
-            "```\n../other/SKILL.md /pipelex-other\n```\n"
+            "Open `../other/SKILL.md` or [it](../other/SKILL.md#step), see [ref](../shared/ref.md), run /other.\n\n"
+            "```\n../other/SKILL.md /other\n```\n"
         ),
         "other/SKILL.md": (
             "---\nname: other\ndescription: y\n---\n\n"
@@ -149,10 +169,10 @@ class TestLayOut:
         laid = lay_out(self.FILES, SPEC)
         assert set(laid) == {"SKILL.md", "other/SKILL.md", "shared/ref.md"}
         root = laid["SKILL.md"]
-        assert root.startswith("---\nname: one\ndescription: Does one thing.\n---\n")
-        assert "Open `other/SKILL.md` or [it](other/SKILL.md#step), see [ref](shared/ref.md), run pipelex-other." in root
+        assert root.startswith('---\nname: "one"\ndescription: "Does one thing."\n---\n')
+        assert "Open `other/SKILL.md` or [it](other/SKILL.md#step), see [ref](shared/ref.md), run other." in root
         # A fenced block is an example, left as it is written.
-        assert "```\n../other/SKILL.md /pipelex-other\n```" in root
+        assert "```\n../other/SKILL.md /other\n```" in root
         other = laid["other/SKILL.md"]
         assert "Back to [`entry`](../SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md." in other
         assert laid["shared/ref.md"] == "# Ref\n\nSee `../SKILL.md`.\n"
@@ -165,6 +185,46 @@ class TestLayOut:
     def test_an_entry_rendering_no_skill_is_refused(self) -> None:
         with pytest.raises(SingleSkillError, match="renders no SKILL.md"):
             lay_out({"other/SKILL.md": "---\nname: other\n---\n"}, SPEC)
+
+    @pytest.mark.parametrize(
+        ("name", "description"),
+        [
+            ("one", '"Quoted" at its start.'),
+            ("one", "'Single' at its start."),
+            ("one", "*Starred* at its start."),
+            ("one", "Ends in a colon:"),
+            ("one", "Holds a colon: and # a hash."),
+            ("one", "yes"),
+            ("on", "true"),
+            ("yes", "null"),
+            ("one", "A back\\slash and a tab\tinside."),
+        ],
+    )
+    def test_the_frontmatter_holds_any_value_as_the_string_it_is(self, tmp_path: Path, name: str, description: str) -> None:
+        """A bare scalar would read `yes` as a boolean and refuse a leading quote or `*`; the root quotes both values."""
+        root = lay_out(self.FILES, dataclasses.replace(SPEC, name=name, description=description))["SKILL.md"]
+        assert yaml.safe_load(root[4 : root.index("\n---\n", 4)]) == {"name": name, "description": description}
+        skill_md = tmp_path / name / "SKILL.md"
+        skill_md.parent.mkdir()
+        skill_md.write_text(root, encoding="utf-8")
+        assert _single_skill_frontmatter_errors(skill_md, name, tmp_path) == []
+
+    def test_only_the_rendering_s_skills_lose_their_slash(self) -> None:
+        text = (
+            "Run /pipelex-run. Then `/pipelex-design`, or /pipelex-run, as you like.\n"
+            "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
+            " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+        )
+        assert drop_skill_slashes(text, ["pipelex-run", "pipelex-design"]) == (
+            "Run pipelex-run. Then `pipelex-design`, or pipelex-run, as you like.\n"
+            "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
+            " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+        )
+
+    def test_a_skill_name_is_dropped_only_for_a_skill_of_the_rendering(self) -> None:
+        files = {**self.FILES, "other/SKILL.md": self.FILES["other/SKILL.md"] + "Not /entry2, nor ~/other, nor [x](/other-docs).\n"}
+        other = lay_out(files, SPEC)["other/SKILL.md"]
+        assert "Not /entry2, nor ~/other, nor [x](/other-docs).\n" in other
 
 
 class TestFolderCheck:
@@ -200,6 +260,19 @@ class TestFolderCheck:
         assert "pipelex/shared/logo.png: not a Markdown file; the skill ships Markdown alone" in errors
         assert "pipelex/shared/orphan.md: shipped but named by no other file of the skill" in errors
 
+    def test_a_link_to_a_file_not_shipped_is_refused(self, tmp_path: Path) -> None:
+        """A file on disk that the package does not ship, such as one git ignores, resolves no link: the zip would lack it."""
+        folder = _folder_copy(tmp_path)
+        (folder / "shared" / "local-notes.md").write_text("# Notes\n", encoding="utf-8")
+        root = folder / "SKILL.md"
+        root.write_text(
+            root.read_text(encoding="utf-8") + "\nSee [the notes](shared/local-notes.md) and `shared/local-notes.md`.\n", encoding="utf-8"
+        )
+        shipped = [path for path in _files(folder) if path.name != "local-notes.md"]
+        errors = folder_errors(folder, shipped, tmp_path)
+        assert "pipelex/SKILL.md: link to `shared/local-notes.md` names no file of the skill" in errors
+        assert "pipelex/SKILL.md: inline-code path `shared/local-notes.md` names no file of the skill" in errors
+
     def test_a_folder_without_its_root_skill_is_refused(self, tmp_path: Path) -> None:
         folder = _folder_copy(tmp_path)
         (folder / "SKILL.md").unlink()
@@ -231,6 +304,13 @@ class TestTable:
         assert config.single_skill == SingleSkill(source="out/", name="one", entry="pipelex-build", description="Does one thing.", vars={})
         assert "out/" in config.sources
 
+    def test_a_description_strict_yaml_would_misread_bare_is_read(self, tmp_path: Path) -> None:
+        """The frontmatter quotes the description, so a colon, a hash, a leading `*` or a bare `yes` is no reason to refuse it."""
+        table = self.VALID.replace("Does one thing.", "*Use it: always* # yes")
+        config = load_target_config(_target_copy(tmp_path, table), PIPELEX_TARGET)
+        assert config.single_skill is not None
+        assert config.single_skill.description == "*Use it: always* # yes"
+
     def test_an_over_long_description_is_refused(self, tmp_path: Path) -> None:
         table = self.VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1))
         with pytest.raises(SystemExit, match=f"over the {DESCRIPTION_MAX_CHARS} a description may hold"):
@@ -245,8 +325,8 @@ class TestTable:
             (VALID.replace('"out/"', '"pipelex/"'), "apart from the target's packages"),
             (VALID.replace('"one"', '"One"'), "lower-case hyphenated"),
             (VALID.replace('"pipelex-build"', '"pipelex-lab"'), r"\[skills\]\.include"),
-            (VALID.replace("Does one thing.", "Use it: always."), "strict YAML"),
-            (VALID.replace("Does one thing.", "Takes [a] file."), "strict YAML"),
+            (VALID.replace("Does one thing.", "Takes [a] file."), "slash completion"),
+            (VALID.replace("Does one thing.", "Does\\none thing."), "is one line"),
             (VALID + '[single_skill.vars.hosted]\nentry_skill = "x"\n', "may not set entry_skill"),
         ],
     )
