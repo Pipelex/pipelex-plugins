@@ -59,7 +59,7 @@ Where no form is drawn, as in Claude Code's terminal, offer to run the draft in 
 
 ### 4. Publish, when the user asks
 
-Call `pipelex_publish_method` with the method's id. It answers `published`, `unchanged` or `refused` with its reason: report it as given. A host that asks the user to confirm this call is right to.
+Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` came after its last write, show it first, as step 3 does. Then call `pipelex_publish_method` with the method's id and the `draft_updated_at` that show returned. It answers `published`, `unchanged` or `refused` with its reason: report it as given. **A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: show it again, and publish only on the user's word again.** A host that asks the user to confirm this call is right to.
 
 ## Stops
 

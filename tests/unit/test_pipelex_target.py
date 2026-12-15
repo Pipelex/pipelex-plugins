@@ -128,11 +128,26 @@ class TestPipelexTarget:
         assert "pipelex_show_method" in text
 
     @pytest.mark.parametrize(
+        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
+    )
+    def test_a_publish_takes_the_token_of_the_draft_shown(self, rel: str) -> None:
+        """The Pipelex MCP publishes only with the `draft_updated_at` a show of `mt_…@draft` returned, so the publish step
+        shows the draft first when it moved since, and a build asked to publish shows before it publishes."""
+        text = _rendered()[rel]
+        step = text[text.index("### 4. Publish, when the user asks") : text.index("## Stops")]
+        assert step.index("`pipelex_show_method` of `mt_…@draft`") < step.index("call `pipelex_publish_method`")
+        assert "with the method's id and the `draft_updated_at` that show returned" in step
+
+    @pytest.mark.parametrize(
         "guard",
         [
             "**Never publish on your own**",
             "**Never start a run where the run form is shown**",
             "**Point the user to the form**; never list or ask for the inputs yourself.",
+            (
+                "**A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: "
+                "show it again, and publish only on the user's word again.**"
+            ),
         ],
     )
     def test_each_entry_skill_guard_is_said_once_and_only_there(self, guard: str) -> None:
@@ -147,12 +162,13 @@ class TestPipelexTarget:
         """A build the user did not ask to test still ends with the run form (L-261211-c6d438): design's hand-off, edit's
         report and a meaning pass neither of them invoked each call the show on the draft, once, and never start a run."""
         text = _rendered()[f"pipelex/skills/{skill}/SKILL.md"]
-        show = "**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish"
+        show = "**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**, and before any publish"
         assert text.count(show) == 1
         assert '`method_id: "mt_…@draft"`' in text
         assert "never start one yourself, and never list or ask for the inputs" in text
         assert "which `pipelex-build` shows for the draft" not in text
-        assert "when the same request asked to publish, publish first, as `pipelex-build`'s step 4 says; then call `pipelex_show_method`" in text
+        assert "when the same request asked to publish, publish after this show, as `pipelex-build`'s step 4 says. Call `pipelex_show_method`" in text
+        assert "publish first" not in text
 
     def test_saved_inputs_show_the_draft_again(self) -> None:
         """The form drawn before `inputs.json` was saved is not prefilled, so inputs re-show the draft after the save."""
