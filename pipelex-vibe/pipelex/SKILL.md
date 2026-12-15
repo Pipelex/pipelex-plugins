@@ -11,10 +11,12 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 **This skill is a folder of several files, and this file is only its entry.** Each folder beside it holds a sub-skill in its own `SKILL.md`, and `shared/` holds the MTHDS language reference they all use. Open a file when a step names it, before doing that step, and never write a `.mthds` file from memory. A link is relative to the file that holds it: a sub-skill climbs one folder with `../` to reach this file or the reference in `shared/`.
 
+**To run a method, follow a run or get its results, open [`pipelex-run`](pipelex-run/SKILL.md) now and follow it rather than this file**: a run takes only the run tools, which a runner's role is offered too, so the build tools this file requires below never stop a run.
+
 ## Requirements
 
-- **The Pipelex MCP's build tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required: nothing here builds a method without them.
-- **If the Pipelex MCP's build tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on Vibe's Connectors page, then ask again.
+- **The Pipelex MCP's build tools** (`pipelex_create_method`, `pipelex_draft_write`, `pipelex_draft_validate` and the rest) are required to build or change a method: nothing here builds one without them.
+- **If the user wants a method built or changed and the Pipelex MCP's build tools are absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on Vibe's Connectors page, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 - **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md](shared/branded-documents.md) says when you may.

@@ -30,13 +30,20 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 This file opens the work, tries the method and publishes it; the sub-skills in the folders beside it write and read it.
 
 **This skill is a folder of several files, and this file is only its entry.** Each folder beside it holds a sub-skill in its own `SKILL.md`, and `shared/` holds the MTHDS language reference they all use. Open a file when a step names it, before doing that step, and never write a `.mthds` file from memory. A link is relative to the file that holds it: a sub-skill climbs one folder with `../` to reach this file or the reference in `shared/`.
+
+**To run a method, follow a run or get its results, open [`pipelex-run`](../pipelex-run/SKILL.md) now and follow it rather than this file**: a run takes only the run tools, which a runner's role is offered too, so the build tools this file requires below never stop a run.
 {% else -%}
 This skill opens the work, tries the method and publishes it; the skills beside it write and read it.
 {% endif %}
 ## Requirements
 
+{% if hosted.single_skill -%}
+- **The Pipelex MCP's build tools** (`{{ tools.create_method }}`, `{{ tools.file_write }}`, `{{ tools.validate }}` and the rest) are required to build or change a method: nothing here builds one without them.
+{% set mcp_absent_lead %}the user wants a method built or changed and the Pipelex MCP's build tools are{% endset -%}
+{% else -%}
 - **The Pipelex MCP's build tools** (`{{ tools.create_method }}`, `{{ tools.file_write }}`, `{{ tools.validate }}` and the rest) are required: nothing here builds a method without them.
 {% set mcp_absent_lead %}the Pipelex MCP's build tools are{% endset -%}
+{% endif -%}
 {% include "skills/shared/mcp-requirements.md.j2" %}
 {% include "skills/shared/workspace-files.md.j2" %}
 

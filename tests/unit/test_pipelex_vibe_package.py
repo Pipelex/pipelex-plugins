@@ -125,6 +125,36 @@ class TestLayout:
         assert "on Vibe's Connectors page" in root
         assert "on the plugin's page in their host's settings" not in root
 
+    def test_the_root_routes_a_run_before_any_build_tool_stop(self) -> None:
+        """A runner's role is offered the run tools and no build tool, so a run must reach `pipelex-run` before the root's stop."""
+        root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        route = root.index("**To run a method, follow a run or get its results, open [`pipelex-run`](pipelex-run/SKILL.md) now")
+        assert route < root.index("STOP")
+        assert route < root.index("## Requirements")
+        assert "**If the user wants a method built or changed and the Pipelex MCP's build tools are absent from this session**, STOP." in root
+        assert "are required to build or change a method: nothing here builds one without them." in root
+
+    def test_the_plugin_packages_keep_their_build_requirements(self) -> None:
+        """The run route and the narrowed stop are the one-skill package's: each plugin's `pipelex-run` is a skill its host opens itself."""
+        for plugin_dir in ("pipelex", "pipelex-agent"):
+            text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-build" / "SKILL.md").read_text(encoding="utf-8")
+            assert "**To run a method, follow a run or get its results" not in text, plugin_dir
+            assert "are required: nothing here builds a method without them." in text, plugin_dir
+            assert "**If the Pipelex MCP's build tools are absent from this session**, STOP." in text, plugin_dir
+
+    def test_the_run_hands_over_a_picture_as_its_link(self) -> None:
+        """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone."""
+        run = (_folder() / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+        assert "`pipelex_run_status` and `pipelex_file_links`** are optional" in run
+        assert "**When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link" in run
+        assert "so never call `pipelex_show_images`" in run
+        assert run.count("pipelex_show_images") == 1
+        for plugin_dir in ("pipelex", "pipelex-agent"):
+            text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+            assert "`pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional" in text, plugin_dir
+            assert "**show them with `pipelex_show_images` only when the user asks**" in text, plugin_dir
+            assert "**When the user asks to see one**" not in text, plugin_dir
+
     def test_the_committed_folder_passes_its_check(self) -> None:
         assert check_pipelex_vibe_skill(REPO_ROOT) == []
 

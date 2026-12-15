@@ -22,10 +22,11 @@ registered under every skill that includes it: `git-ignore.md.j2`'s tracked-path
 `pipelex-inputs`, `pipelex-lab` and `pipelex-run` alike. A partial ships nowhere on its own, so it is
 never one of the files read on demand that the second assertion searches.
 
-The Pipelex plugin's two packages render the workspace forms of its skills, whose sentences differ from the disk
-forms the main registry holds, so its guards have a registry of their own, `PIPELEX_PLUGIN_GUARDS`, held by the same
-two assertions on both packages and on its one-skill package, where `pipelex-build` is the folder's root `SKILL.md` and
-every other skill a sub-skill beside it.
+The Pipelex plugin's Claude and Agent Plugins packages render the workspace forms of its skills, whose sentences differ
+from the disk forms the main registry holds, so its guards have a registry of their own, `PIPELEX_PLUGIN_GUARDS`, held
+by the same assertions on those packages and on its one-skill package, where `pipelex-build` is the folder's root
+`SKILL.md` and every other skill a sub-skill beside it. A guard one package words otherwise, such as how the one-skill
+package hands over a picture, is registered per package in `PIPELEX_PLUGIN_PACKAGE_GUARDS`.
 """
 
 from __future__ import annotations
@@ -494,16 +495,28 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**Report the run id the moment it returns**",
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
-        "**show them with `pipelex_show_images` only when the user asks**",
         "**Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file.",
         "**Never run it again with altered inputs to see what happens**: that spends credit on a guess.",
         "**A `degraded` status is the last-known one: never call the run stuck or failed from it.**",
     ),
 }
 
-CASES = [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards] + [
-    (target, skill, guard) for target in PIPELEX_PLUGIN_OUTPUTS for skill, guards in PIPELEX_PLUGIN_GUARDS.items() for guard in guards
-]
+# The guards a package words otherwise, by package and skill. A run's picture: the plugins' hosts hand their model a
+# picture a tool returns, so it is shown only when asked; Mistral Vibe hands it none, so the one-skill package hands
+# over the picture's download link instead and never names the pictures tool as one to use.
+_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD = "**show them with `pipelex_show_images` only when the user asks**"
+_PIPELEX_PLUGIN_PICTURE_LINK_GUARD = "**When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link"
+PIPELEX_PLUGIN_PACKAGE_GUARDS: dict[tuple[str, str], tuple[str, ...]] = {
+    ("pipelex", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
+    ("pipelex-agent", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
+    ("pipelex-vibe", "pipelex-run"): (_PIPELEX_PLUGIN_PICTURE_LINK_GUARD,),
+}
+
+CASES = (
+    [(target, skill, guard) for target in TARGET_OUTPUTS for skill, guards in GUARDS.items() for guard in guards]
+    + [(target, skill, guard) for target in PIPELEX_PLUGIN_OUTPUTS for skill, guards in PIPELEX_PLUGIN_GUARDS.items() for guard in guards]
+    + [(target, skill, guard) for (target, skill), guards in PIPELEX_PLUGIN_PACKAGE_GUARDS.items() for guard in guards]
+)
 
 
 def _on_demand_files(target: str, skill: str) -> list[Path]:

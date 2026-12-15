@@ -14,7 +14,7 @@ This skill runs a method and hands over what it made: it shows the method in the
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
-- **`pipelex_list_methods`, `pipelex_list_templates`, `pipelex_list_files`, `pipelex_upload_link`, `pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional: never stop for one. **`pipelex_upload_attachments`** is offered on ChatGPT alone.
+- **`pipelex_list_methods`, `pipelex_list_templates`, `pipelex_list_files`, `pipelex_upload_link`, `pipelex_run_status` and `pipelex_file_links`** are optional: never stop for one. **`pipelex_upload_attachments`** is offered on ChatGPT alone.
 
 ## Guards
 
@@ -68,7 +68,7 @@ Call `pipelex_run_results` with the run id and `wait_seconds: 15`, again each ti
 
 On `completed`, relay the main output, `main_stuff`, in the user's words. When it was cut (`truncated: true`), say so, and read a part past the cap with `field`, a `$`-rooted path.
 
-- **Pictures** (`image_candidates`): **show them with `pipelex_show_images` only when the user asks**, or when the result says to because the output is nothing but pictures: a shown picture stays in the conversation for good.
+- **Pictures** (`image_candidates`): a picture a tool returns never reaches you on this host, so never call `pipelex_show_images`. **When the user asks to see one**, call `pipelex_file_links` with the run id and hand back the picture's link with its file's name, for them to open; when the result says the output is nothing but pictures, do so at once, since they are the result.
 - **Files the run made**: say what they are and offer their download links. **Call `pipelex_file_links` only when the user asks for them**: a link lets whoever holds it download the file. Give each link with its file's name, saying that it works for about fifteen minutes and asking again mints a fresh one. A call links ten files, and `next_offset` reaches the rest. The run's page is no download link.
 
 ### 8. A failed run

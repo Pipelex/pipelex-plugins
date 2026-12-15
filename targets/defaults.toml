@@ -115,11 +115,14 @@ run_form = "the Preview form"
 # over them through `[single_skill.vars]` in targets/pipelex.toml. `models` is the model recommendation, each
 # entry a model with the host it is recommended on, if it names one; `connect_where` is where a person connects
 # Pipelex and signs in; `entry_skill` is the name the other skills give the entry skill; `single_skill` says the
-# skills are laid out as one skill, the entry at its root and the others beside it as sub-skills. The one-skill
-# package derives the last two from `[single_skill]`, and the renderer refuses a key this table lacks
+# skills are laid out as one skill, the entry at its root and the others beside it as sub-skills;
+# `sees_pictures` says the host hands its model a picture a tool returns, so `pipelex-run` shows one with the
+# pictures tool, where otherwise it hands over the picture's download link. The one-skill package derives
+# `entry_skill` and `single_skill` from `[single_skill]`, and the renderer refuses a key this table lacks
 # (docs/build-targets.md, "The Pipelex plugin").
 [vars.hosted]
 connect_where = "on the plugin's page in their host's settings"
+sees_pictures = true
 entry_skill = "pipelex-build"
 single_skill = false
 models = [
