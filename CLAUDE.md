@@ -37,7 +37,7 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-plugin/
 │   └── README.md.j2           # The Pipelex plugin's README: install, permissions, spending, models
 ├── pipelex-vibe/
-│   └── README.md.j2           # The one-skill package's README: importing the folder into Vibe, connecting Pipelex, sharing, permissions
+│   └── README.md.j2           # The one-skill package's README: importing the folder into Vibe and updating it, connecting Pipelex, sharing, permissions, spending
 ├── skills/
 │   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form or through pipelex-run where none is drawn, publish on request (include-only skill, rendered only where a target names it)
 │   ├── pipelex-explain/SKILL.md.j2   # Read-and-explain a bundle directory or a saved method's source; a published address at contract level; strictly read-only (workshop optional)

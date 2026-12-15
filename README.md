@@ -152,7 +152,7 @@ Every agent's install from the terminal and from its desktop app, updates and re
 
 ## Documentation
 
-- [Install the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md): Claude Code, Codex and Mistral Vibe, from the terminal or the desktop app, with updates and removal, and which Pipelex product each app takes.
+- [Install the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md): Claude Code, Codex and Mistral Vibe, from the terminal or the desktop app, with updates and removal, which Pipelex product each app takes, and the Pipelex plugin in Mistral Vibe on the web, on the desktop and in Vibe Code.
 - [The skills and the Pipelex tools](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/skills.md): what each skill does and needs, and the tools it calls.
 - [The validation hook](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/hooks.md): the checks it runs, on each agent, and what it does when something is missing.
 - [Develop the plugin](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/development.md): the build, the checks, and running your changes in your own agent.

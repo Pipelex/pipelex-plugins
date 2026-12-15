@@ -2,7 +2,7 @@
 
 Build AI methods with Pipelex in Mistral Vibe, on the web and on the desktop, which shares the web's skills. The folder `pipelex/` beside this file is one skill: it gives Vibe's model what it needs to design, write, check, explain and run a method through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, where the method's draft lives in your Pipelex organization. You run a method in its run form, and open it in the Pipelex Studio.
 
-Vibe Code, Mistral's terminal agent, loads plugins rather than imported skills, and takes the Pipelex plugin instead.
+Vibe Code, Mistral's terminal agent, loads plugins rather than imported skills, and takes the Pipelex plugin's Claude package, `pipelex/` in the pipelex-plugins repository, instead.
 
 While the skill is tested, import the copy of this folder your Pipelex contact gave you, which names the Pipelex MCP you were given.
 
@@ -13,7 +13,7 @@ While the skill is tested, import the copy of this folder your Pipelex contact g
 
 Vibe opens the skill by itself whenever you ask for a Pipelex method. Its other files are sub-skills and references the skill reads when a step names them.
 
-To update the skill, import the folder of the new release the same way, then check that Vibe lists a single `pipelex` skill, and delete the older one if it lists two.
+To update the skill, delete it first: open its page, then **Gérer**, then **Supprimer**. Then import the folder of the new release as above. Vibe offers no update, and refuses a second import of a skill with the same name ("Un skill portant ce nom existe déjà.").
 
 ## Connect Pipelex
 
@@ -25,9 +25,9 @@ To give the skill to your team, share it with your Vibe workspace; a workspace a
 
 ## Allow the draft tools
 
-Vibe asks before a tool that writes. Writing a method calls the Pipelex MCP's draft tools many times, so allow each for the conversation with **Autoriser pour ce chat** when Vibe asks: `pipelex_create_method`, `pipelex_propose_method_name`, `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit`, `pipelex_draft_delete`, `pipelex_draft_validate`, `pipelex_draft_inputs_template` and `pipelex_list_models`. **Leave `pipelex_publish_method` asking**: publishing makes the draft the version every caller of the method runs, and the skill publishes only when you ask.
+Vibe asks for your approval before some of the Pipelex MCP's tools only, such as `pipelex_create_method` and `pipelex_draft_edit`. Writing a method calls the draft tools many times, so when Vibe asks before one of these, allow it for the conversation with **Autoriser pour ce chat**: `pipelex_create_method`, `pipelex_propose_method_name`, `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit`, `pipelex_draft_delete`, `pipelex_draft_validate`, `pipelex_draft_inputs_template` and `pipelex_list_models`. **Never allow `pipelex_publish_method` for the conversation**: publishing makes the draft the version every caller of the method runs, and the skill publishes only when you ask.
 
-Nothing is spent by writing or checking a method. A run spends inference credit when you click Run in the run form, or when you ask Vibe to start one.
+Nothing is spent by writing or checking a method. A run spends inference credit when you click Run in the run form, or when Vibe's model starts one. Vibe never asks before a run, so if you want no run, and no credit spent, say so in your request.
 
 ## Model
 
