@@ -19,7 +19,7 @@ from scripts.check import (
     check_pipelex_plugin_tool_names,
     check_pipelex_vibe_skill,
 )
-from scripts.gen_skill_docs import TargetConfig, build_target, load_target_config, resolve_output_dir
+from scripts.gen_skill_docs import TargetConfig, build_target, git_ignored, load_target_config, resolve_output_dir
 from scripts.package_zips import PIPELEX_TARGET, package
 from scripts.single_skill import (
     DESCRIPTION_MAX_CHARS,
@@ -75,7 +75,10 @@ def _folder_copy(tmp_path: Path) -> Path:
 
 
 def _files(folder: Path) -> list[Path]:
-    return sorted(path for path in folder.rglob("*") if path.is_file())
+    """The folder's files, less those git ignores, such as the `.DS_Store` a file picker leaves: the build owns the rest."""
+    files = [path for path in folder.rglob("*") if path.is_file()]
+    ignored = git_ignored(folder, files)
+    return sorted(path for path in files if path not in ignored)
 
 
 class TestLayout:
@@ -170,6 +173,17 @@ class TestLayout:
             text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
             assert "show the method again with the same arguments and `inputs_in_chat: true`" in text, plugin_dir
             assert "**This host draws the form on every show**" not in text, plugin_dir
+
+    def test_an_ignored_file_in_the_folder_is_not_the_build_s(self, tmp_path: Path) -> None:
+        """A `.DS_Store` git ignores is left out of the files the package tests compare with the build."""
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        (tmp_path / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")
+        folder = tmp_path / "pipelex"
+        (folder / "shared").mkdir(parents=True)
+        (folder / "SKILL.md").write_text("x\n", encoding="utf-8")
+        (folder / ".DS_Store").write_bytes(b"\x00Bud1\xff")
+        (folder / "shared" / ".DS_Store").write_bytes(b"\x00Bud1\xff")
+        assert _files(folder) == [folder / "SKILL.md"]
 
     def test_the_committed_folder_passes_its_check(self) -> None:
         assert check_pipelex_vibe_skill(REPO_ROOT) == []
