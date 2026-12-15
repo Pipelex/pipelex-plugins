@@ -163,7 +163,7 @@ verdict = { description = "What to do with the clause", required = true, hints =
 
 ### 12d. Input slot tables
 
-Beside `concept` and `description` (section 5), a slot table takes `hints`, and, only when its concept holds a plain value as 12b defines it, the contract facts and `choices`:
+A `[pipe.<name>.inputs]` table goes after every key of its pipe, `prompt` and `output` included: in TOML, a key written below it belongs to the inputs table. Beside `concept` and `description` (section 5), a slot table takes `hints`, and, only when its concept holds a plain value as 12b defines it, the contract facts and `choices`:
 
 ```toml
 [pipe.review_quote.inputs]

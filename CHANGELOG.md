@@ -17,6 +17,8 @@
 ### Fixed
 
 - **Every skill of the Pipelex plugin states its draft guards itself**: `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize`, `pipelex-explain` and `pipelex-inputs` now say in their requirements, as `pipelex-build` does, to change part of a file with `pipelex_draft_edit` after its first write, unless a step writes it whole on purpose, and grow a method by several modest files, since a host may refuse a large tool input, never to mix these tools with the Pipelex Code plugin's, and to give the Studio link once; before, only `pipelex-build` said so, and a skill invoked by name went without them. `pipelex-explain`, which writes nothing, takes the last two. A method with no id yet is now sent to `pipelex-build` by a link to its `SKILL.md`, which the model can open. The Pipelex Code plugin renders as before.
+- **A request to build a method creates a new one**: `pipelex-build`, in every package of the Pipelex plugin, now says that a request to build a method creates a new one with `pipelex_create_method` even when the catalog holds a similar method, and that looking a method up by name with `pipelex_list_methods` is for a request to show, change or run one; before, a model could read "Build me a … method" as naming an existing draft and silently change it instead.
+- **The MTHDS reference says where a `[pipe.<name>.inputs]` table goes**: its section on input slot tables, in both plugins, now says that such a table comes after every key of its pipe, since in TOML a key written below it, such as `prompt`, belongs to the inputs table and leaves the pipe, which the method's validation then refuses.
 
 ## [0.29.1] - 2026-12-12
 
