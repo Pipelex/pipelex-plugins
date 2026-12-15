@@ -4,7 +4,7 @@ claude.ai takes a Claude plugin as a zip upload, with `.claude-plugin/plugin.jso
 ChatGPT workspace admin publishes an Agent Plugins 1.0 package as a ZIP with `plugin.json` at its root. Mistral
 Vibe on the web and on the desktop takes no zip but imports a folder as one skill, so the one-skill package's zip
 holds that folder, `pipelex/`, as its one top folder, with the package's README beside it, for a person to unzip
-and import. This script writes the three into `dist/`, which git ignores:
+and import. This script writes a zip for each of them into `dist/`, which git ignores:
 
 - With no variant, the committed packages, `pipelex/`, `pipelex-agent/` and `pipelex-vibe/`, which name the
   production console. It refuses a package the build would change, so a zip is always what is committed.
@@ -47,7 +47,7 @@ ZIP_CREATE_SYSTEM = 3
 
 
 class PipelexZips(NamedTuple):
-    """The three zips one packaging wrote."""
+    """The zips one packaging wrote, one per package."""
 
     claude: Path
     agent: Path

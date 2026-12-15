@@ -32,7 +32,7 @@ targets/
 ├── claude.toml                # Claude Code target config (version, identity)
 ├── codex.toml                 # Codex target config (version, identity)
 ├── mistral.toml               # Mistral Vibe target config (version, identity)
-└── pipelex.toml               # The Pipelex plugin: two packages and the one-skill package ([single_skill]), the Pipelex MCP's tool names, its address and dev variant, the split reference
+└── pipelex.toml               # The Pipelex plugin: its Claude and Agent Plugins packages and the one-skill package ([single_skill]), the Pipelex MCP's tool names, its address and dev variant, the split reference
 templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-plugin/
 │   └── README.md.j2           # The Pipelex plugin's README: install, permissions, spending, models

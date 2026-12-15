@@ -1,6 +1,6 @@
-"""The Pipelex target: the Pipelex plugin, `pipelex`, rendered twice, a Claude plugin and an Agent Plugins 1.0 package,
+"""The Pipelex target: the Pipelex plugin, `pipelex`, rendered as a Claude plugin and as an Agent Plugins 1.0 package,
 for hosts that reach the Pipelex MCP and run no command (docs/build-targets.md, "The Pipelex plugin"). Its one-skill
-package, the third rendering, has its own tests in test_pipelex_vibe_package.py."""
+package, the same skills rendered once more and laid out as one, has its own tests in test_pipelex_vibe_package.py."""
 
 from __future__ import annotations
 

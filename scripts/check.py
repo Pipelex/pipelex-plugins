@@ -647,7 +647,7 @@ def _single_skill_folders(base_dir: Path) -> list[tuple[str, dict[str, Any], Pat
 
 
 def _pipelex_plugin_package_dirs(base_dir: Path, config: dict[str, Any]) -> list[Path]:
-    """Every directory a hosted-MCP target writes: its two packages and, when it has one, its one-skill package."""
+    """Every directory a hosted-MCP target writes: its Claude and Agent Plugins packages and, when it has one, its one-skill package."""
     plugin_section = config.get("plugin", {})
     sources = [plugin_section.get("source"), plugin_section.get("agent_source"), _single_skill_source(config)]
     return [base_dir / str(source).rstrip("/") for source in sources if isinstance(source, str)]

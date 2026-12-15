@@ -161,7 +161,7 @@ Every agent's install from the terminal and from its desktop app, updates and re
 
 ## Develop
 
-The repository holds two plugins rendered from the same Jinja2 templates in `templates/`: the Pipelex Code plugin, `pipelex-code`, for coding agents, with one output per agent, and the Pipelex plugin, `pipelex`, for agents that reach the hosted Pipelex MCP. Edit the templates, never the generated `pipelex-code-claude/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/` or `pipelex-agent/` trees.
+The repository holds two plugins rendered from the same Jinja2 templates in `templates/`: the Pipelex Code plugin, `pipelex-code`, for coding agents, with one output per agent, and the Pipelex plugin, `pipelex`, for agents that reach the hosted Pipelex MCP. Edit the templates, never the generated `pipelex-code-claude/`, `pipelex-code-codex/`, `pipelex-code-vibe/`, `pipelex/`, `pipelex-agent/` or `pipelex-vibe/` trees.
 
 ```bash
 make build         # render every target
