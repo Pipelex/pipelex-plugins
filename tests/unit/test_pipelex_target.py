@@ -293,6 +293,26 @@ class TestPipelexTarget:
         assert "`pipelex_show_method` takes a published version as `method_id`" in reference
         assert "neither its source nor its contract" not in reference
 
+    def test_the_claude_package_s_server_entry_is_one_vibe_code_loads(self) -> None:
+        """Vibe Code installs the Claude package, and its model of a remote server takes `type`, `url` and `headers` alone.
+
+        The Agent Plugins package carries ChatGPT's OAuth extension, which Vibe Code refuses, so the package the install
+        page names for Vibe Code must never gain a key outside those, in the committed build or in a dev zip.
+        """
+        config = load_target_config(REPO_ROOT / "targets", PIPELEX_TARGET)
+        dev = with_variant(config, "dev", source="dist/x/pipelex/", agent_source="dist/x/pipelex-agent/", single_skill_source="dist/x/pipelex-vibe/")
+        dev_files = {path.relative_to(REPO_ROOT).as_posix(): text for path, text in build_target(REPO_ROOT, dev, dry_run=True).files.items()}
+        for label, text in (
+            ("committed", (REPO_ROOT / "pipelex" / ".mcp.json").read_text(encoding="utf-8")),
+            ("dev", dev_files["dist/x/pipelex/.mcp.json"]),
+        ):
+            servers = json.loads(text)["mcpServers"]
+            assert servers, label
+            for name, entry in servers.items():
+                assert set(entry) <= {"type", "url", "headers"}, (label, name, sorted(entry))
+                assert entry.get("type", "http") in {"http", "streamable-http"}, (label, name)
+                assert isinstance(entry.get("url"), str) and entry["url"].startswith("https://"), (label, name)
+
     def test_the_mcp_entries_name_the_pipelex_mcp_with_no_query(self) -> None:
         files = _rendered()
         claude = json.loads(files["pipelex/.mcp.json"])["mcpServers"]["pipelex"]
