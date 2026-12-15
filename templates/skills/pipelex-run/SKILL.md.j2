@@ -8,8 +8,8 @@
    disk and no command. It shows the method first, which on a host that draws
    the run form hands the run to the user's click on Run; where no form is
    drawn, as in Claude Code's terminal, which the MCP reads as a views host and
-   which therefore passes `inputs_in_chat` (L-261212-c38f7f), or Mistral Vibe,
-   it takes the inputs in chat, asks before the paid run, follows the run with
+   which therefore passes `inputs_in_chat` (L-261212-c38f7f), or another
+   terminal such as Vibe Code's, it takes the inputs in chat, asks before the paid run, follows the run with
    `run_results` and `wait_seconds`, never a status call first, and hands over
    pictures only when asked and files as download links. How a file reaches a
    run in chat is its one reference, `files-in-chat.md`, rendered for this form
@@ -141,7 +141,7 @@ description: Run a Pipelex method and hand over what it made — a method's draf
 
 # Run a method
 
-This skill runs a method and hands over what it made: it shows the method in {{ workspace.run_form }} where the host draws one, and runs it in this conversation where none is drawn, as in Claude Code's terminal or Mistral Vibe. It changes nothing in a method: creating or changing one starts in [`{{ hosted.entry_skill }}`](../pipelex-build/SKILL.md).
+This skill runs a method and hands over what it made: it shows the method in {{ workspace.run_form }} where the host draws one, and runs it in this conversation where none is drawn, as in a terminal such as Claude Code's or Vibe Code's. It changes nothing in a method: creating or changing one starts in [`{{ hosted.entry_skill }}`](../pipelex-build/SKILL.md).
 
 ## Requirements
 
