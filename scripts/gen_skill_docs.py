@@ -1514,7 +1514,7 @@ def apply_reference_split(base_dir: Path, rendered: Mapping[Path, str], split: R
 def with_static_references(base_dir: Path, rendered: Mapping[Path, str], templates_dir: Path, include_skills: list[str] | None) -> dict[Path, str]:
     """The rendering with each built skill's static references read in beside it, for a target that ships only what is linked.
 
-    Such a target ships no script, since its host runs none, so a static asset that is not a Markdown
+    Such a target ships no script, since most of its hosts give the model no shell to run one, so a static asset that is not a Markdown
     reference is refused rather than dropped in silence.
     """
     result = dict(rendered)

@@ -475,8 +475,19 @@ _PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FOR
 # Where a finished build or change hands the user the run form (`shared/show-draft.md.j2`), a publish the same request
 # asked for is made before the turn stops, so a request to build and publish never ends at the form, unpublished.
 _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD = "then publish if asked to, and only then stop"
+# Code around a method (L-261215-022653): the command comes complete from `pipelex_prepare_code`, so it is run as given, and
+# the version the project calls is the user's choice, never reached by a publish or a draft nobody asked for.
+_PIPELEX_PLUGIN_CODE_GUARDS = (
+    "**Run the `command` it returns in your shell, exactly as given**",
+    "**Never publish on your own to get the code, and never prepare the draft unless the user chose it.**",
+)
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
-    "pipelex-build": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_NAMING_GUARD),
+    "pipelex-build": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        _PIPELEX_PLUGIN_NAMING_GUARD,
+        *_PIPELEX_PLUGIN_CODE_GUARDS,
+    ),
     "pipelex-design": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
         *_PIPELEX_PLUGIN_SESSION_GUARDS,

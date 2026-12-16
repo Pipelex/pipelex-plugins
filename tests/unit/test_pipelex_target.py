@@ -1,5 +1,5 @@
 """The Pipelex target: the Pipelex plugin, `pipelex`, rendered as a Claude plugin and as an Agent Plugins 1.0 package,
-for hosts that reach the Pipelex MCP and run no command (docs/build-targets.md, "The Pipelex plugin"). Its one-skill
+for hosts that reach the Pipelex MCP, most with no shell (docs/build-targets.md, "The Pipelex plugin"). Its one-skill
 package, the same skills rendered once more and laid out as one, has its own tests in test_pipelex_vibe_package.py."""
 
 from __future__ import annotations
@@ -39,8 +39,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # What packaging reads: the sources the build renders from and every package it checks the build against.
 PACKAGED = ("targets", "templates", "skills", "pipelex", "pipelex-agent", "pipelex-vibe", ".claude-plugin", ".agent-plugin")
 SKILL_MD_MAX_CHARS = 13_000
-# What the Pipelex plugin's hosts cannot do for the user: run a command, read a disk, or hold the workshop's catalog. A run
-# is not among them: `pipelex-run` has a hosted form, which runs through the Pipelex MCP alone.
+# The skills the Pipelex plugin leaves out: each runs commands of its own, works on the user's disk or holds the workshop's
+# catalog. `pipelex-run` is not among them: it has a hosted form, which runs through the Pipelex MCP alone.
 LEFT_OUT = ("pipelex-catalog", "pipelex-integrate", "pipelex-scaffold", "pipelex-lab", "pipelex-synthetic-inputs")
 
 
@@ -220,6 +220,23 @@ class TestPipelexTarget:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
         assert "Every finished build or change ends here." in text
         assert "whether or not the user asked to try it" in text
+
+    @pytest.mark.parametrize(
+        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
+    )
+    def test_the_entry_skill_makes_code_through_the_command_the_tool_returns(self, rel: str) -> None:
+        """Code around a method is the platform's to prepare and the agent's shell to make (L-261215-022653): the skill runs
+        the returned command, spells none, leaves the version to the user, and points elsewhere without a shell or the tool."""
+        text = _rendered()[rel]
+        step = text[text.index("### 5. Make code around it, when the user asks") : text.index("## Stops")]
+        assert "call `pipelex_prepare_code` with the method's id" in step
+        assert "then follow the `guidance` beside it" in step
+        assert "npm" not in step and "npx" not in step
+        assert "ask which the user wants, unless they already said: publish first, as step 4 does, or the draft." in step
+        elsewhere = step[step.index("**Without a shell, or when `pipelex_prepare_code` is not among your tools**") :]
+        assert "the Pipelex Studio" in elsewhere and "the Pipelex Code plugin" in elsewhere
+        assert "then go straight to step 5" in text
+        assert "nothing here runs a command or makes a file" not in text
 
     def test_the_reference_is_split_into_parts_under_the_limit(self) -> None:
         files = _rendered()

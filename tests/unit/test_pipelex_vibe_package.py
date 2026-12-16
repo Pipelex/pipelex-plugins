@@ -108,6 +108,12 @@ class TestLayout:
         committed = {path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in _files(REPO_ROOT / spec.source)}
         assert committed == rendered
 
+    def test_the_description_opens_the_skill_for_code_around_a_method(self) -> None:
+        """Vibe opens the skill by its description alone, and a request for a web app may name no Pipelex tool."""
+        text = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        description = yaml.safe_load(text.split("---\n")[1])["description"]
+        assert "to make a web app, a method app, a website or any code around a method" in description
+
     def test_every_path_is_corrected_for_the_move(self) -> None:
         folder = _folder()
         root = (folder / "SKILL.md").read_text(encoding="utf-8")

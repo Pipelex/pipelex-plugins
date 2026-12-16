@@ -1,13 +1,13 @@
 ---
 name: "pipelex"
-description: "Build, change, explain, try, run and publish AI methods with Pipelex, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
+description: "Build, change, explain, try, run and publish AI methods with Pipelex, and make web apps around them, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to make a web app, a method app, a website or any code around a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
 ---
 
 # Build a method with Pipelex
 
 **Works best with Mistral Large 4 at high effort.** On another model, say once that a method may take more rounds of fixing.
 
-A method is a set of `.mthds` files that turn inputs into results with AI steps. It lives in the user's Pipelex organization as a **draft**, named by its catalog id (`mt_…`), which nobody runs by the bare id until it is published. This file opens the work, tries the method and publishes it; the sub-skills in the folders beside it write and read it.
+A method is a set of `.mthds` files that turn inputs into results with AI steps. It lives in the user's Pipelex organization as a **draft**, named by its catalog id (`mt_…`), which nobody runs by the bare id until it is published. This file opens the work, tries the method, publishes it and gets code made around it; the sub-skills in the folders beside it write and read it.
 
 **This skill is a folder of several files, and this file is only its entry.** Each folder beside it holds a sub-skill in its own `SKILL.md`, and `shared/` holds the MTHDS language reference they all use. Open a file when a step names it, before doing that step, and never write a `.mthds` file from memory. A link is relative to the file that holds it: a sub-skill climbs one folder with `../` to reach this file or the reference in `shared/`.
 
@@ -36,6 +36,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**, to show, change or run: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
 - **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **Code around a method that exists**, such as a web app: find its id as above, then go straight to step 5.
 
 **Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**. Whatever it answers, carry on, and leave the name out of your closing message.
 
@@ -63,7 +64,15 @@ This host draws the form on every show, so never show the draft again to get it.
 
 ### 4. Publish, when the user asks
 
-Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` came after its last write, show it first, as step 3 does. Then call `pipelex_publish_method` with the method's id and the `draft_updated_at` that show returned. It answers `published`, `unchanged` or `refused` with its reason: report it as given. **A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: show it again, and publish only on the user's word again.** A host that asks the user to confirm this call is right to.
+Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` came after its last write, show it first, as step 3 does. Then call `pipelex_publish_method` with the method's id and the `draft_updated_at` that show returned. It answers `published`, `unchanged` or `refused` with its reason: report it as given. **A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: show it again, and publish only on the user's word again.** A host that asks the user to confirm this call is right to. When the same request asked for code around the method, go on to step 5.
+
+### 5. Make code around it, when the user asks
+
+When the user wants a web app, a method app, a website or other code around the method, and you have a shell of your own, call `pipelex_prepare_code` with the method's id. **Run the `command` it returns in your shell, exactly as given**, then follow the `guidance` beside it, which says what to tell the user. On a problem, follow its `next_step`. The command makes a TypeScript web project, which you then change as the user asks; when they want another kind of code, say so before you call.
+
+**Never publish on your own to get the code, and never prepare the draft unless the user chose it.** The bare id prepares the latest published version, without the draft's later changes, and `mt_…@draft` the draft. When the method was never published, or its draft changed since, ask which the user wants, unless they already said: publish first, as step 4 does, or the draft.
+
+**Without a shell, or when `pipelex_prepare_code` is not among your tools**, say that you cannot make the code here, and point the user to the Pipelex Studio or, when they work with a coding agent on their own machine, to the Pipelex Code plugin. Do the same when your shell cannot reach the network the command needs.
 
 ## Stops
 
@@ -71,5 +80,5 @@ Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` 
 |---|---|
 | a write or the creation is refused for the user's role | say their role in the organization cannot change methods, and stop |
 | the same construct fails twice after your fix | show the user the verdict instead of thrashing |
-| the user wants a command run, a file made, or a Word, Excel or PowerPoint template built | say nothing here runs a command or makes a file, and that the Pipelex Studio takes a template file |
+| the user wants a command run on the method's files, or a file made for it, such as a Word, Excel or PowerPoint template | say nothing here runs a command on the method or makes a file for it, and that the Pipelex Studio takes a template file; code around the method is step 5's |
 | the user wants a styled or branded document: colours, fonts, a page size, CSS | say a styled document cannot be built through this connector yet and that the Pipelex Studio builds one; offer the plain version |

@@ -36,7 +36,7 @@ On Windows, the plugin works in Claude Code only for now, [with a few steps of i
 
 ## Claude Code
 
-Claude Code installs plugins from marketplaces, and the Pipelex plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The terminal, the Claude desktop app's Code tab and the editor extensions share one configuration, so a plugin you install in one of them is there in the others too. You need Claude Code 2.1.139 or later; run `claude --version` to check, and `claude update` to upgrade. On Windows, read [Claude Code on Windows](#claude-code-on-windows) first.
+Claude Code installs plugins from marketplaces, and the Pipelex Code plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The terminal, the Claude desktop app's Code tab and the editor extensions share one configuration, so a plugin you install in one of them is there in the others too. You need Claude Code 2.1.139 or later; run `claude --version` to check, and `claude update` to upgrade. On Windows, read [Claude Code on Windows](#claude-code-on-windows) first.
 
 ### From the terminal
 
@@ -60,7 +60,7 @@ Claude Code asks where to install it: choose **Install for you** to have it in e
 
 The **Code** tab of the Claude desktop app runs Claude Code, so it takes the plugin too. The easiest route is to run the terminal commands above once: the desktop app reads the same configuration, and the plugin is there in your next Code session. To install or manage it from the app, start a Code session, click **+** next to the prompt box, then **Plugins**: **Browse plugins** lists the plugins of the marketplaces you added, and **Manage plugins** turns them on and off.
 
-The desktop app has no button for adding a marketplace to Claude Code yet, so add `Pipelex/pipelex-plugins` from the terminal first. The **Customize › Plugins** page of the Claude app is a different thing: it installs plugins for Cowork and for your claude.ai account, and the Pipelex plugin does not work in Cowork yet.
+The desktop app has no button for adding a marketplace to Claude Code yet, so add `Pipelex/pipelex-plugins` from the terminal first. The **Customize › Plugins** page of the Claude app is a different thing: it installs plugins for Cowork and for your claude.ai account, and the Pipelex Code plugin does not work in Cowork yet.
 
 The desktop app finds Node.js on the `PATH` it started with. If you install Node.js while the app is open, quit it fully and open it again. It does not read your shell profile, so a key you `export` there never reaches it; give the plugin's settings the key instead, as below.
 
@@ -183,7 +183,7 @@ claude plugin marketplace remove pipelex-plugins
 
 ## Codex
 
-Codex installs plugins from marketplaces, and the Pipelex plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The Codex CLI and Codex in the ChatGPT desktop app share one configuration, in `~/.codex`. You need Codex 0.141 or later; run `codex --version` to check. Codex on Windows is not covered yet: the plugin's hook is a bash script, and Codex starts the Pipelex tools as `npx`, which Windows cannot start without a shell. Use it on macOS or Linux, or inside WSL.
+Codex installs plugins from marketplaces, and the Pipelex Code plugin comes from the `Pipelex/pipelex-plugins` marketplace on GitHub. The Codex CLI and Codex in the ChatGPT desktop app share one configuration, in `~/.codex`. You need Codex 0.141 or later; run `codex --version` to check. Codex on Windows is not covered yet: the plugin's hook is a bash script, and Codex starts the Pipelex tools as `npx`, which Windows cannot start without a shell. Use it on macOS or Linux, or inside WSL.
 
 ### From the terminal
 
@@ -323,7 +323,7 @@ The sign-in is OAuth, and the app drives it, including the choice of the organiz
 
 ## Building a method from a chat, in testing
 
-The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe Code, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code, have their own sections below. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. When your agent has a shell of its own, as a coding agent's cloud environment does, and the Pipelex MCP offers `pipelex_prepare_code`, you can also ask for a web app around a method: the agent runs one command that makes a TypeScript web project, which needs no Pipelex key to make and one of its own to run the method. It is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe Code, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code, have their own sections below. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
 
 ### Mistral Vibe on the web and on the desktop
 
