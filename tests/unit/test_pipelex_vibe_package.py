@@ -142,8 +142,11 @@ class TestLayout:
         )
         assert route < root.index("STOP")
         assert route < root.index("## Requirements")
-        assert "**If the user wants a method built or changed and the Pipelex MCP's build tools are absent from this session**, STOP." in root
-        assert "are required to build or change a method: nothing here builds one without them." in root
+        assert (
+            "**If the user wants a method built or changed, or, when you have a shell, code made around one, and the Pipelex MCP's build tools"
+            " are absent from this session**, STOP." in root
+        )
+        assert "are required to build or change a method, or to make code around one: nothing here does either without them." in root
 
     def test_the_root_keeps_a_change_and_run_here(self) -> None:
         """ "Change X and run it" is a build first: the root routes only a plain run to `pipelex-run`, so the change is made and

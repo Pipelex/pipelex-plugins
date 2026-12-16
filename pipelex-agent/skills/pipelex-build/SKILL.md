@@ -32,7 +32,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**, to show, change or run: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
 - **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
-- **Code around a method that exists**, such as a web app: find its id as above, then go straight to step 5.
+- **Only code around a method that exists**, such as a web app, with no change to the method: find its id as above, then go straight to step 5. When the request also changes the method, make the change first, through steps 2 and 3.
 
 **Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**. Whatever it answers, carry on, and leave the name out of your closing message.
 
@@ -58,6 +58,8 @@ Every finished build or change ends here. Once the verdict is valid and runnable
 
 Where no form is drawn, as in Claude Code's terminal, offer to run the draft in the conversation, and on a yes open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`: it takes the inputs in chat, files included, asks before the paid run, follows the run and hands over what it made.
 
+When the same request asked for code around the method, go on to step 5 after this show, and after the publish if it asked for one too.
+
 ### 4. Publish, when the user asks
 
 Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` came after its last write, show it first, as step 3 does. Then call `pipelex_publish_method` with the method's id and the `draft_updated_at` that show returned. It answers `published`, `unchanged` or `refused` with its reason: report it as given. **A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: show it again, and publish only on the user's word again.** A host that asks the user to confirm this call is right to. When the same request asked for code around the method, go on to step 5.
@@ -66,7 +68,7 @@ Publish the draft the user saw: when no `pipelex_show_method` of `mt_…@draft` 
 
 When the user wants a web app, a method app, a website or other code around the method, and you have a shell of your own, call `pipelex_prepare_code` with the method's id. **Run the `command` it returns in your shell, exactly as given**, then follow the `guidance` beside it, which says what to tell the user. On a problem, follow its `next_step`. The command makes a TypeScript web project, which you then change as the user asks; when they want another kind of code, say so before you call.
 
-**Never publish on your own to get the code, and never prepare the draft unless the user chose it.** The bare id prepares the latest published version, without the draft's later changes, and `mt_…@draft` the draft. When the method was never published, or its draft changed since, ask which the user wants, unless they already said: publish first, as step 4 does, or the draft.
+**Never publish on your own to get the code, and never prepare the draft unless the user chose it.** The bare id prepares the latest published version, without the draft's later changes, and `mt_…@draft` the draft. When the method was never published, or you know its draft changed since, ask which the user wants, unless they already said: publish first, as step 4 does, or the draft. **When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**, the `method_id` the tool returned, and that any later change of the draft is left out until they publish it and you prepare the code again.
 
 **Without a shell, or when `pipelex_prepare_code` is not among your tools**, say that you cannot make the code here, and point the user to the Pipelex Studio or, when they work with a coding agent on their own machine, to the Pipelex Code plugin. Do the same when your shell cannot reach the network the command needs.
 
