@@ -11,7 +11,7 @@ While the skill is tested, import the copy of this folder your Pipelex contact g
 1. In Vibe, open **Contexte**, then **Skills**, then **Importer**, and choose **Importer un dossier de skill**.
 2. Choose the folder `pipelex/` itself, not the folder holding this file. Vibe reads its `SKILL.md` and keeps every file beside it, then fills in the skill's name, description and instructions. Save the skill.
 
-Vibe opens the skill by itself whenever you ask for a Pipelex method, or for a web app around one, which takes a Vibe conversation that has a shell and a Pipelex MCP that offers `pipelex_prepare_code`. Its other files are sub-skills and references the skill reads when a step names them.
+Vibe opens the skill by itself whenever you ask for a Pipelex method, or for a web app around one, which takes a Vibe conversation whose shell can install npm packages and a Pipelex MCP that offers `pipelex_prepare_code`. Its other files are sub-skills and references the skill reads when a step names them.
 
 To update the skill, delete it first: open its page, then **Gérer**, then **Supprimer**. Then import the folder of the new release as above. Vibe offers no update, and refuses a second import of a skill with the same name ("Un skill portant ce nom existe déjà.").
 
