@@ -482,6 +482,7 @@ _PIPELEX_PLUGIN_CODE_GUARDS = (
     "**A shell that cannot install npm packages or reach the network counts as no shell here.**",
     "**Run the `command` it returns in your shell, exactly as given**",
     "**when your shell refuses the packages or the network, stop**",
+    "how to fix, run the command once more, and if it still fails, stop the same way.**",
     "**Never write a page, an app or a script of your own in place of the project, nor anything that takes the user's Pipelex key.**",
     "**Never publish on your own to get the code, and never prepare the draft unless the user chose it.**",
     "**When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**",
