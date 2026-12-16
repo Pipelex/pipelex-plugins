@@ -207,6 +207,7 @@ PIPELEX_MCP_TOOLS = frozenset(
         "pipelex_list_methods",
         "pipelex_list_models",
         "pipelex_list_templates",
+        "pipelex_prepare_code",
         "pipelex_propose_method_name",
         "pipelex_publish_method",
         "pipelex_run",
@@ -230,10 +231,11 @@ AGENT_PLUGIN_NAME_PATTERN = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]
 QUALIFIED_SKILL_NAME_MAX = 64
 # A directory claude.ai refuses in a plugin, or one the Pipelex plugin has no use for.
 PIPELEX_PLUGIN_REFUSED_DIRS = ("bin", "hooks", "mcp", "ai.mistral.vibe", ".codex-plugin")
-# No command at all in a Pipelex plugin package (the design's section 7.3): its host runs none. A fence in a shell's
-# language is refused whole; an inline code span or a line of an unnamed fence is refused when it starts by
-# invoking a shell, an interpreter or a tool a terminal runs, with an argument after it, so that naming
-# `python3` in a sentence is not a command and `python3 make.py` is.
+# No command at all in a Pipelex plugin package (the design's section 7.3): most of its hosts give the model no shell,
+# and an agent that has one runs only the command `pipelex_prepare_code` returns, which the entry skill has it run as
+# given and never spells. A fence in a shell's language is refused whole; an inline code span or a line of an
+# unnamed fence is refused when it starts by invoking a shell, an interpreter or a tool a terminal runs, with an
+# argument after it, so that naming `python3` in a sentence is not a command and `python3 make.py` is.
 COMMAND_FENCE_LANGUAGES = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat", "fish"})
 COMMAND_PATTERN = re.compile(
     r"^\s*(?:\$\s+|sudo\s+)?"
@@ -1902,10 +1904,11 @@ def check_pipelex_plugin_packages(base_dir: Path) -> list[str]:
 def check_pipelex_plugin_no_command(base_dir: Path) -> list[str]:
     """Refuse any shell or interpreter invocation in a Pipelex plugin package (the design's section 7.3).
 
-    Stricter than check_skill_posix_shell, which asks a command to run in every shell: the Pipelex plugin's hosts run none,
-    so every Markdown file of its packages, the one-skill package included, skills, references, shared files and
-    each README, is read, and a fence in a shell's language is refused whole, an inline code span or a line of an
-    unnamed fence when it invokes a shell, an interpreter or a terminal tool.
+    Stricter than check_skill_posix_shell, which asks a command to run in every shell: most of the Pipelex plugin's hosts
+    give the model no shell, and the one command an agent with a shell runs is the one `pipelex_prepare_code` returns,
+    complete, so a package spells none. Every Markdown file of its packages, the one-skill package included, skills,
+    references, shared files and each README, is read, and a fence in a shell's language is refused whole, an inline
+    code span or a line of an unnamed fence when it invokes a shell, an interpreter or a terminal tool.
     """
     errors: list[str] = []
     for _target_name, config in _pipelex_plugin_targets(base_dir):
@@ -1920,17 +1923,17 @@ def check_pipelex_plugin_no_command(base_dir: Path) -> list[str]:
                         if opening:
                             fence, language = opening.group(1), opening.group(2).lower()
                             if language in COMMAND_FENCE_LANGUAGES:
-                                errors.append(f"{rel}:{idx}: a `{language}` block: the Pipelex plugin's hosts run no command")
+                                errors.append(f"{rel}:{idx}: a `{language}` block: a Pipelex plugin package spells no command")
                             continue
                         errors.extend(
-                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: the Pipelex plugin's hosts run none"
+                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: a Pipelex plugin package spells none"
                             for span in _INLINE_CODE_PATTERN.finditer(line)
                             if COMMAND_PATTERN.match(span.group(2))
                         )
                     elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
                         fence = None
                     elif not language and COMMAND_PATTERN.match(line):
-                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: the Pipelex plugin's hosts run none")
+                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: a Pipelex plugin package spells none")
     return errors
 
 
@@ -2326,7 +2329,7 @@ def run_shared_checks(base_dir: Path) -> bool:
     failed |= _run_check(
         "Checking the Pipelex target's packages give no command...",
         check_pipelex_plugin_no_command(base_dir),
-        "FAIL: A Pipelex plugin package invokes a shell or an interpreter, which its hosts never run.",
+        "FAIL: A Pipelex plugin package spells a command for a shell or an interpreter, which most of its hosts cannot run.",
         "  No Pipelex plugin package gives a command.",
     )
     failed |= _run_check(

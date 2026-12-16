@@ -14,7 +14,7 @@ It is not the Pipelex Code plugin, `pipelex-code`, which works on methods in a p
 
 ## Skills
 
-- `pipelex-build` opens or creates a method, sends the work to the skills below, tries the method and publishes it when you ask.
+- `pipelex-build` opens or creates a method, sends the work to the skills below, tries the method and publishes it when you ask. Ask it for a web app around a method, too: when your agent has a shell of its own and the Pipelex MCP offers `pipelex_prepare_code`, it runs the one command that makes the project.
 - `pipelex-design` designs a method and writes its files; `pipelex-edit` changes a prompt, a model or a name; `pipelex-meaning` writes what the method tells people; `pipelex-organize` regroups its files.
 - `pipelex-explain` says what a method does; `pipelex-inputs` writes its test inputs.
 - `pipelex-run` runs a draft, a published method or a ready-made one, in its run form or in the conversation where no form is drawn, asks before the paid run, and hands over the result, its pictures and its files.

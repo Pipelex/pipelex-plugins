@@ -108,6 +108,12 @@ class TestLayout:
         committed = {path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in _files(REPO_ROOT / spec.source)}
         assert committed == rendered
 
+    def test_the_description_opens_the_skill_for_code_around_a_method(self) -> None:
+        """Vibe opens the skill by its description alone, and a request for a web app may name no Pipelex tool."""
+        text = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        description = yaml.safe_load(text.split("---\n")[1])["description"]
+        assert "to make a web app, a method app, a website or any code around a method" in description
+
     def test_every_path_is_corrected_for_the_move(self) -> None:
         folder = _folder()
         root = (folder / "SKILL.md").read_text(encoding="utf-8")
@@ -136,8 +142,11 @@ class TestLayout:
         )
         assert route < root.index("STOP")
         assert route < root.index("## Requirements")
-        assert "**If the user wants a method built or changed and the Pipelex MCP's build tools are absent from this session**, STOP." in root
-        assert "are required to build or change a method: nothing here builds one without them." in root
+        assert (
+            "**If the user wants a method built or changed, or, when you have a shell, code made around one, and the Pipelex MCP's build tools"
+            " are absent from this session**, STOP." in root
+        )
+        assert "are required to build or change a method, or to make code around one: nothing here does either without them." in root
 
     def test_the_root_keeps_a_change_and_run_here(self) -> None:
         """ "Change X and run it" is a build first: the root routes only a plain run to `pipelex-run`, so the change is made and

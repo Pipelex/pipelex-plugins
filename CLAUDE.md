@@ -39,7 +39,7 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-vibe/
 │   └── README.md.j2           # The one-skill package's README: importing the folder into Vibe and updating it, connecting Pipelex, sharing, permissions, spending
 ├── skills/
-│   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form or through pipelex-run where none is drawn, publish on request (include-only skill, rendered only where a target names it)
+│   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form or through pipelex-run where none is drawn, publish on request, have an agent with a shell run the command `pipelex_prepare_code` returns for code around it (include-only skill, rendered only where a target names it)
 │   ├── pipelex-explain/SKILL.md.j2   # Read-and-explain a bundle directory or a saved method's source; a published address at contract level; strictly read-only (workshop optional)
 │   ├── pipelex-explain/references/not-on-disk.md.j2  # A rendered reference (docs/build-targets.md, "Rendered references"): a catalog id or a published address, read before the first call on one, in its disk and workspace forms
 │   ├── pipelex-inputs/references/synthetic.md.j2, user-data.md.j2  # Rendered references: the synthetic and user-data strategies with their worked examples, synthetic.md also the `kind: "test"` the factory's files are uploaded with, in their disk form; the workspace form reaches a file only by the address the host's upload returns
