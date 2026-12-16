@@ -230,17 +230,35 @@ class TestPipelexTarget:
         text = _rendered()[rel]
         step = text[text.index("### 5. Make code around it, when the user asks") : text.index("## Stops")]
         assert "call `pipelex_prepare_code` with the method's id" in step
-        assert "then follow the `guidance` beside it" in step
-        assert "npm" not in step and "npx" not in step
+        assert "follow the `guidance` beside it" in step
+        assert "npm" not in step.replace("install npm packages", "") and "npx" not in step
         assert "ask which the user wants, unless they already said: publish first, as step 4 does, or the draft." in step
         elsewhere = step[step.index("**Without a shell, or when `pipelex_prepare_code` is not among your tools**") :]
-        assert "the Pipelex Studio" in elsewhere and "the Pipelex Code plugin" in elsewhere
+        assert "the Pipelex Studio" in elsewhere and "the Pipelex Code plugin" in elsewhere and "and stop." in elsewhere
         assert "with no change to the method: find its id as above, then go straight to step 5." in text
         assert "When the request also changes the method, make the change first, through steps 2 and 3." in text
         try_it = text[text.index("### 3. Try it") : text.index("### 4. Publish, when the user asks")]
         assert "go on to step 5 after this show, and after the publish if it asked for one too." in try_it
         assert "or you know its draft changed since, ask which" in step
         assert "nothing here runs a command or makes a file" not in text
+
+    @pytest.mark.parametrize(
+        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
+    )
+    def test_the_entry_skill_improvises_nothing_where_the_shell_is_blocked(self, rel: str) -> None:
+        """A shell that refuses npm or the network counts as none (L-261216-bc7587): the step says it before the call and beside
+        the order to run the command, never only in a closing sentence a model runs past."""
+        text = _rendered()[rel]
+        step = text[text.index("### 5. Make code around it, when the user asks") : text.index("## Stops")]
+        blocked = step.index("**A shell that cannot install npm packages or reach the network counts as no shell here.**")
+        call = step.index("call `pipelex_prepare_code` with the method's id")
+        run = step.index("**Run the `command` it returns in your shell, exactly as given**")
+        stop = step.index("**when your shell refuses the packages or the network, stop**: do only what the last paragraph of this step says.")
+        assert blocked < call < run < stop < step.index("follow the `guidance` beside it")
+        last_paragraph = step.strip().split("\n\n")[-1]
+        assert last_paragraph.startswith("**Without a shell, or when `pipelex_prepare_code` is not among your tools**")
+        assert "**Never write a page, an app or a script of your own in place of the project" in last_paragraph
+        assert "nor anything that takes the user's Pipelex key.**" in last_paragraph
 
     def test_the_reference_is_split_into_parts_under_the_limit(self) -> None:
         files = _rendered()

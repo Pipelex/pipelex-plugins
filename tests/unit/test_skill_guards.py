@@ -476,9 +476,13 @@ _PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FOR
 # the same request asked for is made before the turn stops, so a request for more than a build never ends at the form.
 _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD = "then publish or make the code if asked to, and only then stop"
 # Code around a method (L-261215-022653): the command comes complete from `pipelex_prepare_code`, so it is run as given, and
-# the version the project calls is the user's choice, never reached by a publish or a draft nobody asked for.
+# the version the project calls is the user's choice, never reached by a publish or a draft nobody asked for. A shell that
+# refuses the packages or the network ends the step, with nothing improvised in the project's place (L-261216-bc7587).
 _PIPELEX_PLUGIN_CODE_GUARDS = (
+    "**A shell that cannot install npm packages or reach the network counts as no shell here.**",
     "**Run the `command` it returns in your shell, exactly as given**",
+    "**when your shell refuses the packages or the network, stop**",
+    "**Never write a page, an app or a script of your own in place of the project, nor anything that takes the user's Pipelex key.**",
     "**Never publish on your own to get the code, and never prepare the draft unless the user chose it.**",
     "**When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**",
 )
