@@ -20,7 +20,7 @@ Each agent's section below adds one optional step: handing the key to the agent 
 
 ## Which app takes what
 
-The Pipelex Code plugin is for coding agents working on method files on disk. Chat apps take the Pipelex MCP instead, which runs the methods saved in your Pipelex account; the Pipelex plugin, which builds a method through the Pipelex MCP, is [in testing](#building-a-method-from-a-chat-in-testing). Install one of the two plugins in a given agent, never both: they carry skills of the same names, each driving its own server.
+The Pipelex Code plugin is for coding agents working on your disk: its tools and skills read and write the files of your project, the methods and the code that calls them. Chat apps take the Pipelex MCP instead, which runs the methods saved in your Pipelex account; the Pipelex plugin, which builds a method through the Pipelex MCP, is [in testing](#building-a-method-from-a-chat-in-testing). What separates the two plugins is your filesystem, not whether you write code: the Pipelex plugin works through the Pipelex MCP's tools, which run in the cloud and never read or write the files on your disk. Install one of the two plugins in a given agent, never both: they carry skills of the same names, each driving its own server.
 
 | App | Takes | Where |
 |---|---|---|

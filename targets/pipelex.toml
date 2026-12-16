@@ -15,7 +15,8 @@ agent_source = "pipelex-agent/"
 [skills]
 # The entry skill, the workspace forms of the skills that write and read a method, and the hosted
 # form of the run skill, which runs a method in its run form or in the conversation. Not the skills
-# that save or wire a method, nor those needing a codebase, a shell or Python.
+# that work on the user's filesystem, saving a method from it, wiring one into a codebase or creating a
+# project, which are the Pipelex Code plugin's, nor those needing a shell or Python.
 include = [
   "pipelex-build",
   "pipelex-design",

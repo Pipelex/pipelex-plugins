@@ -176,10 +176,12 @@ CODEX_MARKETPLACE_PATH = Path("packaging/codex-marketplace.json")
 # production promotion"). Claude Code adds it by the file's raw URL, so each plugin's source is a `git-subdir` object
 # naming this repository and the plugin's directory in it.
 CLAUDE_TEST_MARKETPLACE_PATH = Path("packaging/claude-test-marketplace.json")
-# The skills the Pipelex plugin never carries, by name, whatever its `[skills].include` says: the coding
-# skills, which wire a method into a codebase or create a project (the owner's ruling of 2026-12-11, that
-# a person who is not a coder is never shown them), and those needing a shell or Python, which its hosts
-# may not run. A later edit to the include list cannot bring one in (`check_pipelex_plugin_skills`).
+# The skills the Pipelex plugin never carries, by name, whatever its `[skills].include` says: those that
+# code on the user's filesystem, wiring a method into a codebase or creating a project there, which is the
+# Pipelex Code plugin's part, and those needing a shell or Python, which its hosts may not run. The line is
+# the user's filesystem, not coding: the Pipelex plugin may assist with coding through the Pipelex MCP's
+# cloud tools (docs/decisions.md, "The line between the two plugins is the user's filesystem"). A later
+# edit to the include list cannot bring one in (`check_pipelex_plugin_skills`).
 PIPELEX_PLUGIN_EXCLUDED_SKILLS = (
     "pipelex-integrate",
     "pipelex-scaffold",
@@ -1968,9 +1970,10 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
 def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
     """Refuse a skill of `PIPELEX_PLUGIN_EXCLUDED_SKILLS` in a Pipelex plugin's `[skills].include` or in its packages.
 
-    The include list is what keeps the coding skills out, so it must exist, and neither it nor a package may name one
-    of them: the owner ruled that a person who is not a coder is never shown a skill that wires a method into a
-    codebase or creates a project, and the skills needing a shell or Python reach hosts that may run neither.
+    The include list is what keeps these skills out, so it must exist, and neither it nor a package may name one of
+    them: a skill that wires a method into a codebase or creates a project works on the user's filesystem, which is the
+    Pipelex Code plugin's part, and a skill needing a shell or Python would reach hosts that may run neither. Coding as
+    such is not refused: the Pipelex plugin may assist with it through the Pipelex MCP's cloud tools.
     """
     errors: list[str] = []
     for target_name, config in _pipelex_plugin_targets(base_dir):
@@ -2333,9 +2336,9 @@ def run_shared_checks(base_dir: Path) -> bool:
         "  Every tool a Pipelex plugin package names is the Pipelex MCP's.",
     )
     failed |= _run_check(
-        "Checking the Pipelex plugin carries no coding skill and none needing a shell or Python...",
+        "Checking the Pipelex plugin carries no skill that codes on the user's filesystem and none needing a shell or Python...",
         check_pipelex_plugin_skills(base_dir),
-        "FAIL: A Pipelex plugin names or ships a coding skill, or one needing a shell or Python.",
+        "FAIL: A Pipelex plugin names or ships a skill that codes on the user's filesystem, or one needing a shell or Python.",
         "  The Pipelex plugin carries none of the excluded skills.",
     )
     failed |= _run_check(
