@@ -51,18 +51,24 @@ Pipelex then reads the module's source, without running any Python, to prove tha
 domain    = "budget_cells"
 main_pipe = "read_budget_cells"
 
+[concept.BudgetWorkbook]
+description  = "A budget workbook"
+refines      = "Document"
+file_formats = ["xlsx"]
+
 [concept.BudgetCell]
 description = "One filled cell of a budget workbook, as the workbook stores it"
 
 [concept.BudgetCell.structure]
 address = { type = "text", description = "The cell's address, such as B4", required = true }
-value   = { type = "text", description = "The value the workbook stores in the cell, written as text", required = true }
-link    = { type = "text", description = "Where the cell's hyperlink points, when it has one" }
+value   = { type = "text", description = "The value the workbook stores in the cell, written as text; absent for a formula whose result was never calculated" }
+formula = { type = "text", description = "The cell's formula, when it holds one" }
+link    = { type = "text", description = "Where the cell's hyperlink points, a web address or a place in the workbook, when it has one" }
 
 [pipe.read_budget_cells]
 type          = "PipeFunc"
 description   = "Read every filled cell of the budget workbook's first sheet"
-inputs        = { budget = "Document" }
+inputs        = { budget = "BudgetWorkbook" }
 output        = "BudgetCell[]"
 function_name = "budget_cells.read_cells"
 ```
@@ -81,18 +87,24 @@ from structures import budget_cells__BudgetCell
 
 @pipe_func()
 def read_cells(working_memory: WorkingMemory) -> ListContent[budget_cells__BudgetCell]:
-    document = working_memory.get_stuff_as_document("budget")
-    workbook = openpyxl.load_workbook(working_memory.file_path(document), data_only=True)
-    cells = [
-        budget_cells__BudgetCell(
-            address=cell.coordinate,
-            value=str(cell.value),
-            link=cell.hyperlink.target if cell.hyperlink else None,
-        )
-        for row in workbook.worksheets[0].iter_rows()
-        for cell in row
-        if cell.value is not None
-    ]
+    path = working_memory.file_path(working_memory.get_stuff_as_document("budget"))
+    stored = openpyxl.load_workbook(path, data_only=True).worksheets[0]
+    sheet = openpyxl.load_workbook(path).worksheets[0]
+    cells = []
+    for row in sheet.iter_rows():
+        for cell in row:
+            if cell.value is None:
+                continue
+            value = stored[cell.coordinate].value
+            link = cell.hyperlink
+            cells.append(
+                budget_cells__BudgetCell(
+                    address=cell.coordinate,
+                    value=None if value is None else str(value),
+                    formula=cell.value if cell.data_type == "f" else None,
+                    link=(link.target or link.location) if link else None,
+                )
+            )
     return ListContent[budget_cells__BudgetCell](items=cells)
 ```
 
@@ -101,7 +113,8 @@ def read_cells(working_memory: WorkingMemory) -> ListContent[budget_cells__Budge
 - **The path names a temporary copy made for this one call**, with the file's own name and extension. It is deleted when the function returns, so return what was read from it, never its path, and changing it changes nothing of the original.
 - **Every file of the declared inputs is read before the function runs**, opened or not. A missing file, a URL that does not answer, a file past a limit or a file the run may not read fails the step before any of its Python runs, with an error naming the input, such as `input.too_large` at `claims[2].photo`.
 - **The limits on the hosted platform**: 50 MiB for one file and 100 MiB for all the files of one call, and the function runs with 1 GiB of memory and 60 seconds. `openpyxl` and `pandas` are installed there.
-- **A large workbook needs read-only mode.** In its default mode `openpyxl` holds every cell in memory: a densely filled workbook of 20 MiB needs about 800 MiB, and one near 50 MiB runs out of memory. `openpyxl.load_workbook(path, read_only=True, data_only=True)` reads the rows one after the other in little memory whatever the size, then `workbook.close()`; `pandas.read_excel` also stays far below the default mode. **Read-only mode gives no links**: its cells have no `hyperlink`, so a function that reads links uses the default mode, which bounds the size of the workbook it can open. Reading every cell of a large workbook also takes time in any mode, against the 60 seconds.
+- **A formula's value is what a spreadsheet program last calculated.** `data_only=True` reads that stored result, and the default mode reads the formula, which is why the example opens the workbook both ways. A workbook saved by a program that calculates nothing, `openpyxl` included, stores no result, so such a cell's value reads `None`: report it, never drop it or compute it yourself.
+- **A large workbook needs read-only mode.** In its default mode `openpyxl` holds every cell in memory: a densely filled workbook of 20 MiB needs about 800 MiB, and one near 50 MiB runs out of memory. `openpyxl.load_workbook(path, read_only=True, data_only=True)` reads the rows one after the other, so a 49 MiB workbook of numbers stays near 170 MiB; it still holds every distinct text of the workbook in memory, and so does what the function keeps, so read only the cells the method needs and keep only what it returns. Close it with `workbook.close()`. `pandas.read_excel` also stays far below the default mode. **Read-only mode gives no links and no comments**: its cells have no `hyperlink` and no `comment`, so a function that reads them uses the default mode, which bounds the size of the workbook it can open. Reading every cell of a large workbook also takes time in any mode, against the 60 seconds.
 
 **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
 

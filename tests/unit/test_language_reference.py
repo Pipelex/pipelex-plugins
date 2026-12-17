@@ -408,7 +408,9 @@ class TestLanguageReference:
         pipefunc = section(reference, "### PipeFunc — ")
         opening = pipefunc.split("#### Opening the file of an input\n", 1)[1]
         assert "**`working_memory.file_path(content)` returns a `pathlib.Path` to a local copy of the file**" in opening
-        assert "openpyxl.load_workbook(working_memory.file_path(document), data_only=True)" in opening
+        assert 'path = working_memory.file_path(working_memory.get_stuff_as_document("budget"))' in opening
+        assert "stored = openpyxl.load_workbook(path, data_only=True).worksheets[0]" in opening
+        assert "**A formula's value is what a spreadsheet program last calculated.**" in opening
         assert 'function_name = "budget_cells.read_cells"' in opening
         assert "from structures import budget_cells__BudgetCell" in opening
         assert "`from structures import <domain>__<Concept>`" in opening
@@ -417,7 +419,7 @@ class TestLanguageReference:
         assert "50 MiB for one file and 100 MiB for all the files of one call" in opening
         assert "1 GiB of memory and 60 seconds" in opening
         assert "`openpyxl.load_workbook(path, read_only=True, data_only=True)`" in opening
-        assert "**Read-only mode gives no links**" in opening
+        assert "**Read-only mode gives no links and no comments**" in opening
         assert "Only use this when a step needs the user's own Python code, or exact values read from a file of its inputs" in pipefunc
         extract = section(reference, "### PipeExtract — ")
         assert "- **Exact values of a workbook that are not one table's rows**" in extract
