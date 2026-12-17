@@ -83,6 +83,18 @@ class TestPipelexDesignSkill:
         assert f"({self.LANGUAGE_REFERENCE})" in index, f"{target_name}: the reference index does not name the language reference"
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_pipefunc_may_open_its_input_files(self, target_name: str) -> None:
+        """A `PipeFunc` opens the files of its declared inputs since pipelex 0.137.0, which is how a method reads a
+        workbook's exact cells with no model. The contract line, where the route is chosen, says so beside the rule
+        that a `PipeFunc` computes, and stepwise construction says the file's input must be declared, since a function
+        can open no other; how to open one is the language reference's."""
+        line = self.the_line(self.render(target_name), "**A `PipeFunc` computes;")
+        assert "It may open its input files for exact values." in line, f"{target_name}: {line!r}"
+        stepwise = self.reference("stepwise.md")
+        assert "opens it with `working_memory.file_path(...)`" in stepwise
+        assert "so the signature's `inputs` must hold that file" in stepwise
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_runnable_gate_holds_for_a_completed_method_only(self, target_name: str) -> None:
         """A re-entry on a deliberately partial scaffold is delivered at its baseline verdict: a gate that asked
         every ending for a runnable verdict would drive it to expand signatures nobody asked for, or loop."""
