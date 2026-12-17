@@ -564,6 +564,7 @@ When the target field expects a content object (a concept-typed field), the obje
 - **The text of a document, and the tables of a Word or PowerPoint file**: extract it as it is, with no page views.
 - **Pages to show or to send to a vision model, the text inside a file's pictures, or a sheet's table structure**: set `page_views = true`, which reads the PDF, and say what the conversion drops.
 - **The rows of a spreadsheet, as records**, from an Excel Table, a named range, a plain sheet or a CSV file: no extraction, but a `PipeStructure` reading the file (below), with no model.
+- **Exact values of a workbook that are not one table's rows**, such as given cells, several sheets or the link behind a cell: no extraction, but a `PipeFunc` that opens the file with `openpyxl`, with no model ([Opening the file of an input](#opening-the-file-of-an-input)).
 - **What a conversion drops** (comments, hidden sheets, speaker notes, which side of a tracked change is current): no route is known to read it. Extracting the original is the only one that skips the conversion, and whether it reads those parts is not established, so tell the user, and check the extracted pages on a test file before the method relies on them.
 
 The input stays a `Document`, its description names the formats the user's files come in, and the test inputs can be the Office files themselves. **A runner the user hosts converts only when its `[runtime.document_conversion]` names a converter**, Gotenberg or `soffice`. Without one, which is its default, it refuses an Office file that a step could read only as a PDF with `input.file_type_unsupported`, before the run starts or, for a step only a condition reaches, at that step; the method then takes the PDF exported from the file (Word's *Save as PDF*, or `soffice --headless --convert-to pdf` where LibreOffice is installed), and its test inputs are PDFs.
@@ -989,7 +990,7 @@ def capitalize(working_memory: WorkingMemory) -> TextContent:
 
 This is how Pipelex marks a function as callable from a method and calls it, which the standard leaves to the runtime: the `@pipe_func()` marker, which takes no argument, on a top-level `def` or `async def` that the module defines itself, never one it imports or assigns; one parameter named `working_memory` of type `WorkingMemory`, which holds the step's inputs by name; and a return type that is a `StuffContent` matching the step's `output`, such as `TextContent`. **Never write `@pipe_func(name=…)`**: a function has no name but its import path, and the argument is refused.
 
-Only use this when a step needs the user's own Python code. Otherwise prefer PipeCompose or PipeLLM.
+Only use this when a step needs the user's own Python code, or exact values read from a file of its inputs ([below](#opening-the-file-of-an-input)). Otherwise prefer PipeCompose or PipeLLM.
 
 **`function_name` is the function's Python import path from the root of the method's tree, never a bare function name or a registry key.** The root is the nearest directory holding a `METHODS.toml`, at or above the folder the runtime is handed, or that folder itself when there is none; for a bundle of a dependency, it is that dependency's own root. The name splits at its last dot into a module path and the function's name: `funcs.text_utils.capitalize` names the function `capitalize` of the module `funcs.text_utils`, which is the file `funcs/text_utils.py` under the root or the package `funcs/text_utils/__init__.py`, each dot of the module path read as a `/`. The path starts at the root whichever folder the `.mthds` file sits in, so a step keeps its `function_name` when its bundle file moves, unlike a `template_file`. The modules that module imports resolve from the same root (`from funcs.rates import VAT_RATE`), so a helper module can sit in a subdirectory and relative imports work. Keep the Python in the method's folder, beside its bundles, and out of what the folder leaves out, such as a directory whose name starts with a dot or a file a `.gitignore` ignores.
 
@@ -1002,6 +1003,66 @@ Validation refuses a `function_name` that breaks one of these rules:
 Pipelex then reads the module's source, without running any Python, to prove that it defines the function as a top-level `def` or `async def` carrying `@pipe_func()`, and refuses the step otherwise as `pipe_func_function_refused`, located on its `function_name` and saying what is missing. The function is imported, and its signature and return type checked, when the step first runs.
 
 **A flat `function_name` is the retired function registry's key**, from a method written before import paths: rewrite it as the import path of the module defining the marked function, ending in the function's own `def` name even where a `@pipe_func(name=…)` marker registered it under another, and drop that marker's argument. Where the pipelex CLI is installed, `pipelex fix function-names <method dir>` does both, and reports a name it cannot resolve rather than guessing. A runner that answers a dotted name with `not found in registry` runs a pipelex that predates import paths, so the runtime is too old, not the name wrong: say so, and never shorten the name to get past it.
+
+#### Opening the file of an input
+
+**A `Document`, an `Image` or an `Audio` reaches a function as a reference**: its `url` names the file and does not open it, and a function cannot fetch it. **`working_memory.file_path(content)` returns a `pathlib.Path` to a local copy of the file**, which `openpyxl`, `pandas` or `open()` reads. **So when a method needs exact values from a file, such as given cells of a workbook, a sheet other than the first or the link behind a cell, a `PipeFunc` opens the file and reads them with no model**: an extraction reads through a model, which can drop or misread a value, and a `PipeStructure` reads only one table's rows as records.
+
+```toml
+domain    = "budget_cells"
+main_pipe = "read_budget_cells"
+
+[concept.BudgetCell]
+description = "One filled cell of a budget workbook, as the workbook stores it"
+
+[concept.BudgetCell.structure]
+address = { type = "text", description = "The cell's address, such as B4", required = true }
+value   = { type = "text", description = "The value the workbook stores in the cell, written as text", required = true }
+link    = { type = "text", description = "Where the cell's hyperlink points, when it has one" }
+
+[pipe.read_budget_cells]
+type          = "PipeFunc"
+description   = "Read every filled cell of the budget workbook's first sheet"
+inputs        = { budget = "Document" }
+output        = "BudgetCell[]"
+function_name = "budget_cells.read_cells"
+```
+
+The module `budget_cells.py` sits at the method's root:
+
+```python
+import openpyxl
+
+from pipelex.core.memory.working_memory import WorkingMemory
+from pipelex.core.stuffs.list_content import ListContent
+from pipelex.system.registries.func_registry import pipe_func
+
+from structures import budget_cells__BudgetCell
+
+
+@pipe_func()
+def read_cells(working_memory: WorkingMemory) -> ListContent[budget_cells__BudgetCell]:
+    document = working_memory.get_stuff_as_document("budget")
+    workbook = openpyxl.load_workbook(working_memory.file_path(document), data_only=True)
+    cells = [
+        budget_cells__BudgetCell(
+            address=cell.coordinate,
+            value=str(cell.value),
+            link=cell.hyperlink.target if cell.hyperlink else None,
+        )
+        for row in workbook.worksheets[0].iter_rows()
+        for cell in row
+        if cell.value is not None
+    ]
+    return ListContent[budget_cells__BudgetCell](items=cells)
+```
+
+- **A function returns the method's own concepts** by importing the classes Pipelex generates from them where it runs the function: `from structures import <domain>__<Concept>`, a list being `ListContent[<domain>__<Concept>]`. The method ships no `structures` module, and its Python never declares a `StructuredContent` class, which the hosted platform refuses. Never loosen the output to `Text` to get past a mismatch: fix the function.
+- **Which files a function can open**: every file of the inputs the step declares in `inputs`, at any depth, such as each item of a `Document[]`, a document or an image in a field of a structured concept, or the images of a `Page`. Pass the content as it is read from the memory, such as `working_memory.file_path(claim.photo)`. A file that only an undeclared input holds is refused, so declare that input.
+- **The path names a temporary copy made for this one call**, with the file's own name and extension. It is deleted when the function returns, so return what was read from it, never its path, and changing it changes nothing of the original.
+- **Every file of the declared inputs is read before the function runs**, opened or not. A missing file, a URL that does not answer, a file past a limit or a file the run may not read fails the step before any of its Python runs, with an error naming the input, such as `input.too_large` at `claims[2].photo`.
+- **The limits on the hosted platform**: 50 MiB for one file and 100 MiB for all the files of one call, and the function runs with 1 GiB of memory and 60 seconds. `openpyxl` and `pandas` are installed there.
+- **A large workbook needs read-only mode.** In its default mode `openpyxl` holds every cell in memory: a densely filled workbook of 20 MiB needs about 800 MiB, and one near 50 MiB runs out of memory. `openpyxl.load_workbook(path, read_only=True, data_only=True)` reads the rows one after the other in little memory whatever the size, then `workbook.close()`; `pandas.read_excel` also stays far below the default mode. **Read-only mode gives no links**: its cells have no `hyperlink`, so a function that reads links uses the default mode, which bounds the size of the workbook it can open. Reading every cell of a large workbook also takes time in any mode, against the 60 seconds.
 
 **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
 

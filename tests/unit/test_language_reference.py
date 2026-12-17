@@ -396,6 +396,33 @@ class TestLanguageReference:
             assert retired not in pipefunc, f"{target_name}: the registry reading is retired: {retired!r}"
         assert "`PipeFunc` is experimental on the hosted plane." in pipefunc
 
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_pipefunc_opens_the_files_of_its_declared_inputs(self, target_name: str) -> None:
+        """pipelex 0.137.0 hands a `PipeFunc`'s function a local copy of every file of the inputs its step declares,
+        reached with `working_memory.file_path(content)`, and the hosted platform does so within fixed limits. Until
+        the reference taught it, an agent asked for a workbook's exact cells added an extraction model, or wrote a
+        function that tried to read the document's URL. The section teaches the accessor with a runnable example,
+        when to choose it over a model, the limits, read-only mode for a large workbook and the links it loses, and
+        how the function returns the method's own concept; the routes for Office files point at it."""
+        reference = rendered_shared(target_name, "writing-mthds.md")
+        pipefunc = section(reference, "### PipeFunc — ")
+        opening = pipefunc.split("#### Opening the file of an input\n", 1)[1]
+        assert "**`working_memory.file_path(content)` returns a `pathlib.Path` to a local copy of the file**" in opening
+        assert "openpyxl.load_workbook(working_memory.file_path(document), data_only=True)" in opening
+        assert 'function_name = "budget_cells.read_cells"' in opening
+        assert "from structures import budget_cells__BudgetCell" in opening
+        assert "`from structures import <domain>__<Concept>`" in opening
+        assert "a `PipeFunc` opens the file and reads them with no model" in opening
+        assert "every file of the inputs the step declares in `inputs`, at any depth" in opening
+        assert "50 MiB for one file and 100 MiB for all the files of one call" in opening
+        assert "1 GiB of memory and 60 seconds" in opening
+        assert "`openpyxl.load_workbook(path, read_only=True, data_only=True)`" in opening
+        assert "**Read-only mode gives no links**" in opening
+        assert "Only use this when a step needs the user's own Python code, or exact values read from a file of its inputs" in pipefunc
+        extract = section(reference, "### PipeExtract — ")
+        assert "- **Exact values of a workbook that are not one table's rows**" in extract
+        assert "[Opening the file of an input](#opening-the-file-of-an-input)" in extract
+
     def test_every_shipped_function_name_is_an_import_path(self) -> None:
         """An agent copies the examples it reads, so every `function_name = "…"` a shipped source shows is an import
         path the runtime accepts, and no `@pipe_func(…)` call passes an argument; the retired forms are named only in

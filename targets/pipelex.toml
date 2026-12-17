@@ -115,7 +115,7 @@ starts = "### PipeDocGen — print a document file"
 
 [[split.parts]]
 file = "writing-mthds-rules.md"
-topic = "PipeFunc, PipeSignature, prompt shorthands, cross-domain references, formatting, common mistakes and an end-to-end example"
+topic = "PipeFunc and opening an input's file, PipeSignature, prompt shorthands, cross-domain references, formatting, common mistakes and an end-to-end example"
 starts = "### PipeFunc — call a Python function of the method's folder"
 
 [[split.parts]]
