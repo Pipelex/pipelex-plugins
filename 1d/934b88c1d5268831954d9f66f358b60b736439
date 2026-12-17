@@ -1,0 +1,139 @@
+CHANGELOG.md
+  s_d2d8b113c67fcb::t_fcc47a00723c0c 16
+tests/data/mthds-corpus/entries/controller_batch_shelf_books/bundle.mthds
+  s_d2d8b113c67fcb::t_d37280b6145248 1-52
+tests/data/mthds-corpus/entries/controller_batch_shelf_books/entry.toml
+  s_d2d8b113c67fcb::t_809d1a7488b468 1-10
+tests/data/mthds-corpus/entries/controller_batch_shelf_books/inputs.json
+  s_d2d8b113c67fcb::t_285f0cbc0c055d 1-30
+tests/data/mthds-corpus/entries/feature_action_on_extract/bundle.mthds
+  s_d2d8b113c67fcb::t_31a4c736c9c7c9 1-11
+tests/data/mthds-corpus/entries/feature_action_on_extract/entry.toml
+  s_d2d8b113c67fcb::t_19300e51c01795 1-11
+tests/data/mthds-corpus/entries/feature_file_formats_concept_and_slot/bundle.mthds
+  s_d2d8b113c67fcb::t_27d746f9d85307 1-19
+tests/data/mthds-corpus/entries/feature_file_formats_concept_and_slot/entry.toml
+  s_d2d8b113c67fcb::t_e02b284b1e5c85 1-10
+tests/data/mthds-corpus/entries/feature_file_formats_field_narrows/bundle.mthds
+  s_d2d8b113c67fcb::t_b0b9fcaa8de07d 1-24
+tests/data/mthds-corpus/entries/feature_file_formats_field_narrows/entry.toml
+  s_d2d8b113c67fcb::t_2721fc010d2730 1-10
+tests/data/mthds-corpus/entries/feature_file_formats_img_gen_output/bundle.mthds
+  s_d2d8b113c67fcb::t_17cb877cc0b39a 1-16
+tests/data/mthds-corpus/entries/feature_file_formats_img_gen_output/entry.toml
+  s_d2d8b113c67fcb::t_e355e554152314 1-10
+tests/data/mthds-corpus/entries/feature_flowchart_bug_report_triage/bundle.mthds
+  s_d2d8b113c67fcb::t_8e44a12d1db910 1-322
+tests/data/mthds-corpus/entries/feature_flowchart_bug_report_triage/entry.toml
+  s_d2d8b113c67fcb::t_fcb60a55c37be5 1-19
+tests/data/mthds-corpus/entries/feature_flowchart_candidate_shortlist/bundle.mthds
+  s_d2d8b113c67fcb::t_90f3da43957083 1-198
+tests/data/mthds-corpus/entries/feature_flowchart_candidate_shortlist/entry.toml
+  s_d2d8b113c67fcb::t_14639ea3c5240b 1-17
+tests/data/mthds-corpus/entries/feature_flowchart_claim_triage/bundle.mthds
+  s_d2d8b113c67fcb::t_bb44545b8bffa9 1-294
+tests/data/mthds-corpus/entries/feature_flowchart_claim_triage/entry.toml
+  s_d2d8b113c67fcb::t_02a69be1be9a8c 1-19
+tests/data/mthds-corpus/entries/feature_flowchart_nda_redline/bundle.mthds
+  s_d2d8b113c67fcb::t_bef2968f77377e 1-192
+tests/data/mthds-corpus/entries/feature_flowchart_nda_redline/entry.toml
+  s_d2d8b113c67fcb::t_3febd5357642de 1-19
+tests/data/mthds-corpus/entries/feature_flowchart_quarterly_review_deck/bundle.mthds
+  s_d2d8b113c67fcb::t_c4262a8e9b9801 1-235
+tests/data/mthds-corpus/entries/feature_flowchart_quarterly_review_deck/entry.toml
+  s_d2d8b113c67fcb::t_dfaed3bbe8e39c 1-20
+tests/data/mthds-corpus/entries/feature_optionals_allergy_notice/bundle.mthds
+  s_d2d8b113c67fcb::t_81b3e16a1d5a23 1-56
+tests/data/mthds-corpus/entries/feature_optionals_allergy_notice/entry.toml
+  s_d2d8b113c67fcb::t_6541e349aff8be 1-10
+tests/data/mthds-corpus/entries/feature_optionals_allergy_notice/inputs.json
+  s_d2d8b113c67fcb::t_475d0822caa7b1 1
+tests/data/mthds-corpus/entries/feature_optionals_parcel_label/bundle.mthds
+  s_d2d8b113c67fcb::t_15f6e16a438674 1-45
+tests/data/mthds-corpus/entries/feature_optionals_parcel_label/entry.toml
+  s_d2d8b113c67fcb::t_6d3d7878d6f5a2 1-10
+tests/data/mthds-corpus/entries/feature_optionals_parcel_label/inputs.json
+  s_d2d8b113c67fcb::t_e782623a757f3b 1
+tests/data/mthds-corpus/entries/feature_pipe_hints_on_sequence/bundle.mthds
+  s_d2d8b113c67fcb::t_98f83272035bc9 1-33
+tests/data/mthds-corpus/entries/feature_pipe_hints_on_sequence/entry.toml
+  s_d2d8b113c67fcb::t_5d8601bfd30bcb 1-11
+tests/data/mthds-corpus/entries/invalid_file_formats_audio_token_on_image/bundle.mthds
+  s_d2d8b113c67fcb::t_93a461c8fdd602 1-15
+tests/data/mthds-corpus/entries/invalid_file_formats_audio_token_on_image/entry.toml
+  s_d2d8b113c67fcb::t_95abea84849bce 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_doc_gen_format/bundle.mthds
+  s_d2d8b113c67fcb::t_6e303373949757 1-15
+tests/data/mthds-corpus/entries/invalid_file_formats_doc_gen_format/entry.toml
+  s_d2d8b113c67fcb::t_822b1ce844c68b 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_doc_gen_template_input/bundle.mthds
+  s_d2d8b113c67fcb::t_efde6dadcdb480 1-20
+tests/data/mthds-corpus/entries/invalid_file_formats_doc_gen_template_input/entry.toml
+  s_d2d8b113c67fcb::t_0703eb157ee5ad 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_img_gen_output_format/bundle.mthds
+  s_d2d8b113c67fcb::t_2b4f8a99bc802e 1-16
+tests/data/mthds-corpus/entries/invalid_file_formats_img_gen_output_format/entry.toml
+  s_d2d8b113c67fcb::t_c5ee084bfa2dd2 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_on_text_concept/bundle.mthds
+  s_d2d8b113c67fcb::t_0753a2e213029c 1-15
+tests/data/mthds-corpus/entries/invalid_file_formats_on_text_concept/entry.toml
+  s_d2d8b113c67fcb::t_fd0299349d8c06 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_on_text_field/bundle.mthds
+  s_d2d8b113c67fcb::t_8d824fe8f3221d 1-18
+tests/data/mthds-corpus/entries/invalid_file_formats_on_text_field/entry.toml
+  s_d2d8b113c67fcb::t_a6c57d9f7e74c2 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_refinement_widens/bundle.mthds
+  s_d2d8b113c67fcb::t_ae6423913c35eb 1-19
+tests/data/mthds-corpus/entries/invalid_file_formats_refinement_widens/entry.toml
+  s_d2d8b113c67fcb::t_51d77c44e82661 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_slot_widens/bundle.mthds
+  s_d2d8b113c67fcb::t_e02a3b947bbe85 1-14
+tests/data/mthds-corpus/entries/invalid_file_formats_slot_widens/entry.toml
+  s_d2d8b113c67fcb::t_cf56754b580479 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_speech_gen_output_format/bundle.mthds
+  s_d2d8b113c67fcb::t_f815dc2e1ef43a 1-16
+tests/data/mthds-corpus/entries/invalid_file_formats_speech_gen_output_format/entry.toml
+  s_d2d8b113c67fcb::t_d67fb29cbe273a 1-12
+tests/data/mthds-corpus/entries/invalid_file_formats_unknown_token/bundle.mthds
+  s_d2d8b113c67fcb::t_582f23fc0e6d3b 1-14
+tests/data/mthds-corpus/entries/invalid_file_formats_unknown_token/entry.toml
+  s_d2d8b113c67fcb::t_2c14a9d354cdb1 1-12
+tests/data/mthds-corpus/entries/invalid_inadequate_output_multiplicity_batch/bundle.mthds
+  s_d2d8b113c67fcb::t_4aa515a671459e 1-24
+tests/data/mthds-corpus/entries/invalid_inadequate_output_multiplicity_batch/entry.toml
+  s_d2d8b113c67fcb::t_a00f0f607e5971 1-12
+tests/data/mthds-corpus/entries/invalid_inadequate_output_multiplicity_condition/bundle.mthds
+  s_d2d8b113c67fcb::t_12698287534089 1-31
+tests/data/mthds-corpus/entries/invalid_inadequate_output_multiplicity_condition/entry.toml
+  s_d2d8b113c67fcb::t_542ef80d7a9909 1-12
+tests/data/mthds-corpus/entries/invalid_input_stuff_spec_mismatch_batch_item_list/bundle.mthds
+  s_d2d8b113c67fcb::t_9ae1621170e15a 1-24
+tests/data/mthds-corpus/entries/invalid_input_stuff_spec_mismatch_batch_item_list/entry.toml
+  s_d2d8b113c67fcb::t_fba60dd3536408 1-12
+tests/data/mthds-corpus/entries/invalid_optional_input_required_field/bundle.mthds
+  s_d2d8b113c67fcb::t_35c617624ac341 1-21
+tests/data/mthds-corpus/entries/invalid_optional_input_required_field/entry.toml
+  s_d2d8b113c67fcb::t_bce08de3d11527 1-12
+tests/data/mthds-corpus/entries/invalid_optional_input_unguarded_construct/bundle.mthds
+  s_d2d8b113c67fcb::t_b9b7865b0f6256 1-20
+tests/data/mthds-corpus/entries/invalid_optional_input_unguarded_construct/entry.toml
+  s_d2d8b113c67fcb::t_fc291ed60e4c2a 1-12
+tests/data/mthds-corpus/vocabulary.toml
+  s_d2d8b113c67fcb::t_541f301b5e1526 202-205,302-333,338-340,353-355,374-376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1d934b88c1d5268831954d9f66f358b60b736439",
+  "prompts": {},
+  "sessions": {
+    "s_d2d8b113c67fcb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbadcbb7-d81d-4168-aefa-0e1c802ff46c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Thomas Hebrard <thomas@pipelex.com>"
+    }
+  }
+}
