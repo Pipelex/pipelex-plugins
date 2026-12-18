@@ -14,7 +14,7 @@ An address with no tag is accepted, and it floats: it resolves to the default br
 
 An address has no bundle beside it, so its inputs are in the directory `/pipelex-inputs` wrote them to: the one the user named, by default the address's last path segment with its tag dropped — `github.com/Pipelex/methods/documents@v0.1.0` gives `./documents/`. Read the skill's "beside the bundle" as "in that directory".
 
-The declared main pipe is the published package's manifest's, which can differ from the bundle's own declaration; `pipe_code` overrides it there exactly as it does anywhere else.
+The entry pipe is the `main_pipe` of the published package's `METHODS.toml`, whatever its bundles declare; `pipe_code` overrides it there exactly as it does anywhere else.
 
 ## It is not the user's to repair
 

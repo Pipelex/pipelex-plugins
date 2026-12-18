@@ -326,10 +326,10 @@ class TestPipelexInputsSkill:
         assert 'Had `chart`\'s slot listed `file_formats = ["jpeg"]`' in text
 
     def test_the_formats_start_at_the_pipe_step_2_resolved(self) -> None:
-        """Step 2 may template another pipe than the declared `main_pipe` through `pipe_ref`, and a run of that pipe judges
-        its files against that pipe's slots, so the lookup starts there rather than at the main pipe's `inputs`."""
+        """Step 2 may template another pipe than the method's entry pipe through `pipe_ref`, and a run of that pipe judges
+        its files against that pipe's slots, so the lookup starts there rather than at the entry pipe's `inputs`."""
         resolve = self.the_line(self.reference("synthetic.md"), "Start at the input's slot table")
-        assert "in the `inputs` of the pipe step 2 resolved, the `main_pipe` or the one its `pipe_ref` names" in resolve
+        assert "in the `inputs` of the pipe step 2 resolved, the method's entry pipe or the one its `pipe_ref` names" in resolve
         assert "the main pipe's `inputs`" not in resolve
 
     def test_a_file_in_a_structured_input_takes_its_field_s_formats(self) -> None:

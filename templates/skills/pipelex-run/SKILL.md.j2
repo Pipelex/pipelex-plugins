@@ -53,7 +53,7 @@ This skill owns the run lifecycle: Start a run from a target and its inputs, or 
 
 The target is a **bundle directory**, submitted as `method_dir`; a registered method's **`mt_…` id**, as `method_id`: read [by-id.md](references/by-id.md) before the first call; or a **published method's address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref`: read [published-address.md](references/published-address.md) before the first call. A saved method named without its id is resolved through `{{ tools.list_methods }}`, choosing by name and description and asking when several fit; without that tool, ask for it. **When an address and another target are both in hand, ask which one is meant; never pick one yourself**: a run is paid.
 
-The pipe is the declared main pipe unless the user named another: **carry its `pipe_ref` through every call**, the code qualified by its own file's domain.
+The pipe is the entry pipe unless the user named another: **carry its `pipe_ref` through every call**, the code qualified by its own file's domain.
 
 ### 2. Prove the target before spending credit
 
@@ -88,7 +88,7 @@ The user asking for the run is the consent; there is no second confirmation. **N
 
 ### 5. `{{ tools.run }}`, and the run id first
 
-Call `{{ tools.run }}` with the same target and, as `inputs`, the values step 3 settled on, verbatim. Omit `pipe_code` to run the declared main pipe; for another pipe, pass step 1's `pipe_ref` as `pipe_code`.
+Call `{{ tools.run }}` with the same target and, as `inputs`, the values step 3 settled on, verbatim. Omit `pipe_code` to run the method's entry pipe; for another pipe, pass step 1's `pipe_ref` as `pipe_code`.
 
 When `pipelex-method.json` sits beside the root `.mthds` file, send its `method_id` beside step 2's source: the bundle runs, filed under that method in the Studio's history. **Say which method it was filed under, and do not let the filing read as the saved method having run.**
 
