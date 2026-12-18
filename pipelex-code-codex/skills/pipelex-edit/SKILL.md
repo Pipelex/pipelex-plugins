@@ -52,9 +52,9 @@ Validate the whole bundle **before editing**: call `mthds_validate` on the bundl
 
 ### Step 4: Apply the edits
 
-Before editing a construct you have not touched recently, read [the MTHDS reference](../shared/writing-mthds.md). A rename is done only when **no stale reference remains**: search the whole bundle, `METHODS.toml` included, for the old code.
+Before editing a construct you have not touched recently, read [the MTHDS reference](../shared/writing-mthds.md). A rename is done only when **no stale reference remains**: search `METHODS.toml` and the whole bundle, or every `.mthds` file under the manifest's directory when that is above it, for the old code.
 
-- **Rename a pipe**: the `[pipe.<code>]` table header, every step or branch reference in controllers, `main_pipe` in the root if it names this pipe, and, in `METHODS.toml`, `main_pipe` if it names this pipe and the `[exports.<domain>]` list of the pipe's domain. A renamed domain renames that table too.
+- **Rename a pipe**: the `[pipe.<code>]` table header, every step or branch reference in controllers, `main_pipe` in the root if it names this pipe, and, where `METHODS.toml` names it, its `main_pipe` and the `[exports.<domain>]` list of the pipe's domain. A renamed domain renames that table too.
 - **Rename a concept**: the declaration, every `inputs`/`output` mention, `refines` references, `concept` fields inside structures, and field-reads in prompts (a `$var.field` stays keyed to the *variable*, but construct `from` paths and concept-typed fields name the concept).
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
@@ -62,7 +62,7 @@ Before editing a construct you have not touched recently, read [the MTHDS refere
 
 ### Step 5: Re-validate
 
-Same whole-bundle `mthds_validate` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). **A stale `METHODS.toml` still validates**, so after a rename search it and the `.mthds` files again: no reference to the old name may remain. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is on disk but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
+Same whole-bundle `mthds_validate` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). **A stale `METHODS.toml` still validates**, so after a rename repeat Step 4's search: no reference to the renamed item may keep its old name. The same name in another domain, or on another pipe's input, is not one. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is on disk but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
 
 ### Step 6: Inputs refresh check
 

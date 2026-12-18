@@ -51,7 +51,7 @@ SKILL_PREFIXES = {
 # A renamed pipe's old code left in the manifest: the method has no pipe to start at, and the verdict stays valid, so the
 # closing check is a search. Both plugins state it in the same words (L-261218-db806d).
 _STALE_MANIFEST_GUARD = (
-    "**A stale `METHODS.toml` still validates**, so after a rename search it and the `.mthds` files again: no reference to the old name may remain."
+    "**A stale `METHODS.toml` still validates**, so after a rename repeat Step 4's search: no reference to the renamed item may keep its old name."
 )
 
 GUARDS: dict[str, tuple[str, ...]] = {
