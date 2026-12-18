@@ -1,6 +1,6 @@
 // check.mjs — .mthds PostToolUse hook (lint/format local via WASM, validate via Pipelex API)
 // GENERATED FILE — do not edit. Rebuild with `npm run build:hook` in the js/ directory of Pipelex/pipelex-sdk.
-// Provenance: @pipelex/sdk 0.83.0 (a4d86c5) + @pipelex/tools-wasm 0.8.0 (npm)
+// Provenance: @pipelex/sdk 0.89.1 (8b50527) + @pipelex/tools-wasm 0.8.0 (npm)
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -4893,38 +4893,216 @@ var init_state = __esm({
   }
 });
 
+// node_modules/smol-toml/dist/error.js
+function getLineColFromPtr(string, ptr) {
+  let lines = string.slice(0, ptr).split(/\r?\n/);
+  return [lines.length, lines.pop().length + 1];
+}
+function makeCodeBlock(string, line, column) {
+  let lines = string.split(/\r?\n/);
+  let codeblock = "";
+  let numberLen = (Math.log10(line + 1) | 0) + 1;
+  for (let i = line - 1; i <= line + 1; i++) {
+    let l = lines[i - 1];
+    if (!l)
+      continue;
+    codeblock += i.toString().padEnd(numberLen, " ");
+    codeblock += ":  ";
+    codeblock += l;
+    codeblock += "\n";
+    if (i === line) {
+      codeblock += " ".repeat(numberLen + column + 2);
+      codeblock += "^\n";
+    }
+  }
+  return codeblock;
+}
+var TomlError;
+var init_error = __esm({
+  "node_modules/smol-toml/dist/error.js"() {
+    TomlError = class _TomlError extends Error {
+      line;
+      column;
+      codeblock;
+      constructor(message, options) {
+        const [line, column] = getLineColFromPtr(options.toml, options.ptr);
+        const codeblock = makeCodeBlock(options.toml, line, column);
+        super(`Invalid TOML document: ${message}
+
+${codeblock}`, options);
+        this.line = line;
+        this.column = column;
+        this.codeblock = codeblock;
+      }
+      /** @internal */
+      static x(message, ctx, ptr) {
+        throw new _TomlError(message, { toml: ctx.s, ptr: ptr ?? ctx.p });
+      }
+    };
+  }
+});
+
+// node_modules/smol-toml/dist/primitive.js
+function parseString(ctx) {
+  let startPtr = ctx.p;
+  let c = ctx.s.charCodeAt(ctx.p++);
+  let first = c;
+  let isLiteral = c === 39;
+  let isMultiline = c === ctx.s.charCodeAt(ctx.p) && c === ctx.s.charCodeAt(ctx.p + 1);
+  if (isMultiline) {
+    if ((c = ctx.s.charCodeAt(ctx.p += 2)) === 10)
+      ctx.p++;
+    else if (c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10)
+      ctx.p += 2;
+  }
+  let parsed = "";
+  let sliceStart = ctx.p;
+  let state = 0;
+  for (; ctx.p < ctx.s.length; ctx.p++) {
+    c = ctx.s.charCodeAt(ctx.p);
+    if (isMultiline && (c === 10 || c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10)) {
+      state = state && 3;
+    } else if (c < 32 && c !== 9 || c === 127) {
+      TomlError.x("control characters are not allowed in strings", ctx);
+    } else if ((!state || state === 3) && c === first && (!isMultiline || ctx.s.charCodeAt(ctx.p + 1) === first && ctx.s.charCodeAt(ctx.p + 2) === first)) {
+      if (isMultiline) {
+        if (ctx.s.charCodeAt(ctx.p + 3) === first)
+          ctx.p++;
+        if (ctx.s.charCodeAt(ctx.p + 3) === first)
+          ctx.p++;
+      }
+      if (!state) {
+        let s = ctx.s.slice(sliceStart, ctx.p);
+        parsed = parsed ? parsed + s : s;
+      }
+      ctx.p += isMultiline ? 3 : 1;
+      return parsed;
+    } else if (!state) {
+      if (!isLiteral && c === 92) {
+        parsed += ctx.s.slice(sliceStart, sliceStart = ctx.p);
+        state = 1;
+      }
+    } else if (state === 1) {
+      if (c === 120 || c === 117 || c === 85) {
+        let errPtr = ctx.p++ - 1;
+        let value = 0;
+        let len = c === 120 ? 2 : c === 117 ? 4 : 8;
+        for (let j = 0; j < len; j++, ctx.p++) {
+          let hex2 = ctx.s.charCodeAt(ctx.p);
+          let digit = (
+            /* 0-9 */
+            hex2 >= 48 && hex2 <= 57 ? hex2 - 48 : (
+              /* A-F */
+              hex2 >= 65 && hex2 <= 70 ? hex2 - 65 + 10 : (
+                /* a-f */
+                hex2 >= 97 && hex2 <= 102 ? hex2 - 97 + 10 : -1
+              )
+            )
+          );
+          if (digit < 0)
+            TomlError.x("invalid non-hex character in unicode escape", ctx);
+          value = value << 4 | digit;
+        }
+        if (value < 0 || value > 1114111 || value >= 55296 && value <= 57343) {
+          TomlError.x("invalid unicode escape", ctx, errPtr);
+        }
+        parsed += String.fromCodePoint(value);
+        sliceStart = ctx.p--;
+        state = 0;
+      } else if (isMultiline && (c === 32 || c === 9)) {
+        state = 2;
+      } else {
+        if (c === 98)
+          parsed += "\b";
+        else if (c === 116)
+          parsed += "	";
+        else if (c === 110)
+          parsed += "\n";
+        else if (c === 102)
+          parsed += "\f";
+        else if (c === 114)
+          parsed += "\r";
+        else if (c === 101)
+          parsed += "\x1B";
+        else if (c === 34)
+          parsed += '"';
+        else if (c === 92)
+          parsed += "\\";
+        else
+          TomlError.x("unrecognised escape sequence", ctx);
+        sliceStart = ctx.p + 1;
+        state = 0;
+      }
+    } else if (c !== 32 && c !== 9) {
+      if (state === 2)
+        TomlError.x("invalid escape: only line-ending whitespace may be escaped", ctx, sliceStart);
+      state = !isLiteral && c === 92 ? 1 : 0;
+      sliceStart = ctx.p;
+    }
+  }
+  TomlError.x("unfinished string", ctx, startPtr);
+}
+var init_primitive = __esm({
+  "node_modules/smol-toml/dist/primitive.js"() {
+    init_error();
+  }
+});
+
 // node_modules/smol-toml/dist/date.js
 var DATE_TIME_RE, TomlDate;
 var init_date = __esm({
   "node_modules/smol-toml/dist/date.js"() {
-    DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})?[T ]?(?:(\d{2}):\d{2}(?::\d{2}(?:\.\d+)?)?)?(Z|[-+]\d{2}:\d{2})?$/i;
+    DATE_TIME_RE = /^(\d{4}-\d{2}-\d{2})?[Tt ]?(?:(\d{2}):\d{2}(?::\d{2}(?:\.\d+)?)?)?(Z|z|[-+]\d{2}:\d{2})?$/i;
     TomlDate = class _TomlDate extends Date {
       #hasDate = false;
       #hasTime = false;
       #offset = null;
-      constructor(date) {
+      constructor(date, fasttype, unsafeDelim) {
         let hasDate = true;
         let hasTime = true;
         let offset = "Z";
+        let c;
         if (typeof date === "string") {
-          let match = date.match(DATE_TIME_RE);
-          if (match) {
-            if (!match[1]) {
-              hasDate = false;
-              date = `0000-01-01T${date}`;
+          if (fasttype)
+            prep: {
+              if (fasttype < 3) {
+                if (+date.slice(11, 13) > 23) {
+                  date = "";
+                  break prep;
+                }
+                if (fasttype === 2) {
+                  offset = null;
+                  date += "Z";
+                } else if ((c = date.charCodeAt(date.length - 1)) !== 90 && c !== 122) {
+                  offset = date.slice(date.length - 6);
+                }
+                if (unsafeDelim)
+                  date = date.slice(0, 10) + "T" + date.slice(11);
+              } else if (fasttype === 4) {
+                date = +date.slice(0, 2) > 23 ? "" : `0000-01-01T${date}Z`;
+              }
+              hasDate = fasttype !== 4;
+              hasTime = fasttype !== 3;
             }
-            hasTime = !!match[2];
-            hasTime && date[10] === " " && (date = date.replace(" ", "T"));
-            if (match[2] && +match[2] > 23) {
-              date = "";
+          else {
+            let match = date.match(DATE_TIME_RE);
+            if (match) {
+              if (!match[1]) {
+                hasDate = false;
+                date = `0000-01-01T${date}`;
+              }
+              hasTime = !!match[2];
+              hasTime && date[10] === " " && (date = date.replace(" ", "T"));
+              if (match[2] && +match[2] > 23) {
+                date = "";
+              } else {
+                offset = match[3] || null;
+                if (!offset && hasTime)
+                  date += "Z";
+              }
             } else {
-              offset = match[3] || null;
-              date = date.toUpperCase();
-              if (!offset && hasTime)
-                date += "Z";
+              date = "";
             }
-          } else {
-            date = "";
           }
         }
         super(date);
@@ -4957,7 +5135,7 @@ var init_date = __esm({
           return iso.slice(11, 23);
         if (this.#offset === null)
           return iso.slice(0, -1);
-        if (this.#offset === "Z")
+        if (this.#offset === "Z" || this.#offset === "z")
           return iso;
         let offset = +this.#offset.slice(1, 3) * 60 + +this.#offset.slice(4, 6);
         offset = this.#offset[0] === "-" ? offset : -offset;
@@ -4990,58 +5168,224 @@ var init_date = __esm({
   }
 });
 
-// node_modules/smol-toml/dist/error.js
-function getLineColFromPtr(string, ptr) {
-  let lines = string.slice(0, ptr).split(/\r\n|\n|\r/g);
-  return [lines.length, lines.pop().length + 1];
+// node_modules/smol-toml/dist/extract.js
+function isDigit(char, base = 10) {
+  return base === 16 ? char > 47 && char < 58 || char > 64 && char < 71 || char > 96 && char < 103 : char > 47 && char < 48 + base;
 }
-function makeCodeBlock(string, line, column) {
-  let lines = string.split(/\r\n|\n|\r/g);
-  let codeblock = "";
-  let numberLen = (Math.log10(line + 1) | 0) + 1;
-  for (let i = line - 1; i <= line + 1; i++) {
-    let l = lines[i - 1];
-    if (!l)
-      continue;
-    codeblock += i.toString().padEnd(numberLen, " ");
-    codeblock += ":  ";
-    codeblock += l;
-    codeblock += "\n";
-    if (i === line) {
-      codeblock += " ".repeat(numberLen + column + 2);
-      codeblock += "^\n";
+function isEndOfValue(char, delim) {
+  return char === 32 || char === 9 || char === 10 || char === 13 || // Structure end or next value delimiter
+  delim && (char === delim || char === 44) || // Comment
+  char === 35;
+}
+function extractValue(ctx, end) {
+  let errPtr = ctx.p;
+  let c = ctx.s.charCodeAt(ctx.p);
+  if (c === 91 || c === 123) {
+    ctx.d-- || TomlError.x("document contains excessively nested structures. aborting.", ctx);
+    let value = c === 91 ? parseArray(ctx) : parseInlineTable(ctx);
+    ctx.d++;
+    return value;
+  }
+  if (c === 34 || c === 39) {
+    return parseString(ctx);
+  }
+  if (c === 116) {
+    if (ctx.s.charCodeAt(++ctx.p) !== 114 || ctx.s.charCodeAt(++ctx.p) !== 117 || ctx.s.charCodeAt(++ctx.p) !== 101)
+      TomlError.x("invalid value", ctx, errPtr);
+    return ctx.p++, true;
+  }
+  if (c === 102) {
+    if (ctx.s.charCodeAt(++ctx.p) !== 97 || ctx.s.charCodeAt(++ctx.p) !== 108 || ctx.s.charCodeAt(++ctx.p) !== 115 || ctx.s.charCodeAt(++ctx.p) !== 101)
+      TomlError.x("invalid value", ctx, errPtr);
+    return ctx.p++, false;
+  }
+  if (c === 43 || c === 45) {
+    return parseNumber(ctx, ctx.p, ctx.s.charCodeAt(++ctx.p), 44 - c, end);
+  }
+  if (ctx.s.charCodeAt(ctx.p + 4) === 45 && ctx.s.charCodeAt(ctx.p + 7) === 45) {
+    return parseDate(ctx, c, end);
+  }
+  if (ctx.s.charCodeAt(ctx.p + 2) === 58) {
+    return parseTime(ctx, c, end);
+  }
+  return parseNumber(ctx, ctx.p, c, 0, end);
+}
+function parseNumber(ctx, startPtr, startChr, sign, endChr) {
+  let c = startChr;
+  let state = 0;
+  let hasUnderscores = false;
+  if (c === 105) {
+    if (ctx.s.charCodeAt(++ctx.p) !== 110 || ctx.s.charCodeAt(++ctx.p) !== 102)
+      TomlError.x("invalid value", ctx, startPtr);
+    return ctx.p++, (sign || 1) / 0;
+  }
+  if (c === 110) {
+    if (ctx.s.charCodeAt(++ctx.p) !== 97 || ctx.s.charCodeAt(++ctx.p) !== 110)
+      TomlError.x("invalid value", ctx, startPtr);
+    return ctx.p++, NaN;
+  }
+  if (c === 48) {
+    if (++ctx.p >= ctx.s.length || isEndOfValue(c = ctx.s.charCodeAt(ctx.p), endChr))
+      return ctx.bi === true ? 0n : 0;
+    if (!sign) {
+      if (c === 120)
+        return parseIntegerBaseN(ctx, startPtr, 16, endChr);
+      else if (c === 98)
+        return parseIntegerBaseN(ctx, startPtr, 2, endChr);
+      else if (c === 111)
+        return parseIntegerBaseN(ctx, startPtr, 8, endChr);
+    }
+    if (c === 46)
+      state = 2;
+    else if (c === 101 || c === 69)
+      state = 4;
+    else
+      TomlError.x("illegal leading zero", ctx, startPtr);
+  } else if (!isDigit(c))
+    TomlError.x("invalid value", ctx, startPtr);
+  while (++ctx.p < ctx.s.length && (c = ctx.s.charCodeAt(ctx.p), !isEndOfValue(c, endChr))) {
+    if (!state)
+      state = 1;
+    if (c === 95) {
+      if (!(state & 1))
+        TomlError.x("illegal underscore", ctx);
+      state += 11;
+      hasUnderscores = true;
+    } else if (state === 1 && c === 46)
+      state = 2;
+    else if ((state === 1 || state === 3) && (c === 101 || c === 69))
+      state = 4;
+    else if (state === 4 && (c === 43 || c === 45)) {
+      state = 6;
+    } else if (!isDigit(c))
+      TomlError.x(`illegal character in numeric literal`, ctx);
+    else if (state > 9)
+      state -= 11;
+    else if (!(state & 1))
+      state++;
+  }
+  if (!state) {
+    let val = (startChr - 48) * (sign || 1);
+    return ctx.bi === true ? BigInt(val) : val;
+  }
+  if (!(state & 1))
+    TomlError.x("unfinished numeric value", ctx, startPtr);
+  let str = ctx.s.slice(startPtr, ctx.p);
+  if (hasUnderscores)
+    str = str.replaceAll("_", "");
+  return state > 1 ? parseFloat(str) : parseInteger(ctx, str, 10, startPtr);
+}
+function parseIntegerBaseN(ctx, startPtr, base, endChr) {
+  let c, underscore = 1;
+  while (++ctx.p < ctx.s.length && (c = ctx.s.charCodeAt(ctx.p), !isEndOfValue(c, endChr))) {
+    if (c === 95) {
+      if (underscore & 1)
+        TomlError.x("illegal underscore", ctx);
+      underscore = 3;
+    } else if (!isDigit(c, base))
+      TomlError.x(`illegal character in numeric literal`, ctx);
+    else if (underscore & 1)
+      underscore--;
+  }
+  if (underscore & 1)
+    TomlError.x("unfinished numeric value", ctx);
+  let str = ctx.s.slice(startPtr + 2, ctx.p);
+  if (underscore)
+    str = str.replaceAll("_", "");
+  return parseInteger(ctx, str, base, startPtr);
+}
+function parseInteger(ctx, str, base, startPtr) {
+  if (ctx.bi !== true)
+    int: {
+      let val = parseInt(str, base);
+      if (!Number.isSafeInteger(val)) {
+        if (ctx.bi)
+          break int;
+        TomlError.x("integer value cannot be represented losslessly", ctx, startPtr);
+      }
+      return val;
+    }
+  return base === 10 ? BigInt(str) : BigInt((base === 2 ? "0b" : base === 8 ? "0o" : "0x") + str);
+}
+function parseDate(ctx, c, endChr) {
+  let startPtr = ctx.p++, unsafeSeparator;
+  if (!isDigit(c) || !isDigit(ctx.s.charCodeAt(ctx.p++)) || !isDigit(ctx.s.charCodeAt(ctx.p++)) || !isDigit(ctx.s.charCodeAt(ctx.p++))) {
+    return parseNumber(ctx, ctx.p = startPtr, c, 0, endChr);
+  }
+  ctx.p += 5;
+  if (!isDigit(ctx.s.charCodeAt(ctx.p++)))
+    TomlError.x("invalid date-time: date part is malformed", ctx, startPtr);
+  if (ctx.p >= ctx.s.length || ((c = ctx.s.charCodeAt(ctx.p)) !== 32 || (unsafeSeparator = true, !isDigit(ctx.s.charCodeAt(ctx.p + 1)))) && c !== 84 && c !== 116) {
+    let t2 = ctx.s.slice(startPtr, ctx.p);
+    return readDate(ctx, t2, 3, false, startPtr);
+  }
+  if (ctx.s.charCodeAt(ctx.p += 3) !== 58)
+    TomlError.x("invalid date-time: time part is malformed", ctx, startPtr);
+  if (ctx.s.charCodeAt(ctx.p += 3) === 58)
+    ctx.p += 3;
+  if (ctx.s.charCodeAt(ctx.p) === 46)
+    while (isDigit(ctx.s.charCodeAt(++ctx.p)))
+      ;
+  if (c = ctx.s.charCodeAt(ctx.p)) {
+    if (c === 90 || c === 122) {
+      let t2 = ctx.s.slice(startPtr, ++ctx.p);
+      return readDate(ctx, t2, 1, unsafeSeparator, startPtr, "[+00:00]");
+    }
+    if (c === 43 || c === 45) {
+      let t2 = ctx.s.slice(startPtr, ctx.p += 6);
+      return readDate(ctx, t2, 1, unsafeSeparator, startPtr, !ctx.ld && "[" + ctx.s.slice(ctx.p - 6, ctx.p) + "]");
     }
   }
-  return codeblock;
+  let t = ctx.s.slice(startPtr, ctx.p);
+  return readDate(ctx, t, 2, unsafeSeparator, startPtr);
 }
-var TomlError;
-var init_error = __esm({
-  "node_modules/smol-toml/dist/error.js"() {
-    TomlError = class extends Error {
-      line;
-      column;
-      codeblock;
-      constructor(message, options) {
-        const [line, column] = getLineColFromPtr(options.toml, options.ptr);
-        const codeblock = makeCodeBlock(options.toml, line, column);
-        super(`Invalid TOML document: ${message}
-
-${codeblock}`, options);
-        this.line = line;
-        this.column = column;
-        this.codeblock = codeblock;
-      }
-    };
+function parseTime(ctx, c, endChr) {
+  let start = ctx.p;
+  if (!isDigit(c) || !isDigit(ctx.s.charCodeAt(++ctx.p))) {
+    return parseNumber(ctx, --ctx.p, c, 0, endChr);
+  }
+  if (ctx.s.charCodeAt(ctx.p += 4) === 58)
+    ctx.p += 3;
+  if (ctx.s.charCodeAt(ctx.p) === 46)
+    while (isDigit(ctx.s.charCodeAt(++ctx.p)))
+      ;
+  let t = ctx.s.slice(start, ctx.p);
+  return readDate(ctx, t, 4, false, start);
+}
+function readDate(ctx, str, type, unsafeDelim, errPtr, temporalSuffix) {
+  if (ctx.ld) {
+    let date = new TomlDate(str, type, unsafeDelim);
+    if (!date.isValid())
+      TomlError.x("invalid date", ctx, errPtr);
+    return date;
+  }
+  try {
+    if (temporalSuffix)
+      str += temporalSuffix;
+    switch (type) {
+      case 1:
+        return Temporal.ZonedDateTime.from(str);
+      case 2:
+        return Temporal.PlainDateTime.from(str);
+      case 3:
+        return Temporal.PlainDate.from(str);
+      case 4:
+        return Temporal.PlainTime.from(str);
+    }
+  } catch (e) {
+    TomlError.x(e instanceof Error ? e.message : "" + e, ctx, errPtr);
+  }
+}
+var init_extract = __esm({
+  "node_modules/smol-toml/dist/extract.js"() {
+    init_primitive();
+    init_struct();
+    init_error();
+    init_date();
   }
 });
 
 // node_modules/smol-toml/dist/util.js
-function indexOfNewline(str, start = 0) {
-  let idx = str.indexOf("\n", start);
-  if (str.charCodeAt(idx - 1) === 13)
-    idx--;
-  return idx;
-}
 function skipComment(ctx) {
   for (; ctx.p < ctx.s.length; ctx.p++) {
     let c = ctx.s.charCodeAt(ctx.p);
@@ -5052,42 +5396,19 @@ function skipComment(ctx) {
       break;
     }
     if (c < 32 && c !== 9 || c === 127) {
-      throw new TomlError("control characters are not allowed in comments", {
-        toml: ctx.s,
-        ptr: ctx.p
-      });
+      TomlError.x("control characters are not allowed in comments", ctx);
     }
   }
 }
 function skipVoid(ctx, banNewLines, banComments) {
   let c;
-  while (1) {
-    while ((c = ctx.s.charCodeAt(ctx.p)) === 32 || c === 9 || !banNewLines && (c === 10 || c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10))
+  while (ctx.p < ctx.s.length) {
+    while (ctx.p < ctx.s.length && ((c = ctx.s.charCodeAt(ctx.p)) === 32 || c === 9 || !banNewLines && (c === 10 || c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10)))
       ctx.p++;
     if (banComments || c !== 35)
       break;
     skipComment(ctx);
   }
-}
-function skipUntil(ctx, sep4, end) {
-  let ptr = ctx.p;
-  if (!end) {
-    ptr = indexOfNewline(ctx.s, ptr);
-    ctx.p = ptr < 0 ? ctx.s.length : ptr;
-    return;
-  }
-  for (; ctx.p < ctx.s.length; ctx.p++) {
-    let c = ctx.s.charCodeAt(ctx.p);
-    if (c === 35) {
-      skipComment(ctx);
-    } else if (c === end || c === sep4) {
-      return;
-    }
-  }
-  throw new TomlError("cannot find end of structure", {
-    toml: ctx.s,
-    ptr
-  });
 }
 var init_util = __esm({
   "node_modules/smol-toml/dist/util.js"() {
@@ -5095,280 +5416,51 @@ var init_util = __esm({
   }
 });
 
-// node_modules/smol-toml/dist/primitive.js
-function parseString(ctx) {
-  let start = ctx.p;
-  let c = ctx.s.charCodeAt(ctx.p++);
-  let first = c;
-  let isLiteral = c === 39;
-  let isMultiline = c === ctx.s.charCodeAt(ctx.p) && c === ctx.s.charCodeAt(ctx.p + 1);
-  if (isMultiline) {
-    if ((c = ctx.s.charCodeAt(ctx.p += 2)) === 10)
-      ctx.p++;
-    else if (c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10)
-      ctx.p += 2;
-  }
-  let parsed = "";
-  let sliceStart = ctx.p;
+// node_modules/smol-toml/dist/struct.js
+function parseKey(ctx, end = 61) {
+  let startPtr;
   let state = 0;
-  for (; ctx.p < ctx.s.length; ctx.p++) {
-    c = ctx.s.charCodeAt(ctx.p);
-    if (isMultiline && (c === 10 || c === 13 && ctx.s.charCodeAt(ctx.p + 1) === 10)) {
-      state = state && 3;
-    } else if (c < 32 && c !== 9 || c === 127) {
-      throw new TomlError("control characters are not allowed in strings", {
-        toml: ctx.s,
-        ptr: ctx.p
-      });
-    } else if ((!state || state === 3) && c === first && (!isMultiline || ctx.s.charCodeAt(ctx.p + 1) === first && ctx.s.charCodeAt(ctx.p + 2) === first)) {
-      if (isMultiline) {
-        if (ctx.s.charCodeAt(ctx.p + 3) === first)
-          ctx.p++;
-        if (ctx.s.charCodeAt(ctx.p + 3) === first)
-          ctx.p++;
-      }
+  let parsed = [];
+  let sliceStart;
+  let c = ctx.s.charCodeAt(startPtr = ctx.p);
+  do {
+    if (c === end) {
       if (!state)
-        parsed += ctx.s.slice(sliceStart, ctx.p);
-      ctx.p += isMultiline ? 3 : 1;
-      return parsed;
-    } else if (!state) {
-      if (!isLiteral && c === 92) {
-        parsed += ctx.s.slice(sliceStart, sliceStart = ctx.p);
-        state = 1;
-      }
-    } else if (state === 1) {
-      if (c === 120 || c === 117 || c === 85) {
-        let value = 0;
-        let len = c === 120 ? 2 : c === 117 ? 4 : 8;
-        for (let j = 0; j < len; j++, ctx.p++) {
-          let hex2 = ctx.s.charCodeAt(ctx.p + 1);
-          let digit = (
-            /* 0-9 */
-            hex2 >= 48 && hex2 <= 57 ? hex2 - 48 : (
-              /* A-F */
-              hex2 >= 65 && hex2 <= 70 ? hex2 - 65 + 10 : (
-                /* a-f */
-                hex2 >= 97 && hex2 <= 102 ? hex2 - 97 + 10 : -1
-              )
-            )
-          );
-          if (digit < 0)
-            throw new TomlError("invalid non-hex character in unicode escape", { toml: ctx.s, ptr: ctx.p + 1 });
-          value = value << 4 | digit;
-        }
-        if (value < 0 || value > 1114111 || value >= 55296 && value <= 57343) {
-          throw new TomlError("invalid unicode escape", { toml: ctx.s, ptr: ctx.p });
-        }
-        parsed += String.fromCodePoint(value);
-        sliceStart = ctx.p + 1;
-        state = 0;
-      } else if (c === 32 || c === 9) {
+        TomlError.x("unexpected end of key", ctx);
+      if (state === 1)
+        parsed.push(ctx.s.slice(sliceStart, ctx.p));
+      return ctx.p++, parsed;
+    } else if (c === 46) {
+      if (!state)
+        TomlError.x("illegal empty bare key", ctx);
+      if (state === 1)
+        parsed.push(ctx.s.slice(sliceStart, ctx.p));
+      state = 0;
+    } else if (!state && (c === 34 || c === 39)) {
+      if (c === ctx.s.charCodeAt(ctx.p + 1) && c === ctx.s.charCodeAt(ctx.p + 2))
+        TomlError.x("illegal quoted key: multiline strings are not allowed", ctx);
+      parsed.push(parseString(ctx));
+      state = 2;
+      ctx.p--;
+    } else if (c === 32 || c === 9) {
+      if (state === 1) {
+        parsed.push(ctx.s.slice(sliceStart, ctx.p));
         state = 2;
-      } else {
-        if (c === 98)
-          parsed += "\b";
-        else if (c === 116)
-          parsed += "	";
-        else if (c === 110)
-          parsed += "\n";
-        else if (c === 102)
-          parsed += "\f";
-        else if (c === 114)
-          parsed += "\r";
-        else if (c === 101)
-          parsed += "\x1B";
-        else if (c === 34)
-          parsed += '"';
-        else if (c === 92)
-          parsed += "\\";
-        else
-          throw new TomlError("unrecognized escape sequence", { toml: ctx.s, ptr: ctx.p });
-        sliceStart = ctx.p + 1;
-        state = 0;
       }
-    } else if (c !== 32 && c !== 9) {
-      if (state === 2) {
-        throw new TomlError("invalid escape: only line-ending whitespace may be escaped", {
-          toml: ctx.s,
-          ptr: sliceStart
-        });
-      }
-      state = !isLiteral && c === 92 ? 1 : 0;
+    } else if (state === 2 || c < 48 && c !== 45 || c > 57 && c < 65 || c > 90 && c < 97 && c !== 95 || c > 122) {
+      TomlError.x("illegal character in key", ctx);
+    } else if (!state) {
+      state = 1;
       sliceStart = ctx.p;
     }
-  }
-  throw new TomlError("unfinished string", { toml: ctx.s, ptr: start });
+  } while (c = ctx.s.charCodeAt(++ctx.p));
+  TomlError.x("incomplete key-value: cannot find end of key", ctx, startPtr);
 }
-function sliceAndTrimEndOf(ctx, start, end) {
-  let value = ctx.s.slice(start, end);
-  let commentIdx = value.indexOf("#");
-  if (commentIdx > 0) {
-    skipComment({ s: value, p: commentIdx, d: 0 });
-    value = value.slice(0, commentIdx);
-  }
-  return value.trimEnd();
-}
-function parseValue(ctx, integersAsBigInt, end) {
-  let ptr = ctx.p;
-  let err = { toml: ctx.s, ptr };
-  skipUntil(ctx, 44, end);
-  let value = sliceAndTrimEndOf(ctx, ptr, ctx.p);
-  if (!value)
-    throw new TomlError("incomplete declaration: value expected", err);
-  if (value === "-inf")
-    return -Infinity;
-  if (value === "inf" || value === "+inf")
-    return Infinity;
-  if (value === "nan" || value === "+nan" || value === "-nan")
-    return NaN;
-  if (value === "-0")
-    return integersAsBigInt ? 0n : 0;
-  let isInt = INT_REGEX.test(value);
-  if (isInt || FLOAT_REGEX.test(value)) {
-    if (LEADING_ZERO.test(value)) {
-      throw new TomlError("leading zeroes are not allowed", err);
-    }
-    value = value.replace(/_/g, "");
-    let numeric = +value;
-    if (isNaN(numeric)) {
-      throw new TomlError("invalid number", err);
-    }
-    if (isInt) {
-      if ((isInt = !Number.isSafeInteger(numeric)) && !integersAsBigInt) {
-        throw new TomlError("integer value cannot be represented losslessly", err);
-      }
-      if (isInt || integersAsBigInt === true)
-        numeric = BigInt(value);
-    }
-    return numeric;
-  }
-  const date = new TomlDate(value);
-  if (!date.isValid())
-    throw new TomlError("invalid value", err);
-  return date;
-}
-var INT_REGEX, FLOAT_REGEX, LEADING_ZERO;
-var init_primitive = __esm({
-  "node_modules/smol-toml/dist/primitive.js"() {
-    init_date();
-    init_error();
-    init_util();
-    INT_REGEX = /^((0x[0-9a-fA-F](_?[0-9a-fA-F])*)|(([+-]|0[ob])?\d(_?\d)*))$/;
-    FLOAT_REGEX = /^[+-]?\d(_?\d)*(\.\d(_?\d)*)?([eE][+-]?\d(_?\d)*)?$/;
-    LEADING_ZERO = /^[+-]?0[0-9_]/;
-  }
-});
-
-// node_modules/smol-toml/dist/extract.js
-function extractValue(ctx, end, integersAsBigInt) {
-  let ptr = ctx.p;
-  let c = ctx.s.charCodeAt(ptr);
-  if (c === 91 || c === 123) {
-    if (!ctx.d--) {
-      throw new TomlError("document contains excessively nested structures. aborting.", {
-        toml: ctx.s,
-        ptr
-      });
-    }
-    let value = c === 91 ? parseArray(ctx, integersAsBigInt) : parseInlineTable(ctx, integersAsBigInt);
-    ctx.d++;
-    return value;
-  }
-  if (c === 34 || c === 39) {
-    return parseString(ctx);
-  }
-  if (c === 116) {
-    if (ctx.s.charCodeAt(++ctx.p) !== 114 || ctx.s.charCodeAt(++ctx.p) !== 117 || ctx.s.charCodeAt(++ctx.p) !== 101)
-      throw new TomlError("invalid value", { toml: ctx.s, ptr });
-    ctx.p++;
-    return true;
-  }
-  if (c === 102) {
-    if (ctx.s.charCodeAt(++ctx.p) !== 97 || ctx.s.charCodeAt(++ctx.p) !== 108 || ctx.s.charCodeAt(++ctx.p) !== 115 || ctx.s.charCodeAt(++ctx.p) !== 101)
-      throw new TomlError("invalid value", { toml: ctx.s, ptr });
-    ctx.p++;
-    return false;
-  }
-  return parseValue(ctx, integersAsBigInt, end);
-}
-var init_extract = __esm({
-  "node_modules/smol-toml/dist/extract.js"() {
-    init_primitive();
-    init_struct();
-    init_error();
-  }
-});
-
-// node_modules/smol-toml/dist/struct.js
-function parseKey(ctx, end = "=") {
-  let start = ctx.p;
-  let dot = start - 1;
-  let parsed = [];
-  let endPtr = ctx.s.indexOf(end, start);
-  if (endPtr < 0) {
-    throw new TomlError("incomplete key-value: cannot find end of key", {
-      toml: ctx.s,
-      ptr: start
-    });
-  }
-  do {
-    let c = ctx.s.charCodeAt(ctx.p = ++dot);
-    if (c !== 32 && c !== 9) {
-      if (c === 34 || c === 39) {
-        if (c === ctx.s.charCodeAt(ctx.p + 1) && c === ctx.s.charCodeAt(ctx.p + 2)) {
-          throw new TomlError("multiline strings are not allowed in keys", {
-            toml: ctx.s,
-            ptr: ctx.p
-          });
-        }
-        let part = parseString(ctx);
-        dot = ctx.s.indexOf(".", ctx.p);
-        let strEnd = ctx.s.slice(ctx.p, dot < 0 || dot > endPtr ? endPtr : dot);
-        let newLine = indexOfNewline(strEnd);
-        if (newLine > -1) {
-          throw new TomlError("newlines are not allowed in keys", {
-            toml: ctx.s,
-            ptr: newLine
-          });
-        }
-        if (strEnd.trimStart()) {
-          throw new TomlError("found extra tokens after the string part", {
-            toml: ctx.s,
-            ptr: ctx.p
-          });
-        }
-        if (endPtr < ctx.p) {
-          endPtr = ctx.s.indexOf(end, ctx.p);
-          if (endPtr < 0) {
-            throw new TomlError("incomplete key-value: cannot find end of key", {
-              toml: ctx.s,
-              ptr: start
-            });
-          }
-        }
-        parsed.push(part);
-      } else {
-        dot = ctx.s.indexOf(".", ctx.p);
-        let part = ctx.s.slice(ctx.p, dot < 0 || dot > endPtr ? endPtr : dot);
-        if (!KEY_PART_RE.test(part)) {
-          throw new TomlError("only letter, numbers, dashes and underscores are allowed in keys", {
-            toml: ctx.s,
-            ptr: ctx.p
-          });
-        }
-        parsed.push(part.trimEnd());
-      }
-    }
-  } while (dot + 1 && dot < endPtr);
-  ctx.p = endPtr + 1;
-  skipVoid(ctx, true, true);
-  return parsed;
-}
-function parseInlineTable(ctx, integersAsBigInt) {
-  let res = {};
+function parseInlineTable(ctx) {
+  let startPtr = ctx.p++;
+  let res = /* @__PURE__ */ Object.create(null);
   let seen = /* @__PURE__ */ new Set();
   let c;
-  ctx.p++;
   while (ctx.p < ctx.s.length) {
     skipVoid(ctx);
     if ((c = ctx.s.charCodeAt(ctx.p)) === 125) {
@@ -5378,80 +5470,79 @@ function parseInlineTable(ctx, integersAsBigInt) {
     let k;
     let t = res;
     let hasOwn = false;
-    let p = ctx.p;
+    let errPtr = ctx.p;
     let key = parseKey(ctx);
     for (let i = 0; i < key.length; i++) {
       if (i)
-        t = hasOwn ? t[k] : t[k] = {};
+        t = hasOwn ? t[k] : t[k] = /* @__PURE__ */ Object.create(null);
       k = key[i];
       if ((hasOwn = Object.hasOwn(t, k)) && (typeof t[k] !== "object" || seen.has(t[k]))) {
-        throw new TomlError("trying to redefine an already defined value", {
-          toml: ctx.s,
-          ptr: p
-        });
+        TomlError.x("trying to redefine an already defined value", ctx, errPtr);
       }
-      if (!hasOwn && k === "__proto__") {
+      let unsafe = k === "__proto__";
+      if (ctx.uk && (unsafe || k === "constructor")) {
+        t = ctx.uk !== 1 && TomlError.x("document contains an unsafe property", ctx, errPtr);
+        break;
+      }
+      if (!hasOwn && unsafe) {
         Object.defineProperty(t, k, { enumerable: true, configurable: true, writable: true });
       }
     }
     if (hasOwn) {
-      throw new TomlError("trying to redefine an already defined value", {
-        toml: ctx.s,
-        ptr: ctx.p
-      });
+      TomlError.x("trying to redefine an already defined value", ctx, errPtr);
     }
-    let value = extractValue(ctx, 125, integersAsBigInt);
-    seen.add(t[k] = value);
+    skipVoid(ctx, true, true);
+    let value = extractValue(
+      ctx,
+      125
+      /* } */
+    );
+    if (t && typeof (t[k] = value) === "object")
+      seen.add(value);
     skipVoid(ctx);
     if ((c = ctx.s.charCodeAt(ctx.p++)) === 125) {
       return res;
     }
-    if (c !== 44) {
-      throw new TomlError("expected comma or end of structure", { toml: ctx.s, ptr: ctx.p - 1 });
-    }
+    if (c !== 44)
+      TomlError.x("expected comma or end of structure", ctx, ctx.p - 1);
   }
-  throw new TomlError("unfinished table encountered", {
-    toml: ctx.s,
-    ptr: ctx.p
-  });
+  TomlError.x("unfinished table", ctx, startPtr);
 }
-function parseArray(ctx, integersAsBigInt) {
+function parseArray(ctx) {
+  let startPtr = ctx.p++;
   let res = [];
   let c;
-  ctx.p++;
   while (ctx.p < ctx.s.length) {
     skipVoid(ctx);
     if ((c = ctx.s.charCodeAt(ctx.p)) === 93) {
       ctx.p++;
       return res;
     }
-    res.push(extractValue(ctx, 93, integersAsBigInt));
+    res.push(extractValue(
+      ctx,
+      93
+      /* ] */
+    ));
     skipVoid(ctx);
     if ((c = ctx.s.charCodeAt(ctx.p++)) === 93) {
       return res;
     }
-    if (c !== 44) {
-      throw new TomlError("expected comma or end of structure", { toml: ctx.s, ptr: ctx.p - 1 });
-    }
+    if (c !== 44)
+      TomlError.x("expected comma or end of structure", ctx, ctx.p - 1);
   }
-  throw new TomlError("unfinished array encountered", {
-    toml: ctx.s,
-    ptr: ctx.p
-  });
+  TomlError.x("unfinished array", ctx, startPtr);
 }
-var KEY_PART_RE;
 var init_struct = __esm({
   "node_modules/smol-toml/dist/struct.js"() {
     init_primitive();
     init_extract();
     init_util();
     init_error();
-    KEY_PART_RE = /^[a-zA-Z0-9-_]+[ \t]*$/;
   }
 });
 
 // node_modules/smol-toml/dist/parse.js
-function peekTable(key, table, meta, type) {
+function peekTable(ctx, key, table, meta, type) {
   let t = table;
   let m = meta;
   let k;
@@ -5459,7 +5550,7 @@ function peekTable(key, table, meta, type) {
   let state;
   for (let i = 0; i < key.length; i++) {
     if (i) {
-      t = hasOwn ? t[k] : t[k] = {};
+      t = hasOwn ? t[k] : t[k] = /* @__PURE__ */ Object.create(null);
       m = (state = m[k]).c;
       if (type === 0 && (state.t === 1 || state.t === 2)) {
         return null;
@@ -5475,7 +5566,10 @@ function peekTable(key, table, meta, type) {
       return null;
     }
     if (!hasOwn) {
-      if (k === "__proto__") {
+      let unsafe = k === "__proto__";
+      if (ctx.uk && (unsafe || k === "constructor"))
+        return false;
+      if (unsafe) {
         Object.defineProperty(t, k, { enumerable: true, configurable: true, writable: true });
         Object.defineProperty(m, k, { enumerable: true, configurable: true, writable: true });
       }
@@ -5483,7 +5577,7 @@ function peekTable(key, table, meta, type) {
         t: i < key.length - 1 && type === 2 ? 3 : type,
         d: false,
         i: 0,
-        c: {}
+        c: /* @__PURE__ */ Object.create(null)
       };
     }
   }
@@ -5496,43 +5590,60 @@ function peekTable(key, table, meta, type) {
       state.d = true;
       t[k] = [];
     }
-    t[k].push(t = {});
-    state.c[state.i++] = state = { t: 1, d: false, i: 0, c: {} };
+    t[k].push(t = /* @__PURE__ */ Object.create(null));
+    state.c[state.i++] = state = { t: 1, d: false, i: 0, c: /* @__PURE__ */ Object.create(null) };
   }
   if (state.d) {
     return null;
   }
   state.d = true;
   if (type === 1) {
-    t = hasOwn ? t[k] : t[k] = {};
+    t = hasOwn ? t[k] : t[k] = /* @__PURE__ */ Object.create(null);
   } else if (type === 0 && hasOwn) {
     return null;
   }
   return [k, t, state.c];
 }
-function parse(toml, { maxDepth = 1e3, integersAsBigInt } = {}) {
-  let ctx = { s: toml, p: 0, d: maxDepth };
-  let res = {};
-  let meta = {};
+function validateTablePeek(ctx, peek, ptr) {
+  if (peek === null || ctx.uk === 2)
+    TomlError.x(peek === null ? "trying to redefine an already defined table or value" : "document contains an unsafe property", ctx, ptr);
+}
+function parse(toml, options = {}) {
+  let ctx = {
+    s: toml,
+    p: 0,
+    d: options.maxDepth ?? 1e3,
+    bi: options.integersAsBigInt ?? false,
+    ld: options.useLegacyDate ?? true,
+    uk: options.unsafeKeyBehaviour === "throw" ? 2 : options.unsafeKeyBehaviour === "drop" ? 1 : 0
+  };
+  let res = /* @__PURE__ */ Object.create(null);
+  let meta = /* @__PURE__ */ Object.create(null);
   let tmp;
+  let skipping = false;
   let tbl = res;
   let m = meta;
+  if (toml.charCodeAt(0) === 65279)
+    ctx.p++;
   skipVoid(ctx);
   while (ctx.p < toml.length) {
     if (toml.charCodeAt(ctx.p) === 91) {
       let isTableArray = toml.charCodeAt(++ctx.p) === 91;
       tmp = ctx.p += +isTableArray;
-      let k = parseKey(ctx, "]");
+      skipping = false;
+      let k = parseKey(
+        ctx,
+        93
+        /* ] */
+      );
       if (isTableArray) {
-        if (toml.charCodeAt(ctx.p - 1) !== 93) {
-          throw new TomlError("expected end of table declaration", {
-            toml,
-            ptr: ctx.p - 1
-          });
+        if (toml.charCodeAt(ctx.p) !== 93) {
+          TomlError.x("expected end of table array declaration", ctx);
         }
         ctx.p++;
       }
       let p = peekTable(
+        ctx,
         k,
         res,
         meta,
@@ -5540,37 +5651,33 @@ function parse(toml, { maxDepth = 1e3, integersAsBigInt } = {}) {
         /* Type.EXPLICIT */
       );
       if (!p) {
-        throw new TomlError("trying to redefine an already defined table or value", {
-          toml,
-          ptr: tmp
-        });
+        validateTablePeek(ctx, p, tmp);
+        skipping = true;
+      } else {
+        m = p[2];
+        tbl = p[1];
       }
-      m = p[2];
-      tbl = p[1];
     } else {
       tmp = ctx.p;
       let k = parseKey(ctx);
       let p = peekTable(
+        ctx,
         k,
         tbl,
         m,
         0
         /* Type.DOTTED */
       );
-      if (!p) {
-        throw new TomlError("trying to redefine an already defined table or value", {
-          toml,
-          ptr: tmp
-        });
-      }
-      p[1][p[0]] = extractValue(ctx, void 0, integersAsBigInt);
+      if (!p && !skipping)
+        validateTablePeek(ctx, p, tmp);
+      skipVoid(ctx, true, true);
+      let v = extractValue(ctx, void 0);
+      if (p && !skipping)
+        p[1][p[0]] = v;
     }
     skipVoid(ctx, true);
-    if (ctx.p < toml.length && (tmp = toml.charCodeAt(ctx.p)) !== 10 && tmp !== 13) {
-      throw new TomlError("each key-value declaration must be followed by an end-of-line", {
-        toml,
-        ptr: ctx.p
-      });
+    if (ctx.p < toml.length && (tmp = toml.charCodeAt(ctx.p)) !== 10 && (tmp !== 13 || toml.charCodeAt(ctx.p + 1) !== 10)) {
+      TomlError.x("each key-value declaration must be followed by an end-of-line", ctx);
     }
     skipVoid(ctx);
   }
@@ -5586,8 +5693,10 @@ var init_parse = __esm({
 });
 
 // node_modules/smol-toml/dist/stringify.js
+var HAS_WELLFORMED;
 var init_stringify = __esm({
   "node_modules/smol-toml/dist/stringify.js"() {
+    HAS_WELLFORMED = !!"".isWellFormed;
   }
 });
 
@@ -8724,14 +8833,14 @@ function isGlobSpecial(byte) {
 function inClass(className, byte) {
   const isUpper = byte >= 65 && byte <= 90;
   const isLower = byte >= 97 && byte <= 122;
-  const isDigit = byte >= 48 && byte <= 57;
+  const isDigit2 = byte >= 48 && byte <= 57;
   const isAlpha = isUpper || isLower;
   const isSpace = byte === 32 || byte >= 9 && byte <= 13;
   const isControl2 = byte < 32 || byte === 127;
   const isPrint = byte >= 32 && byte < 127;
   switch (className) {
     case "alnum":
-      return isAlpha || isDigit;
+      return isAlpha || isDigit2;
     case "alpha":
       return isAlpha;
     case "blank":
@@ -8739,7 +8848,7 @@ function inClass(className, byte) {
     case "cntrl":
       return isControl2;
     case "digit":
-      return isDigit;
+      return isDigit2;
     case "graph":
       return isPrint && byte !== 32;
     case "lower":
@@ -8747,13 +8856,13 @@ function inClass(className, byte) {
     case "print":
       return isPrint;
     case "punct":
-      return isPrint && byte !== 32 && !isAlpha && !isDigit;
+      return isPrint && byte !== 32 && !isAlpha && !isDigit2;
     case "space":
       return isSpace;
     case "upper":
       return isUpper;
     case "xdigit":
-      return isDigit || byte >= 65 && byte <= 70 || byte >= 97 && byte <= 102;
+      return isDigit2 || byte >= 65 && byte <= 70 || byte >= 97 && byte <= 102;
     default:
       return void 0;
   }
@@ -13400,11 +13509,12 @@ var RUN_STATUSES = [
   "TERMINATED",
   "TIMED_OUT"
 ];
-function runStatusFilter(status) {
-  if (status === void 0) return void 0;
+function runStatusFilter(given) {
+  if (given === void 0) return void 0;
+  const status = typeof given === "string" ? [given] : given;
   if (!Array.isArray(status)) {
     throw new TypeError(
-      `"status" must be an array naming one or more of ${RUN_STATUSES.join(", ")}.`
+      `"status" must be a status or an array naming one or more of ${RUN_STATUSES.join(", ")}.`
     );
   }
   if (status.length === 0) {
@@ -14711,7 +14821,7 @@ function readMethodFixedInputs(answer) {
 }
 
 // src/version.ts
-var SDK_VERSION = "0.83.0";
+var SDK_VERSION = "0.89.1";
 
 // src/user-agent.ts
 var SDK_TOKEN_NAME = "pipelex-sdk-js";
@@ -15228,10 +15338,25 @@ function uploadKindFields(given, refusal2, field = "") {
       { problem: argumentInvalidProblem(`${field}method_id`, "without_test_kind") }
     );
   }
+  const workspaceFault = workspaceIdFault(raw.workspace_id);
+  if (workspaceFault !== void 0) {
+    throw new InputPreparationError(
+      `${refusal2}: \`${field}workspace_id\` is a workspace's id, a non-empty string; got ${workspaceFault.got}.`,
+      { problem: argumentInvalidProblem(`${field}workspace_id`, workspaceFault.reason) }
+    );
+  }
+  const workspaceId = raw.workspace_id ?? void 0;
   return {
     ...kind === void 0 ? {} : { kind },
-    ...methodId === void 0 ? {} : { method_id: methodId }
+    ...methodId === void 0 ? {} : { method_id: methodId },
+    ...workspaceId === void 0 ? {} : { workspace_id: workspaceId }
   };
+}
+function workspaceIdFault(value) {
+  if (value === void 0 || value === null) return void 0;
+  if (typeof value !== "string") return { got: typeof value, reason: "not_a_string" };
+  if (value === "") return { got: '""', reason: "empty" };
+  return void 0;
 }
 var DEFAULT_CONTENT_TYPE = "application/octet-stream";
 var DEFAULT_FILENAME = "upload.bin";
@@ -15342,7 +15467,7 @@ async function uploadFile(client, asset, options = {}) {
     );
   } catch (error) {
     if (options.signal?.aborted) throw options.signal.reason;
-    throw mapUploadError(error, filename, claimed.method_id);
+    throw mapUploadError(error, filename, claimed);
   }
   throwIfAborted(options.signal);
   if (grant.stored) return { uri: grant.uri, filename, contentType, size: bytes.length };
@@ -15367,19 +15492,25 @@ function testFileRefusalOf(error, methodId) {
       return void 0;
   }
 }
-function testFileRefusalMessage(reason, error, filename, methodId) {
-  const refused = `Upload of "${filename}" as a test file was refused (${error.status})`;
+function testFileRefusalMessage(reason, error, filename, claimed) {
+  const { method_id: methodId, workspace_id: workspaceId } = claimed;
+  const where = workspaceId === void 0 ? "" : ` to the workspace "${workspaceId}"`;
+  const refused = `Upload of "${filename}" as a test file${where} was refused (${error.status})`;
   const method = methodId === void 0 ? "the method it names" : `the method "${methodId}"`;
   switch (reason) {
     case "role_not_permitted":
-      return `${refused}: ${withoutFinalPeriod2(error.problem.detail)}. Upload it as "uploaded", or with the credential of a member who may change methods.`;
+      return `${refused}: ${withoutFinalPeriod2(error.problem.detail)}. ` + (workspaceId === void 0 ? 'Upload it as "uploaded", or with the credential of a member who may change methods.' : 'Upload it with the credential of a member who may change methods in that workspace, or as "uploaded" if you may upload there.');
     case "method_not_found":
       return `${refused}: ${method} is not one of the organization's methods.`;
     case "method_being_deleted":
       return `${refused}: ${method} is being deleted.`;
   }
 }
-function mapUploadError(error, filename, methodId) {
+function refusesWorkspace(error, workspaceId) {
+  return workspaceId !== void 0 && (error.code === "pipelex.org.not_found" || error.code === "auth.forbidden");
+}
+function mapUploadError(error, filename, claimed) {
+  const { method_id: methodId, workspace_id: workspaceId } = claimed;
   if (error instanceof ApiResponseError) {
     if (error.status >= 200 && error.status < 300) {
       return new UploadTransportError(
@@ -15389,13 +15520,20 @@ function mapUploadError(error, filename, methodId) {
     }
     const refusal2 = testFileRefusalOf(error, methodId);
     if (refusal2 !== void 0) {
-      return new TestFileRefusedError(testFileRefusalMessage(refusal2, error, filename, methodId), {
+      return new TestFileRefusedError(testFileRefusalMessage(refusal2, error, filename, claimed), {
         cause: error,
         status: error.status,
         reason: refusal2,
         filename,
         ...methodId === void 0 ? {} : { methodId }
       });
+    }
+    if (refusesWorkspace(error, workspaceId)) {
+      return new UploadAuthenticationError(
+        `Upload of "${filename}" to the workspace "${String(workspaceId)}" was refused (${error.status}): ${withoutFinalPeriod2(error.problem.detail)}.`,
+        error.status,
+        { cause: error, filename }
+      );
     }
     switch (error.status) {
       case 413:
@@ -15810,7 +15948,7 @@ function resolveUploadAs(raw) {
   if (raw === void 0 || raw === null) return {};
   if (!isPlainObject2(raw)) {
     throw new InputPreparationError(
-      `Cannot prepare inputs: \`upload\` must be an object of \`kind\` and \`method_id\`, got ${describeNonMap(raw)}.`,
+      `Cannot prepare inputs: \`upload\` must be an object of \`kind\`, \`method_id\` and \`workspace_id\`, got ${describeNonMap(raw)}.`,
       { problem: argumentInvalidProblem("upload", "not_upload_kind_options") }
     );
   }
@@ -17773,6 +17911,7 @@ var API_PREFIX2 = "v1";
 var RUNS = "runs";
 var DEFAULT_REQUEST_TIMEOUT_MS2 = 12e5;
 var POLL_REQUEST_TIMEOUT_MS2 = 3e4;
+var RUN_CHARGES_BATCH_SIZE = 100;
 var DEFAULT_DEGRADED_RETRY_SECONDS = 5;
 var VALIDATE_MARKDOWN_RENDER_FORMAT2 = "markdown";
 var LOAD_ARTIFACTS = ["main_stuff", ...CONCEPT_ARTIFACTS];
@@ -17804,6 +17943,15 @@ function productQuery(params) {
   const text = search.toString();
   return text ? `?${text}` : "";
 }
+function brandingKitOwnerQuery(call, options) {
+  if (options.workspaceId !== void 0 && options.projectId !== void 0) {
+    throw new RequestArgumentError(
+      `${call}() reads the kits of at most one owner, workspaceId or projectId; got both. A project's kits already include its workspace's.`,
+      { problem: argumentInvalidProblem("project_id", "mutually_exclusive") }
+    );
+  }
+  return { workspace_id: options.workspaceId, project_id: options.projectId };
+}
 function repeatedFilter(call, name, values) {
   if (values === void 0) return void 0;
   if (!Array.isArray(values) || values.some((value) => typeof value !== "string")) {
@@ -17817,6 +17965,33 @@ function repeatedFilter(call, name, values) {
   }
   return values;
 }
+function oneOrMoreFilter(call, name, values) {
+  return repeatedFilter(call, name, typeof values === "string" ? [values] : values);
+}
+function askedValues(call, name, values) {
+  if (Array.isArray(values) && values.length === 0) return void 0;
+  return oneOrMoreFilter(call, name, values);
+}
+function ownList(value) {
+  return Array.isArray(value) ? [...value] : value;
+}
+function methodVersionFilter(call, given) {
+  if (given === void 0) return void 0;
+  const versions = Array.isArray(given) ? given : [given];
+  const texts = versions.map((version) => {
+    if (version === "draft" || isPositiveInteger(version)) return String(version);
+    throw argumentRefusal(
+      call,
+      {
+        name: "methodVersion",
+        what: '"methodVersion" as version numbers, positive integers, or "draft"'
+      },
+      typeof version === "string" ? JSON.stringify(version) : describeNumberArgument(version),
+      "not_a_method_version"
+    );
+  });
+  return repeatedFilter(call, "methodVersion", texts);
+}
 function inWords(items, conjunction) {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")} ${conjunction} ${items[items.length - 1]}`;
@@ -17824,6 +17999,10 @@ function inWords(items, conjunction) {
 var METHOD_ID_ARGUMENT = {
   name: "method_id",
   what: "a method id, the method's non-empty bare catalog id"
+};
+var METHOD_SELECTOR_ARGUMENT = {
+  name: "method_id",
+  what: "a method id, the method's non-empty catalog id, bare or with `@<version>` or `@draft`"
 };
 var EXAMPLE_ID_ARGUMENT = {
   name: "example_id",
@@ -17860,10 +18039,6 @@ var KIT_ID_ARGUMENT = {
 var TEMPLATE_ID_ARGUMENT = {
   name: "template_id",
   what: "a document template id, the template's non-empty `template_id`"
-};
-var METHOD_KIT_ID_ARGUMENT = {
-  name: "kit_id",
-  what: "a branding kit id, the kit's non-empty `kit_id`, or null for the organization's default"
 };
 var CREATE_RUN_ID_ARGUMENT = {
   name: "run_id",
@@ -18040,6 +18215,10 @@ function methodPath(methodId, call) {
     );
   }
   return `methods/${segment}`;
+}
+function methodSelectorPath(selector, call) {
+  const segment = idPathSegment(selector, call, METHOD_SELECTOR_ARGUMENT);
+  return `methods/${segment.replaceAll("%40", "@")}`;
 }
 function methodExamplePath(methodId, exampleId, call) {
   const path2 = methodPath(methodId, call);
@@ -18437,14 +18616,18 @@ var PipelexApiClient = class {
    * text, and `item` reads each row, throwing as `unreadableAnswer` does for one it cannot read.
    */
   async requestPage(endpoint, rows) {
+    const { res, items, nextCursor } = await this.requestPageAnswer(endpoint, rows?.parse);
+    if (rows === void 0) return { items, nextCursor };
+    return { items: items.map((row) => rows.item(row, res)), nextCursor };
+  }
+  /**
+   * The read behind `requestPage`, which checks the page the same way and also answers the whole
+   * `page` and the response it came in, for a route whose page carries more than its rows and its
+   * cursor (`listRuns`' `facets`).
+   */
+  async requestPageAnswer(endpoint, parse2) {
     const res = await this.requestProductAnswer("GET", endpoint, void 0);
-    const page = this.readObjectAnswer(
-      "GET",
-      endpoint,
-      res,
-      {},
-      rows?.parse
-    );
+    const page = this.readObjectAnswer("GET", endpoint, res, {}, parse2);
     const { items, next_cursor: nextCursor } = page;
     if (!Array.isArray(items)) {
       throw this.unreadableAnswer(
@@ -18462,8 +18645,7 @@ var PipelexApiClient = class {
         "a page whose `next_cursor` is neither a string nor null"
       );
     }
-    if (rows === void 0) return { items, nextCursor };
-    return { items: items.map((row) => rows.item(row, res)), nextCursor };
+    return { res, page, items, nextCursor };
   }
   /**
    * A route answering one method example (`createMethodExample`, `getMethodExample`,
@@ -19314,12 +19496,13 @@ var PipelexApiClient = class {
    * dry-runs every pipe; a caller that shows a method, prepares its inputs or generates
    * types for it reads this, and one that needs the dry-run verdict stays on `validate`.
    *
-   * Selection: the request's qualified `pipe_ref`, else the `main_pipe` of the
-   * `METHODS.toml` at the tree's root, sent in the tree or fetched with a package, else the
-   * closure's single `main_pipe` declaration. `all_pipes: true` describes every pipe
-   * instead, and never refuses for want of an entry pipe. `include_files: true` echoes the
-   * method's own `.mthds` bundles as `files`, a map from tree path to each bundle's text,
-   * in the shape of the request's `files` map.
+   * Selection: the request's qualified `pipe_ref`, else the method's entry pipe, the one a
+   * run naming no pipe starts at. That is the `main_pipe` of the `METHODS.toml` at the tree's
+   * root, sent in the tree or fetched with a package, in a domain exporting it, or, only in a
+   * method with no manifest, the one `main_pipe` its bundles declare. `all_pipes: true`
+   * describes every pipe instead, and never refuses for want of an entry pipe.
+   * `include_files: true` echoes the method's own `.mthds` bundles as `files`, a map from
+   * tree path to each bundle's text, in the shape of the request's `files` map.
    *
    * The files the closure's steps read, such as a `PipeDocGen` step's `template_file`, are
    * files of the method's tree like any other; a step whose template file is not in the tree
@@ -19331,9 +19514,13 @@ var PipelexApiClient = class {
    * Only a no-verdict condition throws `ApiResponseError`: a malformed selector and an
    * over-limit file are `422` problems; a selection the route refuses is a `422` whose
    * `code` is `request.pipe_not_found` (an unknown `pipe_ref`), `request.pipe_unspecified`
-   * (no entry pipe, or several bundles' `main_pipe` declarations) or `request.pipe_ambiguous`
-   * (an ambiguous bare code), the candidates in its `params`; a registry-form `method_ref` is a
-   * `422` `request.unsupported`; a pipe whose artifacts cannot be derived is a `500`.
+   * (neither `pipe_ref` nor `all_pipes`, and a manifest declaring no `main_pipe` or, with no
+   * manifest, bundles declaring none or several) or `request.pipe_ambiguous` (an ambiguous
+   * bare code), the candidates in its `params`; with neither `pipe_ref` nor `all_pipes`, a
+   * manifest `main_pipe` that no domain exporting it defines, or that several of them define,
+   * is a `422` `method.pipe_unresolved` or `method.ref_ambiguous`; a registry-form
+   * `method_ref` is a `422` `request.unsupported`; a pipe whose artifacts cannot be derived is
+   * a `500`.
    *
    * A `method_ref` gets the fetch-sized budget, as on the other crate routes. On the
    * hosted API the gateway caps a request at about 30 seconds whatever the client allows,
@@ -19695,6 +19882,7 @@ var PipelexApiClient = class {
   async startAndWaitForResult(options, pollOptions) {
     assertWaitOptions(pollOptions);
     idempotencyKeyOf(options);
+    this.runParts("start", options);
     const { onStarted, onStarting, ...waitOptions } = pollOptions ?? {};
     const signal = waitOptions.signal;
     const target = await this.readRunTarget(signal);
@@ -20584,7 +20772,7 @@ var PipelexApiClient = class {
    * Pass the page's `nextCursor` back as `cursor` to continue; `null` is the last page. A page
    * may be short while `nextCursor` is set, because the platform reads versions whole. A method
    * never published answers an empty page. Another organization's public method lists its
-   * versions too, each without its `published_by`.
+   * versions too, each without its `published_by` and its `note`.
    *
    * Takes a bare catalog id, as `getMethod` does. Throws `ApiResponseError`: `404`
    * `pipelex.catalog.not_found` for an unknown method and for another organization's internal
@@ -20602,7 +20790,7 @@ var PipelexApiClient = class {
    * One published version of a method, with its files — `GET /v1/methods/{id}/versions/{n}`.
    * `files` lists the version's tree as `getMethod` lists the draft's, each file with a link to
    * its bytes valid for about fifteen minutes, which `writeMethodTree` writes to disk. Another
-   * organization's public method reads its versions too, without their `published_by`, the files
+   * organization's public method reads its versions too, without their `published_by` and `note`, the files
    * linked in the organization that holds it.
    *
    * Takes a bare catalog id, as `getMethod` does, and the version number. Throws
@@ -20630,6 +20818,57 @@ var PipelexApiClient = class {
       withLinks(res),
       "a published version"
     );
+  }
+  /**
+   * Prepare a snapshot of a method and answer the link it is read by —
+   * `POST /v1/methods/{id}/snapshots`.
+   *
+   * A snapshot is what a project's code is generated from, for one revision of the method: its typed
+   * models and its pipes' contracts, the method's `.mthds` files among them, in one JSON document.
+   * Anyone holding the link reads it with no API key, as often as needed until `expires_at`, an hour
+   * ahead, so it serves a code generator running where there is no key. The link is a bearer
+   * credential for that hour. Each call prepares a new snapshot, with a link of its own.
+   *
+   * **Takes a version selector**, where the other method routes take a bare id: `mt_…` for the latest
+   * published version, `mt_…@<n>` for version `n` and `mt_…@draft` for the draft, which is used only
+   * when it is named. The answer's `method_id` names the revision the snapshot holds, so a bare id
+   * comes back pinned, `mt_…@3`.
+   *
+   * The preparation asks the runner for the method's types and contracts, which can take several
+   * seconds. The platform gives up at 27 seconds, within the 30 the client waits.
+   *
+   * Throws `RequestArgumentError` before any request for an id that is empty, `.` or `..`, is not a
+   * string or holds a lone surrogate. Throws `ApiResponseError`: `409`
+   * `pipelex.catalog.not_published` for a bare id of a method never published, whose next step names
+   * the two ways on, publish it or name its draft; `404` `pipelex.catalog.not_found` for an unknown
+   * method, another organization's internal one or the draft of its public one, its
+   * `params.resource` `method`, and for a version never published, its `params.resource` `version`;
+   * `403` `auth.forbidden` for a caller who may run the method and not build it; `409`
+   * `pipelex.catalog.being_deleted` while the method's erasure is pending, under way or stopped;
+   * `422` `pipelex.catalog.selector_invalid` for a malformed id or suffix; `422` `method.invalid`
+   * for a method that does not load, its faults in the problem's `errors`; `422`
+   * `method.package_invalid` for one with no `.mthds` source or whose snapshot is too large for its
+   * link to serve (`params.reason` `snapshot_too_large`); and `503` `runtime.unavailable`, with
+   * `retry` `yes`, past the platform's deadline. An answer missing a member of the link is an answer
+   * the SDK cannot read, thrown as an `ApiResponseError` too, its link redacted.
+   */
+  async createMethodSnapshot(methodId, options = {}) {
+    const endpoint = `${methodSelectorPath(methodId, "createMethodSnapshot")}/snapshots`;
+    const res = withLinks(
+      await this.requestProductAnswer("POST", endpoint, void 0, { signal: options.signal })
+    );
+    const answer = this.readObjectAnswer("POST", endpoint, res);
+    for (const member of ["url", "expires_at", "method_id"]) {
+      if (typeof answer[member] !== "string") {
+        throw this.unreadableAnswer(
+          "POST",
+          `/${API_PREFIX2}/${endpoint}`,
+          res,
+          `a snapshot link whose \`${member}\` is not a string`
+        );
+      }
+    }
+    return answer;
   }
   /**
    * Store a layout designed for one pipe of a published version of a method —
@@ -21602,17 +21841,28 @@ var PipelexApiClient = class {
   }
   /**
    * Every branding kit of the caller's active organization — `GET /v1/branding/kits`: the kits
-   * oldest first, each without its design system (`BrandingKitSummary`), and which is the default.
-   * Any role reads it, `runner` included, by web session or API key. An organization with no kit,
-   * a personal workspace among them, answers no kit and a `null` default. Each kit's dark logos,
-   * preset, shell and typeface are read as `getBranding` reads them.
+   * oldest first within each owner, each without its design system (`BrandingKitSummary`), and
+   * which is the default.
+   * The kits read are the organization's when no owner is named, a workspace's own with
+   * `options.workspaceId`, and those a project's app may wear with `options.projectId` (the
+   * organization's, its workspace's, then its own), the default being that owner's, and for
+   * `options.projectId` the kit its app wears when it was given none (its workspace's default,
+   * else the organization's), never a kit the app was given. Any role reads the organization's kits, `runner`
+   * included, by web session or API key; a workspace's or a project's take a Builder or a workspace
+   * admin of the workspace. An organization or a workspace with no kit, a personal workspace among
+   * them, answers no kit and a `null` default, and a project a `null` default only when its
+   * workspace and organization have none. Each kit's dark logos, preset, shell and typeface are read as
+   * `getBranding` reads them.
    *
-   * Throws `ApiResponseError`: `403` `pipelex.org.required` when the caller has no active
-   * organization, `404` `pipelex.org.not_found` when its row is missing, and an answer that is not
-   * a JSON object or whose `kits` is not an array of objects.
+   * Throws `RequestArgumentError` for options naming both a workspace and a project, before any
+   * request. Throws `ApiResponseError`: `404` `pipelex.org.not_found` for a workspace the caller is
+   * not in, or a project of one, as for one that does not exist, and when the organization's row is
+   * missing; `403` `auth.forbidden` naming `member` for a Runner of the workspace; `403`
+   * `pipelex.org.required` when the caller has no active organization; and an answer that is not a
+   * JSON object or whose `kits` is not an array of objects.
    */
-  async listBrandingKits() {
-    const endpoint = "branding/kits";
+  async listBrandingKits(options = {}) {
+    const endpoint = `branding/kits${productQuery(brandingKitOwnerQuery("listBrandingKits", options))}`;
     const res = await this.requestProductAnswer("GET", endpoint, void 0);
     const answer = this.readObjectAnswer("GET", endpoint, res);
     const kits = answer.kits;
@@ -21628,20 +21878,27 @@ var PipelexApiClient = class {
   }
   /**
    * One branding kit of the caller's active organization, with its design system — `GET
-   * /v1/branding/kits/{kit_id}`. Any role reads it, `runner` included, by web session or API key.
-   * Read as `getBranding` reads the default kit.
+   * /v1/branding/kits/{kit_id}`. The kit is read among the organization's kits when no owner is
+   * named, a workspace's own with `options.workspaceId`, and those a project's app may wear with
+   * `options.projectId` (the organization's, its workspace's, then its own). Any role reads the
+   * organization's kits, `runner` included, by web session or API key; a workspace's or a
+   * project's take a Builder or a workspace admin of the workspace. Read as `getBranding` reads the
+   * default kit.
    *
-   * Throws `RequestArgumentError` for a kit id that is empty, `.` or `..`, before any request.
-   * Throws `ApiResponseError`: `422` `request.invalid` naming `kit_id` in `location.field` for a
-   * kit the organization does not have, another organization's included; `403`
-   * `pipelex.org.required` and `404` `pipelex.org.not_found` as `getBranding` answers them; and an
-   * answer that is not a JSON object.
+   * Throws `RequestArgumentError` for a kit id that is empty, `.` or `..`, and for options naming
+   * both a workspace and a project, before any request. Throws `ApiResponseError`: `422`
+   * `request.invalid` naming `kit_id` in `location.field` for a kit outside what was named, another
+   * organization's included; `404` `pipelex.org.not_found` for a workspace the caller is not in, or
+   * a project of one, as for one that does not exist; `403` `auth.forbidden` naming `member` for a
+   * Runner of the workspace; `403` `pipelex.org.required` and `404` `pipelex.org.not_found` as
+   * `getBranding` answers them; and an answer that is not a JSON object.
    */
-  async getBrandingKit(kitId) {
+  async getBrandingKit(kitId, options = {}) {
     const segment = idPathSegment(kitId, "getBrandingKit", KIT_ID_ARGUMENT);
+    const query = productQuery(brandingKitOwnerQuery("getBrandingKit", options));
     const answer = await this.requestProductObject(
       "GET",
-      `branding/kits/${segment}`
+      `branding/kits/${segment}${query}`
     );
     return withCheckedKitChoices(answer);
   }
@@ -21747,43 +22004,25 @@ var PipelexApiClient = class {
     return deletion;
   }
   /**
-   * The kit a method's app wears — `GET /v1/methods/{id}/branding/kit`: the `kit_id` the method
-   * names, `null` when it names none or one deleted since, and the `kit` it wears, the named one or
-   * the default, `null` when the organization has no kit (`MethodBrandingKit`). Any role reads it,
-   * by web session or API key. Takes a bare catalog id, as `getMethod` does.
+   * The kit a method's surfaces wear — `GET /v1/methods/{id}/branding/kit` (`MethodBrandingKit`):
+   * the `kit` its app was given through its design draft, else the kit the method's own branding
+   * still names (the top-level `kit_id`), else its workspace's default kit, else the organization's
+   * default; `null` when none exists. Read its id from `kit.kit_id`. The step through the method's
+   * own branding goes away when the platform retires per-method branding. The top-level `kit_id` is the kit a
+   * method's own branding still names, which the platform retires with per-method branding: do not
+   * rely on it. A Builder of the method's workspace reads it, by web session or API key; a `runner`
+   * is refused `403` `auth.forbidden` and reads the brand an app shows through `/v1/apps`. Takes a
+   * bare catalog id, as `getMethod` does.
    *
    * Throws `RequestArgumentError` for a method id that is empty, `.` or `..`, or carries a version
-   * suffix, before any request. Throws `ApiResponseError`: `404` `pipelex.catalog.not_found` for a
-   * method the organization does not hold, and an answer that is not a JSON object or whose `kit`
-   * is neither an object nor `null`.
+   * suffix, before any request. Throws `ApiResponseError`: `403` `auth.forbidden` for a `runner`,
+   * `404` `pipelex.catalog.not_found` for a method the organization does not hold, and an answer
+   * that is not a JSON object or whose `kit` is neither an object nor `null`.
    */
   async getMethodBrandingKit(methodId) {
     const endpoint = `${methodPath(methodId, "getMethodBrandingKit")}/branding/kit`;
     const res = await this.requestProductAnswer("GET", endpoint, void 0);
     return this.readMethodBrandingKit("GET", endpoint, res);
-  }
-  /**
-   * Name the kit a method's app wears — `PUT /v1/methods/{id}/branding/kit` with `{ kit_id }`, or
-   * `null` so the app follows the organization's default, whichever kit that is when it is read.
-   * The write changes the method, so it takes an `admin` or a `member` of the method's
-   * organization, by web session or API key, never a `runner`. Answers as `getMethodBrandingKit`
-   * reads it. Takes a bare catalog id, as `getMethod` does.
-   *
-   * Throws `RequestArgumentError` for a method id `getMethodBrandingKit` refuses, and for a `kitId`
-   * that is neither a non-empty string nor `null`, before any request. Throws `ApiResponseError`:
-   * `403` `auth.forbidden` for a `runner`; `404` `pipelex.catalog.not_found` for a method the
-   * organization does not hold; `409` `pipelex.catalog.being_deleted` while its erasure is pending,
-   * under way or stopped; and `422` `request.invalid` naming `kit_id` for a kit the organization
-   * does not have.
-   */
-  async setMethodBrandingKit(methodId, kitId) {
-    const call = "setMethodBrandingKit";
-    const endpoint = `${methodPath(methodId, call)}/branding/kit`;
-    const body = {
-      kit_id: kitId === null ? null : requireNonEmptyId(kitId, call, METHOD_KIT_ID_ARGUMENT)
-    };
-    const res = await this.requestProductAnswer("PUT", endpoint, body);
-    return this.readMethodBrandingKit("PUT", endpoint, res);
   }
   /**
    * A method's kit answer, read as `readObjectAnswer` reads it, then its `kit` checked: one that is
@@ -21807,20 +22046,31 @@ var PipelexApiClient = class {
   /**
    * The document templates of one branding kit of the caller's active organization — `GET
    * /v1/branding/templates`: the default kit's, or those of the kit `options.kitId` names, oldest
-   * first (`DocumentTemplateList`). Any role reads them, `runner` included, by web session or API
+   * first (`DocumentTemplateList`). The kits it is read among are the organization's when no owner
+   * is named, a workspace's own with `options.workspaceId`, and those a project's app may wear with
+   * `options.projectId` (the organization's, its workspace's, then its own), the default kit being
+   * that owner's. Any role reads the organization's kits, `runner` included, by web session or API
    * key, so a program holding only an API key, such as a method app or an agent, sees the kit's
-   * templates. An organization with no kit, a personal workspace among them, answers a `null`
-   * `kit_id` and no template. A template's `uri` is a `pipelex-storage://` reference, which
-   * `resolveStorageUrl` turns into a short-lived link to its bytes.
+   * templates; a workspace's or a project's take a Builder or a workspace admin of the workspace.
+   * An organization or a workspace with no kit, a personal workspace among them, answers a `null`
+   * `kit_id` and no template, and so does a project whose workspace and organization have none. A
+   * template's `uri` is a `pipelex-storage://` reference, which `resolveStorageUrl`
+   * turns into a short-lived link to its bytes.
    *
-   * Throws `ApiResponseError`: `422` `request.invalid` naming `kit_id` in `location.field` for a
-   * kit the organization does not have, another organization's included; `403`
-   * `pipelex.org.required` when the caller has no active organization; `404`
-   * `pipelex.org.not_found` when its row is missing; and an answer that is not a JSON object or
-   * whose `templates` is not an array of objects.
+   * Throws `RequestArgumentError` for options naming both a workspace and a project, before any
+   * request. Throws `ApiResponseError`: `422` `request.invalid` naming `kit_id` in
+   * `location.field` for a kit outside what was named, another organization's included; `404`
+   * `pipelex.org.not_found` for a workspace the caller is not in, or a project of one, as for one
+   * that does not exist, and when the organization's row is missing; `403` `auth.forbidden` naming
+   * `member` for a Runner of the workspace; `403` `pipelex.org.required` when the caller has no
+   * active organization; and an answer that is not a JSON object or whose `templates` is not an
+   * array of objects.
    */
   async listBrandingTemplates(options = {}) {
-    const endpoint = `branding/templates${productQuery({ kit_id: options.kitId })}`;
+    const endpoint = `branding/templates${productQuery({
+      kit_id: options.kitId,
+      ...brandingKitOwnerQuery("listBrandingTemplates", options)
+    })}`;
     const res = await this.requestProductAnswer("GET", endpoint, void 0);
     const answer = this.readObjectAnswer("GET", endpoint, res);
     const templates = answer.templates;
@@ -21962,6 +22212,55 @@ var PipelexApiClient = class {
   /** Past invoices — `GET /v1/billing/invoices`. */
   async listInvoices() {
     return this.requestProduct("GET", "billing/invoices");
+  }
+  /**
+   * What each run was charged on both credit ledgers — `POST /v1/billing/run-charges`.
+   *
+   * The figures are the platform's charges, read from its ledgers, never the runtime's own estimate
+   * (`summarizeUsage`): the inference credits in US dollars, the usage credits with their dollar
+   * value, and whether they are `settled`. Any number of runs is read, `RUN_CHARGES_BATCH_SIZE` per
+   * request, a repeated id once; the items come back in the order the ids were first given, and an
+   * empty list sends nothing. A run that is unknown, erased, another organization's or made in a
+   * workspace the caller does not build in has no item, and never fails the call.
+   *
+   * Throws `RequestArgumentError` when `runIds` is not an array of strings, before any request, so
+   * a lone id is never read as its characters. Throws `ApiResponseError`: `403` `auth.forbidden` for
+   * a caller who builds in no workspace of the organization, a Runner everywhere, and an answer whose
+   * `items` is not an array.
+   */
+  async readRunCharges(runIds) {
+    if (!Array.isArray(runIds)) {
+      throw new RequestArgumentError(
+        "readRunCharges takes an array of run ids, so nothing was sent.",
+        { problem: argumentInvalidProblem("runIds", "not_a_list") }
+      );
+    }
+    if (runIds.some((runId) => typeof runId !== "string")) {
+      throw new RequestArgumentError(
+        "readRunCharges takes each run id as a string, so nothing was sent.",
+        {
+          problem: argumentInvalidProblem("runIds", "not_a_string")
+        }
+      );
+    }
+    const endpoint = "billing/run-charges";
+    const uniqueIds = [...new Set(runIds)];
+    const charges = [];
+    for (let start = 0; start < uniqueIds.length; start += RUN_CHARGES_BATCH_SIZE) {
+      const batch = uniqueIds.slice(start, start + RUN_CHARGES_BATCH_SIZE);
+      const res = await this.requestProductAnswer("POST", endpoint, { pipeline_run_ids: batch });
+      const answer = this.readObjectAnswer("POST", endpoint, res);
+      if (!Array.isArray(answer.items)) {
+        throw this.unreadableAnswer(
+          "POST",
+          `/${API_PREFIX2}/${endpoint}`,
+          res,
+          "run charges whose `items` is not an array"
+        );
+      }
+      charges.push(...answer.items);
+    }
+    return charges;
   }
   /** Open a Stripe checkout for a plan — `POST /v1/billing/checkout`. */
   async createCheckout(input) {
@@ -22109,6 +22408,8 @@ var PipelexApiClient = class {
    * (`request.invalid`), and a deployment without the route answers a `404`. An answer with no
    * non-empty string `uri` names no file, so it is an answer the SDK cannot read, an
    * `ApiResponseError` whose problem is `client.response_unreadable`, held with its links hidden.
+   * `input.workspace_id` names the workspace the file goes to, on a platform release that takes
+   * it, and is left out of the request when not given.
    * `uploadFile` and `prepareInputs` upload every file through this grant. See
    * `docs/input-preparation.md`.
    */
@@ -22134,8 +22435,8 @@ var PipelexApiClient = class {
    * convenience over {@link requestUploadGrant} and `uploadWithGrant`. Accepts `Blob`/`File`/`ArrayBuffer`/`Uint8Array`
    * in every runtime; a path string is Node-only (it fails instructively elsewhere).
    * The record guarantees `uri`, `contentType`, `size`, and `filename`. A `kind` and its
-   * `method_id` in the options record the upload as a method's test file, checked before the
-   * asset is read. Transport failures surface as the semantic input-preparation errors
+   * `method_id` in the options record the upload as a method's test file, and a `workspace_id`
+   * says which workspace it goes to, each checked before the asset is read. Transport failures surface as the semantic input-preparation errors
    * (rejected asset, refused test file, auth, unsupported capability, transport). See
    * `docs/input-preparation.md`.
    */
@@ -22549,32 +22850,41 @@ var PipelexApiClient = class {
     return archive;
   }
   /**
-   * Where the PDF preview of an Office file stands — `GET /v1/files/preview?uri=` — naming the file
-   * by its `pipelex-storage://` address. The platform converts Word, Excel and PowerPoint files and
-   * their OpenDocument and older counterparts (`docx`, `xlsx`, `pptx`, `doc`, `xls`, `ppt`, `odt`,
-   * `ods`, `odp`), chosen by the address's extension.
+   * Where a file's preview stands — `GET /v1/files/preview?uri=&format=` — naming the file by its
+   * `pipelex-storage://` address, whose extension decides what its preview is:
+   *
+   * - **An Office file's is a PDF of it**: Word, Excel and PowerPoint files and their OpenDocument
+   *   and older counterparts (`docx`, `xlsx`, `pptx`, `doc`, `xls`, `ppt`, `odt`, `ods`, `odp`).
+   * - **A recording's is a copy to listen to**, for one the caller's browser refused to play (`wav`,
+   *   `flac`, `ogg`, `oga`, `opus`, `m4a`, `aac`, `aif`, `aiff`, `caf`, `weba`, `webm`, `mka`,
+   *   `wma`, `3gp`, `3g2`, `amr`). It is the copy a run kept of the recording when there is one,
+   *   nearly always Ogg Opus, else an MP3 the platform makes: read its type from the `Content-Type`
+   *   the link answers. A browser may refuse the run's copy too, as Safari before 18.4 does Ogg
+   *   Opus: ask again with `options.format` `"mp3"`, which leaves that copy out. `format` changes
+   *   nothing for an Office file.
    *
    * **The answer is always a `200`: branch on `state`.** The platform never waits on a conversion:
    * the first ask queues one and answers `preparing` at once, and asking again queues nothing more,
    * so polling is safe (the Pipelex Studio polls for up to three minutes). `ready` carries `url`, a presigned
-   * `GET` of the PDF signed fresh on each read and valid for fifteen minutes, with its
+   * `GET` of the PDF or the copy signed fresh on each read and valid for fifteen minutes, with its
    * `url_expires_at`; it is a bearer capability, so keep it out of logs. `failed` carries
    * `failure`, `{ code, detail }`, which stands for a day from when it failed, asking again within
    * it answering the same failure. `unavailable` means the file gets no preview: a type that is not
-   * converted, a file over 50 MB, or an address holding nothing. The SDK has no waiting helper,
-   * since how long to wait and how to show it is the caller's.
+   * converted, an MP3 included, an Office file over 50 MB, a recording over 50 MiB, or an address
+   * holding nothing. The SDK has no waiting helper, since how long to wait and how to show it is the
+   * caller's.
    *
    * Throws `RequestArgumentError` for a `uri` that is not a non-empty string, before any request.
    * Throws `ApiResponseError`: `422` `pipelex.storage.uri_invalid` for a malformed address, `403`
    * `pipelex.org.mismatch` for another organization's, `422` `request.invalid` for an address over
-   * 512 characters, and `503` `runtime.unavailable`, `retry` `yes`, when the conversion could not
-   * be queued, so the same request can be sent again. An
+   * 512 characters or any `format` but `mp3`, and `503` `runtime.unavailable`, `retry` `yes`, when
+   * the conversion could not be queued, so the same request can be sent again. An
    * answer that is not a preview, an object with a known `state` and the members that state fills,
    * is an answer the SDK cannot read, thrown as an `ApiResponseError` whose body hides the link.
    */
-  async getFilePreview(uri) {
+  async getFilePreview(uri, options = {}) {
     const checkedUri = requireNonEmptyId(uri, "getFilePreview", STORAGE_URI_ARGUMENT);
-    const endpoint = `files/preview${productQuery({ uri: checkedUri })}`;
+    const endpoint = `files/preview${productQuery({ uri: checkedUri, format: options.format })}`;
     const res = withLinks(await this.requestProductAnswer("GET", endpoint, void 0));
     const answer = this.readObjectAnswer("GET", endpoint, res);
     const unreadable3 = (what) => this.unreadableAnswer("GET", `/${API_PREFIX2}/${endpoint}`, res, what);
@@ -22697,12 +23007,12 @@ var PipelexApiClient = class {
    * time-ordered index, so its cost is the page size rather than the size of
    * the history; a method with 100k runs answers as fast as one with 50. To
    * read further, pass the previous response's `nextCursor` back as
-   * `query.cursor`, with the same `methodId`, until it comes back `null`. A
+   * `query.cursor`, with the same filters, until it comes back `null`. A
    * cursor is bound to the list that issued it: the cursor of one method's runs
    * is refused on the organization's, and the other way round.
    *
    * The method is one filter among the others. `methodId` lists that method's
-   * runs; omitted, the page holds the organization's runs of every method. Each
+   * runs, or those of several methods; omitted, the page holds the organization's runs of every method. Each
    * row names its method (`method_id`), the version it ran (`method_version`)
    * and who started it (`created_by_user_id`), so a list across methods can name
    * each from the catalog and the organization's members.
@@ -22721,13 +23031,22 @@ var PipelexApiClient = class {
    * conditions, so a bounded page genuinely reads less. They are INSTANTS,
    * not days — see `ListRunsQuery`.
    *
-   * `createdBy: "me"` keeps the caller's own runs and `status` the runs in any of the given
-   * statuses, sent as `created_by=me` and one repeated `status=` parameter per status. The
-   * platform may apply either after its index read, so a filtered page can hold fewer runs than
-   * `limit`, or none, and still carry a `nextCursor`: an empty page is not the end, a `null`
-   * cursor is. An empty `status` list, or a name that is no `RunStatus`, is a
-   * `RequestArgumentError` before any request, and so is a `query` that is not an object, such as
-   * the method id a call written for the former `listRuns(methodId, query)` passes first.
+   * `createdBy` keeps the runs of the members it names, by user id or `"me"` for the caller,
+   * `methodVersion` those of the given versions, numbers or `"draft"`, `status` those in any of the
+   * given statuses, and `q` those whose run id contains the text. `methodId`, `createdBy`,
+   * `methodVersion` and `status` each take one value or a list, sent as one repeated parameter per
+   * value. The platform may apply any of them after its index read, so a filtered page can hold fewer
+   * runs than `limit`, or none, and still carry a `nextCursor`: an empty page is not the end, a
+   * `null` cursor is. An empty list of any of the four, a `methodVersion` that is neither a positive
+   * integer nor `"draft"`, or a `status` that is no `RunStatus`, is a `RequestArgumentError` before
+   * any request, and so is a `query` that is not an object, such as the method id a call written for
+   * the former `listRuns(methodId, query)` passes first.
+   *
+   * `include: "facets"`, with exactly one `methodId`, adds `facets` to the page: how many runs the
+   * method has, how many the filters keep, and how many each choice of version, member, status and
+   * date would show, the date choices being the instants of `facetCreatedFrom`. See `RunListFacets`.
+   * A platform that does not serve them leaves `facets` out; facets that are not the counts declared
+   * are an answer the SDK cannot read, thrown as an `ApiResponseError`.
    *
    * `methodId` is a bare catalog id: the history files the runs of every
    * version and of the draft together under it, so `mt_…@3` names no history of
@@ -22742,16 +23061,35 @@ var PipelexApiClient = class {
   async listRuns(query = {}) {
     checkRunListQuery("listRuns", query);
     const search = productQuery({
-      method_id: query.methodId,
+      method_id: oneOrMoreFilter("listRuns", "methodId", query.methodId),
       created_from: query.createdFrom,
       created_to: query.createdTo,
-      created_by: query.createdBy,
+      created_by: oneOrMoreFilter("listRuns", "createdBy", query.createdBy),
       status: runStatusFilter(query.status),
+      method_version: methodVersionFilter("listRuns", query.methodVersion),
+      q: query.q,
+      include: askedValues("listRuns", "include", query.include),
+      facet_created_from: askedValues("listRuns", "facetCreatedFrom", query.facetCreatedFrom),
       limit: query.limit,
       cursor: query.cursor
     });
-    const page = await this.requestPage(`runs${search}`);
-    return { items: page.items.map(withCheckedProblem), nextCursor: page.nextCursor };
+    const endpoint = `runs${search}`;
+    const { res, page, items, nextCursor } = await this.requestPageAnswer(endpoint);
+    const runs = {
+      items: items.map(withCheckedProblem),
+      nextCursor
+    };
+    const { facets } = page;
+    if (facets === void 0 || facets === null) return runs;
+    if (!isRunListFacets(facets)) {
+      throw this.unreadableAnswer(
+        "GET",
+        `/${API_PREFIX2}/${endpoint}`,
+        res,
+        "a page whose `facets` are not the counts of a run list's filters"
+      );
+    }
+    return { ...runs, facets };
   }
   /**
    * Every run the query selects, streamed — follows the cursor for you.
@@ -22775,20 +23113,32 @@ var PipelexApiClient = class {
    * when to stop, and only one page is ever in memory. If you truly want an
    * array, `Array.fromAsync` makes that your explicit choice.
    *
-   * It keeps going **through an empty page that carries a cursor**: under `createdBy` or
-   * `status` such a page means "nothing matched in the slice just read", not "done". It stops on
+   * It keeps going **through an empty page that carries a cursor**: under any filter but the
+   * dates such a page means "nothing matched in the slice just read", not "done". It stops on
    * a `null` cursor or on a cursor the server failed to advance, and throws
    * `PagingNotTerminatingError` past a page ceiling no real history reaches.
    *
-   * Takes the query `listRuns` takes, the cursor aside, and sends it with every page: with a
-   * `methodId`, that method's runs; without one, the organization's runs of every method. A
-   * `query` that is not an object, such as the method id a call written for the former
+   * Takes the filters `listRuns` takes and sends them with every page: with a `methodId`, that
+   * method's runs; without one, the organization's runs of every method. The query is copied at the
+   * call, its lists included, so changing it while iterating changes no page. **It never asks for the
+   * facets**, which it would have nowhere to yield: its query has no `include` and no
+   * `facetCreatedFrom`, and one that carries them all the same sends neither. Read them with
+   * `listRuns`. A `query` that is not an object, such as the method id a call written for the former
    * `iterateRuns(methodId)` passes, is a `RequestArgumentError` thrown at the call, before the
    * iterator exists.
    */
   iterateRuns(query = {}) {
     checkRunListQuery("iterateRuns", query);
-    return followCursor("listRuns", (cursor) => this.listRuns({ ...query, cursor }));
+    const filters = {
+      ...query,
+      methodId: ownList(query.methodId),
+      createdBy: ownList(query.createdBy),
+      status: ownList(query.status),
+      methodVersion: ownList(query.methodVersion),
+      include: void 0,
+      facetCreatedFrom: void 0
+    };
+    return followCursor("listRuns", (cursor) => this.listRuns({ ...filters, cursor }));
   }
   /**
    * The whole record for one run — `GET /v1/runs/{id}`.
@@ -22959,6 +23309,7 @@ var PipelexApiClient = class {
     const api = buildApiRunExtensions(options);
     const hosted = buildHostedRunExtensions(options);
     const webhooks = buildCallbackUrls(call, options);
+    const workspace = buildRunWorkspace(call, options);
     const forms = protocolTreeForms(call, options);
     const treeForms = treeFormsGiven(forms);
     if (!options.pipe_code && treeForms.length === 0 && Object.keys(api).length === 0 && Object.keys(hosted).length === 0 && Object.keys(extensions).length === 0) {
@@ -22969,15 +23320,15 @@ var PipelexApiClient = class {
     }
     assertMethodRefPairsWithNothing(options, treeForms);
     assertLinkageMethodIdIsBare(options, treeForms);
-    return { forms, extensions, api, hosted, webhooks };
+    return { forms, extensions, api, hosted, webhooks, workspace };
   }
   /**
    * Blocking `POST /v1/execute` adapted onto `RunResults` — the bare-runner
    * path. Forwards every protocol field PLUS every extension surface: the
    * runner-resolved `method_ref`, the run's `callback_urls`, the hosted
-   * `method_id`, and the generic `extra` passthrough. An extension-only call (`{ extra }` with no
-   * pipe_code/bundle) or a vendor selector riding `extra` must survive this
-   * path, not just the durable one — a `method_ref` run must run the same
+   * `method_id` and `workspace_id`, and the generic `extra` passthrough. An
+   * extension-only call (`{ extra }` with no pipe_code/bundle) or a vendor
+   * selector riding `extra` must survive this path, not just the durable one — a `method_ref` run must run the same
    * fetched package here, and a hosted `method_id` must reach the server too,
    * so a runner that cannot resolve it says so (Rule 4) instead of the client
    * silently dropping it.
@@ -23001,6 +23352,7 @@ var PipelexApiClient = class {
         // A runner calls the run's webhooks once the blocking run has ended, as the platform does.
         callback_urls: options.callback_urls ?? void 0,
         method_id: options.method_id ?? void 0,
+        workspace_id: options.workspace_id ?? void 0,
         extra: options.extra ?? void 0
       },
       signal,
@@ -23058,7 +23410,7 @@ var PROTOCOL_REQUEST_KEYS = [
   "files"
 ];
 var PIPELEX_API_REQUEST_KEYS = ["method_ref", "callback_urls"];
-var HOSTED_REQUEST_KEYS = ["method_id"];
+var HOSTED_REQUEST_KEYS = ["method_id", "workspace_id"];
 var CLIENT_ONLY_KEYS = ["directory", "contents", "tree", "bundleMain"];
 var RESERVED_EXTRA_KEYS = /* @__PURE__ */ new Set([
   ...PROTOCOL_REQUEST_KEYS,
@@ -23111,6 +23463,7 @@ function runRequestBody2(call, options, files, parts) {
     ...parts.api,
     ...parts.webhooks,
     ...parts.hosted,
+    ...parts.workspace,
     ...parts.extensions
   };
 }
@@ -23184,6 +23537,16 @@ function buildCallbackUrls(call, options) {
 function buildHostedRunExtensions(options) {
   const methodId = nonEmptyString3(options.method_id);
   return methodId === void 0 ? {} : { method_id: methodId };
+}
+function buildRunWorkspace(call, options) {
+  const fault2 = workspaceIdFault(options.workspace_id);
+  if (fault2 !== void 0) {
+    throw new RequestArgumentError(
+      `${call}() takes workspace_id as a workspace's id, a non-empty string; got ${fault2.got}.`,
+      { problem: argumentInvalidProblem("workspace_id", fault2.reason) }
+    );
+  }
+  return options.workspace_id == null ? {} : { workspace_id: options.workspace_id };
 }
 function protocolTreeForms(call, options) {
   if (options.tree != null) checkedTreeSource(call, options.tree);
@@ -23331,6 +23694,18 @@ function methodReadFault(method) {
     return "read as another organization's public method whose `latest_published` is not an object";
   }
   return null;
+}
+function isRunListFacets(facets) {
+  if (!isPlainObject(facets) || typeof facets.is_exact !== "boolean") return false;
+  const counts = [facets.total, facets.matched];
+  const choices = [facets.versions, facets.created_by, facets.statuses, facets.created_from];
+  return counts.every(
+    (count) => isPlainObject(count) && Number.isInteger(count.count) && typeof count.is_exact === "boolean"
+  ) && choices.every(
+    (list) => Array.isArray(list) && list.every(
+      (choice) => isPlainObject(choice) && typeof choice.value === "string" && Number.isInteger(choice.count)
+    )
+  );
 }
 function isPositiveInteger(value) {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 1;

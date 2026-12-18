@@ -8,7 +8,7 @@ import pytest
 
 from scripts.gen_skill_docs import load_target_config, resolve_output_dir
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 REPO_ROOT = Path(__file__).parents[2]
 
 # The skills whose references route the user to another skill, each with one such hand-off.

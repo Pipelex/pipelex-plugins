@@ -30,9 +30,9 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
 
-Fix the **input concept(s)**, the **output concept** and the **description**, and specify every boundary concept fully now. Shape each concept from all its known consumers: it must be structured if any consumer field-reads it (`$x.field`, a construct's `from`), else it can stay simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
+Fix the **input concept(s)**, the **output concept** and the **description**, specifying every boundary concept fully. Shape each concept from its known consumers: structured if any consumer field-reads it (`$x.field`, a construct's `from`), else simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
-**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning rather than refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** Discuss only genuine ambiguity, or when asked to collaborate.
+**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning, never refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** It may open its input files for exact values. Discuss only genuine ambiguity, or on request.
 
 ### 2. Resolve the bundle home before writing
 

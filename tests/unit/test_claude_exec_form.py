@@ -17,8 +17,10 @@ HOOK_ARG = "${CLAUDE_PLUGIN_ROOT}/hooks/check-mthds.mjs"
 def tree(tmp_path: Path) -> Path:
     """The repository's targets and the built Claude plugin's manifest and hooks, the bundle left out."""
     shutil.copytree(REPO_ROOT / "targets", tmp_path / "targets")
-    shutil.copytree(REPO_ROOT / "pipelex-code" / ".claude-plugin", tmp_path / "pipelex-code" / ".claude-plugin")
-    shutil.copytree(REPO_ROOT / "pipelex-code" / "hooks", tmp_path / "pipelex-code" / "hooks", ignore=shutil.ignore_patterns("check.mjs"))
+    shutil.copytree(REPO_ROOT / "pipelex-code-claude" / ".claude-plugin", tmp_path / "pipelex-code-claude" / ".claude-plugin")
+    shutil.copytree(
+        REPO_ROOT / "pipelex-code-claude" / "hooks", tmp_path / "pipelex-code-claude" / "hooks", ignore=shutil.ignore_patterns("check.mjs")
+    )
     return tmp_path
 
 
@@ -56,12 +58,12 @@ class TestClaudeExecForm:
         ],
     )
     def test_a_shell_form_or_a_missing_script_is_refused(self, tree: Path, file: str, old: str, new: str, expected: str) -> None:
-        _edit(tree / "pipelex-code" / file, old, new)
+        _edit(tree / "pipelex-code-claude" / file, old, new)
         errors = check_claude_exec_form(tree)
         assert any(expected in error for error in errors), errors
 
     def test_a_manifest_without_user_config_is_held_to_the_same_form(self, tree: Path) -> None:
-        manifest_path = tree / "pipelex-code" / ".claude-plugin" / "plugin.json"
+        manifest_path = tree / "pipelex-code-claude" / ".claude-plugin" / "plugin.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         del manifest["userConfig"]
         manifest["mcpServers"]["pipelex-code"] = {"type": "stdio", "command": "npx", "args": ["-y", "@pipelex/code-mcp@latest"]}
@@ -70,10 +72,10 @@ class TestClaudeExecForm:
         assert any("the `pipelex-code` server is not started" in error for error in errors), errors
 
     def test_an_unreadable_hooks_file_is_left_to_other_checks(self, tree: Path) -> None:
-        (tree / "pipelex-code" / "hooks" / "hooks.json").write_text("{", encoding="utf-8")
+        (tree / "pipelex-code-claude" / "hooks" / "hooks.json").write_text("{", encoding="utf-8")
         assert check_claude_exec_form(tree) == []
 
     def test_the_manifest_names_the_shipped_launcher(self) -> None:
-        manifest = json.loads((REPO_ROOT / "pipelex-code" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        manifest = json.loads((REPO_ROOT / "pipelex-code-claude" / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         assert manifest["mcpServers"]["pipelex-code"]["command"] == "node"
         assert manifest["mcpServers"]["pipelex-code"]["args"] == [LAUNCHER_ARG]

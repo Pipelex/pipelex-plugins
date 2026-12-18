@@ -25,7 +25,7 @@ Reports the version the workshop is actually serving, from npm or a local build,
 
 `targets/defaults.toml` `[vars.mcp_server]` is the **single source of truth** for the workshop the plugin ships. `make build` fans it out to every generated artifact:
 
-- `pipelex-code/.claude-plugin/plugin.json` and `pipelex-code-codex/.codex-plugin/plugin.json` — the `mcpServers.pipelex-code` entry the harness spawns (on Claude, through `node` running the `hooks/launch-pipelex-code-mcp.mjs` launcher, whose `const COMMAND` and `const ARGS` lines carry the command)
+- `pipelex-code-claude/.claude-plugin/plugin.json` and `pipelex-code-codex/.codex-plugin/plugin.json` — the `mcpServers.pipelex-code` entry the harness spawns (on Claude, through `node` running the `hooks/launch-pipelex-code-mcp.mjs` launcher, whose `const COMMAND` and `const ARGS` lines carry the command)
 - `pipelex-code-vibe/mcp/vibe-mcp.toml` — the `[[mcp_servers]]` fragment Vibe users copy into `~/.vibe/config.toml`, since Vibe has no manifest
 - every MCP-backed `SKILL.md` across all three targets — their "server isn't connected" line renders `{{ mcp_server.command }} {{ mcp_server.args | join(" ") }}`, so the quoted launcher tracks the config automatically
 
@@ -56,7 +56,7 @@ When the user invokes this skill without naming a target, report current state a
 3. **Console** — the version Production should serve, and the probe that shows it is up, both as "The hosted console" says. The console has a release track of its own, so never compare it with npm `latest`.
 4. **Local checkout version** — `node -p "require('../pipelex-code-mcp/package.json').version"`, the root manifest npm publishes as `@pipelex/code-mcp`. `undefined` means the checkout predates the move to one package and needs a pull before anything else. A version behind npm `latest` means the checkout needs a pull. A version equal to it is the ordinary case on `dev`, since the version moves only at a release: what the checkout has that npm lacks is listed under `## [Unreleased]` in `../pipelex-code-mcp/CHANGELOG.md`, and an empty section there means the local source tests nothing new.
 5. **Local build** — does `../pipelex-code-mcp/dist/main.js` exist, and is it stale? The bundle inlines everything under `src/`, and its handshake reports the version the root manifest had at build time, so it lags whenever those sources or that manifest are newer: `find ../pipelex-code-mcp/src ../pipelex-code-mcp/package.json -type f \( -name '*.ts' -o -name package.json \) ! -name '*.test.ts' ! -name '*.e2e.ts' -newer ../pipelex-code-mcp/dist/main.js` printing anything means the build lags. A lagging build matters only to a running session or a Vibe entry: the make targets rebuild before they start.
-6. **Leaked dev state** — `git diff --stat targets/defaults.toml` and `git status --porcelain pipelex-code/ pipelex-code-codex/ pipelex-code-vibe/`. If the declared source is not `npm-latest`, lead with that: the tree is carrying a hand-made switch.
+6. **Leaked dev state** — `git diff --stat targets/defaults.toml` and `git status --porcelain pipelex-code-claude/ pipelex-code-codex/ pipelex-code-vibe/`. If the declared source is not `npm-latest`, lead with that: the tree is carrying a hand-made switch.
 7. **The local copies** — `make claude-local-mcp` renders one copy of the plugin per workshop, under `.local-mcp/<key>/pipelex-code/`, and the `const COMMAND` and `const ARGS` lines of each copy's `hooks/launch-pipelex-code-mcp.mjs` say which workshop it spawns. They are ignored by git and never shipped, so they are information, not dev state to clean up; deleting `.local-mcp/` while no session runs from it loses nothing.
 
 Present it as a short table, not prose. The useful signal is usually a *mismatch* — declared source vs what npm serves vs what the local build contains — so state plainly whether they agree, and if the user is on `npm-latest` and the checkout's workshop version equals npm `latest` with nothing under `## [Unreleased]`, say there is nothing to bump.
@@ -79,7 +79,7 @@ Prefer `git show origin/main:targets/defaults.toml` as the reference for what ac
 
 Read that reference, but restore by **editing the two fields back**, not by copying the whole file over `targets/defaults.toml`. Concurrent sessions may share this checkout and a whole-file copy silently discards their unrelated edits — including a `user_config` or `env_vars` change someone is mid-way through.
 
-Verify the generated outputs came back clean: `git status --porcelain targets/defaults.toml pipelex-code/ pipelex-code-codex/ pipelex-code-vibe/` should be empty if the switch was the only local change. If it isn't, show what remains rather than assuming it is unrelated.
+Verify the generated outputs came back clean: `git status --porcelain targets/defaults.toml pipelex-code-claude/ pipelex-code-codex/ pipelex-code-vibe/` should be empty if the switch was the only local change. If it isn't, show what remains rather than assuming it is unrelated.
 
 ## Changing the shipped default
 

@@ -11,7 +11,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexExplainSkillShape:
@@ -27,8 +27,8 @@ class TestPipelexExplainSkillShape:
 
     REPO_ROOT = Path(__file__).parents[2]
     # Rendered rather than copied since the workspace form joined it (docs/build-targets.md, "Rendered
-    # references"): the prod target's rendering is the disk form every in-repo target ships.
-    REFERENCES_DIR = REPO_ROOT / "pipelex-code" / "skills" / "pipelex-explain" / "references"
+    # references"): the claude target's rendering is the disk form every in-repo target ships.
+    REFERENCES_DIR = REPO_ROOT / "pipelex-code-claude" / "skills" / "pipelex-explain" / "references"
     SHIPPED = ("not-on-disk.md",)
 
     def render(self, target_name: str) -> str:
@@ -107,7 +107,7 @@ class TestPipelexExplainSkillShape:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_every_target_ships_the_reference_byte_for_byte(self, target_name: str) -> None:
-        """The committed target copies are the ones a user installs, so compare each against the prod target's:
+        """The committed target copies are the ones a user installs, so compare each against the claude target's:
         the disk form, the same on every harness."""
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
         installed = resolve_output_dir(self.REPO_ROOT, config.source) / "skills" / "pipelex-explain" / "references"
@@ -128,7 +128,7 @@ class TestPipelexExplainSkillShape:
         assert "# Explain an MTHDS method" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"{CLAUDE_TOOL_PREFIX}mthds_get_method" in body
         else:
             assert "mcp__" not in body

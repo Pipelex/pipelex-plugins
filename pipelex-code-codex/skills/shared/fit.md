@@ -25,7 +25,7 @@ Each row names the pipe that does it, whose section of the MTHDS reference is th
 | Route a case by a condition | `PipeCondition` | It sends each case down the branch its condition selects. |
 | Do several things at once | `PipeParallel` | It runs independent steps side by side. |
 | Fill a template | `PipeCompose` | It assembles a message, a text or an HTML page from the values earlier steps produced; a file is `PipeDocGen`'s. |
-| Run custom Python | `PipeFunc` | It is experimental on the hosted platform, where it runs with no network, so a first candidate does without it. |
+| Run custom Python | `PipeFunc` | It is experimental on the hosted platform, where it runs with no network, so a first candidate does without it, unless it needs exact values from a file of its inputs, such as given cells of a workbook, which a `PipeFunc` opens and reads with no model. |
 
 **What the table does not name, a method does not do.** A connection to the builder's own systems, memory from one run to the next, a schedule, or an action such as sending an email belongs to a carrier, below.
 

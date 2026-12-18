@@ -16,6 +16,10 @@ Modify an existing MTHDS method bundle. This skill applies the first kind of cha
 - **`pipelex_draft_validate`** is required: it proves every edit.
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
+- **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md](../shared/branded-documents.md) says when you may.
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **`pipelex_draft_inputs_template`** is needed only by Step 6, when the edit could have touched the input template. **`pipelex_list_models`** serves a model change in Step 4, and its absence is no stop: the model references say what to do without it.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
@@ -36,9 +40,9 @@ Automatic for clear, specific changes: state the planned edits in one line and p
 
 ### Step 1: Read the bundle
 
-**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in `pipelex-build`. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
+**The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in [`pipelex-build`](../pipelex-build/SKILL.md): open it. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
-Read **every** `.mthds` file of the bundle directory outside `runs/` — the root, usually `main.mthds`, carries the `domain` header, `description` and `main_pipe`; module files carry the pipes and concepts — and find where the change lands.
+Read **every** `.mthds` file of the bundle directory outside `runs/` — the root, usually `main.mthds`, carries the `domain` header, `description` and `main_pipe`; module files carry the pipes and concepts — and the method's `METHODS.toml`, if there is one at the bundle's top, and find where the change lands.
 
 ### Step 2: Classify the change
 
@@ -53,17 +57,18 @@ Validate the whole bundle **before editing**: call `pipelex_draft_validate` on t
 
 ### Step 4: Apply the edits
 
-Before editing a construct you have not touched recently, read [the MTHDS reference](../shared/writing-mthds.md). A rename is done only when **no stale reference remains**: search the whole bundle for the old code.
+Before editing a construct you have not touched recently, read [the MTHDS reference](../shared/writing-mthds.md). A rename is done only when **no stale reference remains**: search `METHODS.toml` and the whole bundle for the old code.
 
-- **Rename a pipe**: the `[pipe.<code>]` table header, every step or branch reference in controllers, and `main_pipe` in the root if it names this pipe.
+- **Rename a pipe**: the `[pipe.<code>]` table header, every step or branch reference in controllers, `main_pipe` in the root if it names this pipe, and, where `METHODS.toml` names it, its `main_pipe` and the `[exports.<domain>]` list of the pipe's domain. A renamed domain renames that table too.
 - **Rename a concept**: the declaration, every `inputs`/`output` mention, `refines` references, `concept` fields inside structures, and field-reads in prompts (a `$var.field` stays keyed to the *variable*, but construct `from` paths and concept-typed fields name the concept).
 - **Rename an input variable**: the pipe's `inputs` key and every `$var` / `@var` in its prompts. On the **main pipe** the client-facing template keys change, so Step 6 is mandatory.
 - **Update a prompt**: the prose is free, but every `$var` / `@var` it references must still exist in the pipe's `inputs`.
 - **Change a model reference**: read [the model references](../shared/writing-mthds-llm.md#model-references) before writing one: they say when to leave `model` out, and how to look a reference up and check it with `pipelex_list_models`.
+- **Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**, read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**, and a styled or branded look is the Pipelex Studio's to build.
 
 ### Step 5: Re-validate
 
-Same whole-bundle `pipelex_draft_validate` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds-docgen.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is written but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
+Same whole-bundle `pipelex_draft_validate` call as Step 3. The bar is the **baseline verdict restored**: `is_valid: true`, and the runnable or scaffold state unchanged (a renamed pending signature renames its backlog entry; nothing else in the pending set moves). **A stale `METHODS.toml` still validates**, so after a rename repeat Step 4's search: no reference to the renamed item may keep its old name. The same name in another domain, or on another pipe's input, is not one. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds-docgen.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false` the failure is in your edit: use the summary's locators, fix, re-validate. On `status: "error"` the edit is applied but **unproven** — never report it as done: tell the user it is written but could not be validated, and offer to restore the pre-edit content you still hold from Step 1, or to retry once the server is reachable again.
 
 ### Step 6: Inputs refresh check
 
@@ -77,7 +82,7 @@ State what changed (files and constructs), give the verdict line from the summar
 
 **Every write and edit landed in the method's draft as it was made, so there is nothing to save.** **Never publish on your own**: `pipelex_publish_method` makes the draft the version every caller of the bare id runs, so call it only when the user asks to publish.
 
-**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**: when the same request asked to publish, publish first, as `pipelex-build`'s step 4 says; then call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws the method's graph and the run form, send the user to the form, and stop there. The user gives the inputs in the form and starts the run: never start one yourself, and never list or ask for the inputs. Where the host shows no form, do as `pipelex-build`'s step 3 says.
+**Once the verdict is runnable, show the draft now, whether or not the user asked to try it**, and before any publish or code the same request asked for, which come next, as `pipelex-build`'s steps 4 and 5 say. Call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws its graph and the run form, send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes.
 
 ## Stops
 

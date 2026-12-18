@@ -1,0 +1,12 @@
+[plugin]
+name = "pipelex-code"
+version = "0.30.0"
+description = "Build and run AI methods from your agent with Pipelex: skills that write them in MTHDS, a hook that checks every edit, and the Pipelex tools."
+source = "pipelex-code-claude/"
+
+[vars]
+# Inherits all defaults from defaults.toml.
+# Override any variable here to change it for this target only.
+
+# [skills]
+# include = []  # omitted = all skills

@@ -12,6 +12,10 @@ The one entry point for a method's inputs, up to run-ready ones.
 - **`pipelex_draft_inputs_template`** is required: never hand-derive the template from the `.mthds` source.
 - **If the tool is absent from this session**, STOP. When `pipelex_list_methods` is there, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that building takes a member's role, which an admin of their organization gives. Otherwise the Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim. Never silently improvise a template.
+- **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
+- **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md](../shared/branded-documents.md) says when you may.
+- **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
+- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 - **`pipelex_list_methods`** and **`pipelex_list_files`** are optional: without the first, ask for a saved method's `mt_…` id.
 
@@ -22,7 +26,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 ## Guards
 
 - **The template is authoritative**: fill its values; never invent shapes it doesn't have.
-- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or the route that `pipelex_show_method` names where the host shows no form.
+- **A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**: a file gets one only through the run form, or, where no form is drawn, as [`pipelex-run`](../pipelex-run/SKILL.md) says.
 - **A share link to a private drive or workspace (Google Drive, OneDrive, SharePoint, Notion) is not a document**: a run fetches it without the user's sign-in, so download or export it first.
 
 ## Process
@@ -33,7 +37,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 
 ### 2. The template
 
-Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: false`**. It resolves the declared `main_pipe`; for another, pass `pipe_ref` as a qualified `domain.pipe_code`. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: false`**. It resolves the entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
 
 ### 3. The strategy
 
@@ -47,8 +51,8 @@ Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: fals
 | No clear signal (e.g. right after `pipelex-design`) | **Template**, then offer to populate |
 
 - **Template**: replace each file-ish mock URL (an `https://` URL on a `.invalid` host) with `"<VARNAME-url>"`, show it, and offer synthetic values or the user's own. **A question about what the method needs is answered by showing the template, never by saving it.**
-- **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, and say so.
-- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-build`'s try step says: picked again in the run form, or, where the host shows no form, through the route that `pipelex_show_method` names.
+- **Synthetic**: fill each text, number and choice with made-up values shaped like the real ones. **A file input is never made up here**: nothing here makes or uploads a file, so leave it for the run form, where the user gives one, or where none is drawn for [`pipelex-run`](../pipelex-run/SKILL.md) to ask for, and say so.
+- **User data**: a value the user gives fills its input as given. A file attached to this conversation reaches a run only as `pipelex-run` says: picked again in the run form, or, where no form is drawn, through the routes it names.
 - **Mixed**: the user's values first, then synthetic values for what they leave empty.
 - **The team's files**: read [team-files.md](../shared/team-files.md) before asking for a file, or for one named but not at hand.
 
@@ -60,12 +64,12 @@ Fill the step 2 template in place, a composite native's fields included ([native
 
 ### 5. Hand over
 
-Say what is ready, which placeholders are left, and which file inputs wait for the run form. **Never start a run here**: a run spends inference credit, and the user starts it from the run form. **Once `inputs.json` is saved, show the draft again**, even when its form is already on screen, since a form drawn before the save is not prefilled: call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there.
+Say what is ready, which placeholders are left, and which file inputs wait for the run. **Never start a run here**: a run spends inference credit, and the user starts it from the run form, or where none is drawn on a yes to the run `pipelex-run` makes in the conversation. **Once `inputs.json` is saved, show the draft again**, even when its form is already on screen, since a form drawn before the save is not prefilled: call `pipelex_show_method` with `method_id: "mt_…@draft"`, send the user to the form, and stop there. Where none is drawn, offer that run instead, and stop there.
 
 ## Stops
 
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary; `pipelex-design` repairs the method first, then retry |
-| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |

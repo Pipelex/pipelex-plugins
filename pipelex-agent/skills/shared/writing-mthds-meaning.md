@@ -163,7 +163,7 @@ verdict = { description = "What to do with the clause", required = true, hints =
 
 ### 12d. Input slot tables
 
-Beside `concept` and `description` (section 5), a slot table takes `hints`, and, only when its concept holds a plain value as 12b defines it, the contract facts and `choices`:
+A `[pipe.<name>.inputs]` table goes after every key of its pipe, `prompt` and `output` included: in TOML, a key written below it belongs to the inputs table. Beside `concept` and `description` (section 5), a slot table takes `hints`, and, only when its concept holds a plain value as 12b defines it, the contract facts and `choices`:
 
 ```toml
 [pipe.review_quote.inputs]
@@ -203,7 +203,7 @@ An operator whose output is an `Image`, a `Document` or an `Audio` may name the 
 
 ### 12h. The result line and example inputs
 
-Two meaning keys live in the method's `METHODS.toml` manifest rather than in a bundle, both under `[package]` and both requiring its `main_pipe`, which Pipelex also wants listed in the manifest's exports:
+Two meaning keys live in the method's `METHODS.toml` manifest rather than in a bundle, both under `[package]` and both requiring its `main_pipe`, which a domain of the manifest's exports must list:
 
 ```toml
 [package]
@@ -219,6 +219,6 @@ result_line   = "{{ output.verdict | capitalize }} · {{ output.findings | selec
 pipes = ["review_quote"]
 ```
 
-- **`result_line`** words a finished run in one line, for a run history, a notification or a link's preview. It is a Jinja2 template whose one free variable is `output`, the main pipe's output, an object for a single value and an array for a list; the `$` and `@` shorthands mean nothing in it, and it keeps to `if`, `for`, `set` and common filters such as `length`, `selectattr`, `sum`, `round` and `join`. A manifest without `[exports.<domain>]` listing the main pipe is ignored by Pipelex with a warning, its `result_line` with it.
+- **`result_line`** words a finished run in one line, for a run history, a notification or a link's preview. It is a Jinja2 template whose one free variable is `output`, the main pipe's output, an object for a single value and an array for a list; the `$` and `@` shorthands mean nothing in it, and it keeps to `if`, `for`, `set` and common filters such as `length`, `selectattr`, `sum`, `round` and `join`. A manifest whose `main_pipe` no `[exports.<domain>]` lists is invalid: a run that names no pipe is refused, and its `result_line` is never used.
 - **Without one, the line is derived** from the output's enumeration field marked `part = "verdict"`: the chosen option's label for one record (`Negotiate`), or the records counted by option for a list, or for a record holding one list of such records (`3 Accept · 3 Negotiate`).
 - **`examples`** lists files of the method's folder, each holding one complete set of inputs for the main pipe, every value a stuff in the run's wire form (`{ concept, content }`, never a bare value), which every surface can offer as a try. A file named `inputs.json` is never one, and an example holds made-up data, never a real person's.

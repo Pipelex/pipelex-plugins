@@ -42,7 +42,7 @@ REPLACE_RECOVERY = (
 
 
 def _render(files: str, skills: list[str], selector: str = "method_dir") -> dict[Path, str]:
-    config = load_target_config(REPO_ROOT / "targets", "prod")
+    config = load_target_config(REPO_ROOT / "targets", "claude")
     overrides: dict[str, object] = {"files": files, "workspace": {"selector": selector}}
     template_vars: dict[str, TemplateVarValue] = merge_template_vars(config.template_vars, overrides)
     rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=skills, target_name=config.name)
@@ -62,7 +62,7 @@ def _section(body: str, heading: str) -> str:
 
 class TestFilesForms:
     def test_disk_is_the_default(self) -> None:
-        config = load_target_config(REPO_ROOT / "targets", "prod")
+        config = load_target_config(REPO_ROOT / "targets", "claude")
         assert config.template_vars["files"] == "disk"
 
     def test_another_value_is_refused(self) -> None:
@@ -110,10 +110,21 @@ class TestFilesForms:
         static = tmp_path / NOT_ON_DISK
         static.parent.mkdir(parents=True, exist_ok=True)
         static.write_text("# A stale copy\n", encoding="utf-8")
-        config = load_target_config(tmp_path / "targets", "prod")
+        config = load_target_config(tmp_path / "targets", "claude")
         with pytest.raises(SystemExit, match="produced both by a template"):
             build_target(tmp_path, config)
         assert not (tmp_path / config.source).exists(), "the refusal comes before the build writes or copies anything"
+
+    @pytest.mark.parametrize(
+        ("files", "selector", "shipped"), [("disk", "method_dir", False), ("workspace", "method_dir", False), ("workspace", "method_id", True)]
+    )
+    def test_a_reference_that_renders_empty_is_not_shipped(self, files: str, selector: str, shipped: bool) -> None:
+        """`pipelex-run`'s `files-in-chat.md` is the hosted form's alone: every other form, which links no such
+        reference, renders it empty, and the renderer then leaves it out rather than ship a file nothing names."""
+        rendered = _render(files, ["pipelex-run"], selector)
+        assert (Path("skills/pipelex-run/references/files-in-chat.md") in rendered) is shipped
+        links = "](references/files-in-chat.md)" in rendered[Path("skills/pipelex-run/SKILL.md")]
+        assert links is shipped
 
     def test_an_outside_target_replaces_the_template_rather_than_the_file(self, tmp_path: Path) -> None:
         """A static file at a rendered reference's path, which is how the build assistant's replacement of the

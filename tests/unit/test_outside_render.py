@@ -49,7 +49,7 @@ UPSTREAM_WATCHED = (
     "templates",
     "skills",
     "targets",
-    "pipelex-code",
+    "pipelex-code-claude",
     "pipelex-code-codex",
     "pipelex-code-vibe",
     "pipelex",
@@ -183,7 +183,7 @@ def _unknown_skill(target_file: Path) -> Path:
 
 
 def _in_repo_name(target_file: Path) -> Path:
-    return target_file.rename(target_file.with_name("prod.toml"))
+    return target_file.rename(target_file.with_name("claude.toml"))
 
 
 def _misspelled_table(target_file: Path) -> Path:
@@ -313,7 +313,7 @@ class TestOutsideRender:
             (_output_upstream, "overlaps pipelex-plugins itself"),
             (_unknown_layout, "[render] shared 'flat' is not a layout"),
             (_unknown_skill, "[skills] include names 'pipelex-nope', a skill that exists neither upstream nor"),
-            (_in_repo_name, "its name 'prod' is an in-repo target's"),
+            (_in_repo_name, "its name 'claude' is an in-repo target's"),
             (_misspelled_table, "unknown [render] key(s) pin"),
             (_claude_platform, "[vars] platform is 'claude': an outside target renders for 'agent-skills'"),
             (_defaulted_harness, "[vars] must set harness_name"),

@@ -116,6 +116,7 @@ def skill_tree(tmp_path: Path) -> Path:
         "team-files.md.j2",
         "file-roles.md.j2",
         "methods-dir.md.j2",
+        "branded-documents.md.j2",
     ]:
         (template_shared / name).write_text("# placeholder\n")
 
@@ -124,7 +125,7 @@ def skill_tree(tmp_path: Path) -> Path:
     skill_dir.mkdir()
     (skill_dir / "SKILL.md").write_text(VALID_FRONTMATTER)
 
-    _write_target_configs(tmp_path, {"prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
+    _write_target_configs(tmp_path, {"claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
     _write_plugin_json(tmp_path, "pipelex", "0.6.3", "pipelex")
     _write_marketplace_json(tmp_path, "0.6.3", [{"name": "pipelex", "source": "./pipelex"}])
 
@@ -135,7 +136,7 @@ class TestTargetPluginVersions:
     def test_versions_consistent(self, skill_tree: Path) -> None:
         errors, versions = check_target_plugin_versions(skill_tree)
         assert errors == []
-        assert versions == {"prod": "0.6.3"}
+        assert versions == {"claude": "0.6.3"}
 
     def test_version_mismatch(self, skill_tree: Path) -> None:
         _write_plugin_json(skill_tree, "pipelex", "0.6.0", "pipelex")
@@ -151,24 +152,24 @@ class TestTargetPluginVersions:
         assert "wrong-name" in errors[0]
 
     def test_missing_plugin_json(self, tmp_path: Path) -> None:
-        _write_target_configs(tmp_path, {"prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
+        _write_target_configs(tmp_path, {"claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
         errors = check_target_plugin_versions(tmp_path)[0]
         assert len(errors) == 1
         assert "not found" in errors[0]
 
     def test_mistral_vibe_reads_its_plugin_json_at_the_plugin_root(self, tmp_path: Path) -> None:
         """A Mistral Vibe target's Agent Plugins manifest sits at its output's root, not in a directory of its own."""
-        _write_target_configs(tmp_path, {"prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
+        _write_target_configs(tmp_path, {"claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
         _write_plugin_json(tmp_path, "pipelex", "0.6.3", "pipelex")
-        (tmp_path / "targets" / "mistral-vibe.toml").write_text(
+        (tmp_path / "targets" / "mistral.toml").write_text(
             '[plugin]\nname = "pipelex"\nversion = "0.6.3"\nsource = "pipelex-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n'
         )
-        assert check_target_plugin_versions(tmp_path)[0] == ["[mistral-vibe] plugin.json not found at pipelex-vibe/plugin.json"]
+        assert check_target_plugin_versions(tmp_path)[0] == ["[mistral] plugin.json not found at pipelex-vibe/plugin.json"]
         (tmp_path / "pipelex-vibe").mkdir()
         (tmp_path / "pipelex-vibe" / "plugin.json").write_text(PLUGIN_JSON_TEMPLATE.format(name="pipelex", version="0.6.3"))
         errors, versions = check_target_plugin_versions(tmp_path)
         assert errors == []
-        assert versions == {"prod": "0.6.3", "mistral-vibe": "0.6.3"}
+        assert versions == {"claude": "0.6.3", "mistral": "0.6.3"}
 
 
 class TestMatchedTargetVersions:
@@ -176,11 +177,11 @@ class TestMatchedTargetVersions:
         _write_target_configs(
             tmp_path,
             {
-                "prod": {"name": "pipelex", "version": "0.8.2", "source": "pipelex/"},
+                "claude": {"name": "pipelex", "version": "0.8.2", "source": "pipelex/"},
                 "codex": {"name": "pipelex", "version": "0.8.2", "source": "pipelex-codex/"},
             },
         )
-        (tmp_path / "targets" / "mistral-vibe.toml").write_text(
+        (tmp_path / "targets" / "mistral.toml").write_text(
             '[plugin]\nname = "pipelex-vibe"\nversion = "0.8.2"\nsource = "pipelex-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n'
         )
         assert check_matched_target_versions(tmp_path) == []
@@ -189,14 +190,14 @@ class TestMatchedTargetVersions:
         _write_target_configs(
             tmp_path,
             {
-                "prod": {"name": "pipelex", "version": "0.8.2", "source": "pipelex/"},
+                "claude": {"name": "pipelex", "version": "0.8.2", "source": "pipelex/"},
                 "codex": {"name": "pipelex", "version": "0.1.1", "source": "pipelex-codex/"},
             },
         )
         errors = check_matched_target_versions(tmp_path)
         assert len(errors) == 1
         assert "lockstep" in errors[0]
-        assert "prod=0.8.2" in errors[0]
+        assert "claude=0.8.2" in errors[0]
         assert "codex=0.1.1" in errors[0]
 
 
@@ -208,7 +209,7 @@ class TestMarketplacePlugins:
         _write_target_configs(
             skill_tree,
             {
-                "prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
+                "claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
                 "codex": {"name": "pipelex-extra", "version": "0.6.3", "source": "pipelex-extra/"},
             },
         )
@@ -218,7 +219,7 @@ class TestMarketplacePlugins:
         assert "missing from .claude-plugin/marketplace.json plugins array" in errors[0]
 
     def test_mistral_vibe_not_required_in_claude_marketplace(self, skill_tree: Path) -> None:
-        (skill_tree / "targets" / "mistral-vibe.toml").write_text(
+        (skill_tree / "targets" / "mistral.toml").write_text(
             '[plugin]\nname = "pipelex-vibe"\nversion = "0.6.3"\nsource = "pipelex-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n'
         )
         assert check_marketplace_plugins(skill_tree) == []
@@ -235,7 +236,7 @@ class TestMarketplacePlugins:
         assert "no matching Claude target config" in errors[0]
 
     def test_marketplace_version_cannot_lag_target_version(self, skill_tree: Path) -> None:
-        _write_target_configs(skill_tree, {"prod": {"name": "pipelex", "version": "0.6.4", "source": "pipelex/"}})
+        _write_target_configs(skill_tree, {"claude": {"name": "pipelex", "version": "0.6.4", "source": "pipelex/"}})
         _write_plugin_json(skill_tree, "pipelex", "0.6.4", "pipelex")
         errors = check_marketplace_plugins(skill_tree)
         assert len(errors) == 1
@@ -366,10 +367,10 @@ class TestVibeTargetArtifacts:
     VALID_MCP_FRAGMENT = '[[mcp_servers]]\nname = "pipelex-code"\ntransport = "stdio"\ncommand = ["npx"]\nargs = ["-y", "@pipelex/code-mcp@latest"]\n'
 
     def _vibe_target(self, tmp_path: Path, *, skill_prefix: str | None = "/pipelex-code:") -> Path:
-        """Write a prod + Mistral Vibe target pair with a valid native Vibe output, and return that output."""
-        _write_target_configs(tmp_path, {"prod": {"name": "pipelex-code", "version": "0.1.0", "source": "pipelex/"}})
+        """Write a claude + Mistral Vibe target pair with a valid native Vibe output, and return that output."""
+        _write_target_configs(tmp_path, {"claude": {"name": "pipelex-code", "version": "0.1.0", "source": "pipelex/"}})
         prefix_line = f'skill_prefix = "{skill_prefix}"\n' if skill_prefix is not None else ""
-        (tmp_path / "targets" / "mistral-vibe.toml").write_text(
+        (tmp_path / "targets" / "mistral.toml").write_text(
             f'[plugin]\nname = "pipelex-code"\nversion = "0.1.0"\nsource = "pipelex-code-vibe/"\n\n[vars]\nplatform = "mistral-vibe"\n{prefix_line}'
         )
         output = tmp_path / "pipelex-code-vibe"
@@ -392,7 +393,7 @@ class TestVibeTargetArtifacts:
         """The repository's own Vibe target, rendered from its templates, passes the check it ships under."""
         targets = tmp_path / "targets"
         shutil.copytree(self.REPO_ROOT / "targets", targets)
-        config = load_target_config(targets, "mistral-vibe")
+        config = load_target_config(targets, "mistral")
         for path, content in build_target(self.REPO_ROOT, config, dry_run=True).files.items():
             destination = tmp_path / path.relative_to(self.REPO_ROOT)
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -407,13 +408,13 @@ class TestVibeTargetArtifacts:
     def test_rejects_another_harness_manifest(self, tmp_path: Path, dirname: str) -> None:
         (self._vibe_target(tmp_path) / dirname).mkdir()
         assert check_vibe_target_artifacts(tmp_path) == [
-            f"[mistral-vibe] {dirname}/ found in Vibe output pipelex-code-vibe/, which Vibe would refuse as ambiguous"
+            f"[mistral] {dirname}/ found in Vibe output pipelex-code-vibe/, which Vibe would refuse as ambiguous"
         ]
 
     def test_rejects_an_mcp_json(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "mcp.json").write_text("{}")
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] mcp.json found in Vibe output pipelex-code-vibe/; it would start the workshop outside the project"
+            "[mistral] mcp.json found in Vibe output pipelex-code-vibe/; it would start the workshop outside the project"
         ]
 
     @pytest.mark.parametrize(
@@ -423,7 +424,7 @@ class TestVibeTargetArtifacts:
             ("$schema", "https://example.com/plugin.schema.json", "plugin.json must declare $schema"),
             ("name", "Pipelex", "plugin.json name 'Pipelex' is not a name Vibe accepts"),
             ("name", "pipe--lex", "plugin.json name 'pipe--lex' is not a name Vibe accepts"),
-            ("name", "other", "plugin.json name is 'other', targets/mistral-vibe.toml has 'pipelex-code'"),
+            ("name", "other", "plugin.json name is 'other', targets/mistral.toml has 'pipelex-code'"),
             ("author", {"name": "Pipelex", "twitter": "@pipelex"}, "plugin.json author carries twitter"),
             ("extensions", {"ai.mistral.vibe": "on"}, "extension must be an object"),
             ("extensions", {"ai.mistral.vibe": {"schemaVersion": 2}}, "extension must set schemaVersion = 1"),
@@ -448,7 +449,7 @@ class TestVibeTargetArtifacts:
 
     def test_a_missing_manifest_fails(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "plugin.json").unlink()
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] plugin.json is missing, not valid JSON, or not an object"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] plugin.json is missing, not valid JSON, or not an object"]
 
     @pytest.mark.parametrize(
         ("old", "new", "expected"),
@@ -476,39 +477,39 @@ class TestVibeTargetArtifacts:
 
     def test_the_plugin_hooks_file_declares_exactly_one_hook(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "ai.mistral.vibe" / "hooks.toml").write_text(self.VALID_HOOKS * 2)
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] ai.mistral.vibe/hooks.toml must declare exactly one [[hooks]] table"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] ai.mistral.vibe/hooks.toml must declare exactly one [[hooks]] table"]
 
     def test_a_plugin_hooks_file_past_vibes_size_limit_fails(self, tmp_path: Path) -> None:
         hooks = self._vibe_target(tmp_path) / "ai.mistral.vibe" / "hooks.toml"
         hooks.write_text(self.VALID_HOOKS + "#" * 65536 + "\n")
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] ai.mistral.vibe/hooks.toml is larger than the 65536 bytes Vibe reads from a plugin hooks file"
+            "[mistral] ai.mistral.vibe/hooks.toml is larger than the 65536 bytes Vibe reads from a plugin hooks file"
         ]
 
     def test_a_missing_plugin_hooks_file_fails(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "ai.mistral.vibe" / "hooks.toml").unlink()
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] ai.mistral.vibe/hooks.toml missing"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] ai.mistral.vibe/hooks.toml missing"]
 
     def test_rejects_the_hook_entry_the_user_appended(self, tmp_path: Path) -> None:
         """Vibe runs a user's hooks file beside the plugin's, under another name, so shipping the old entry checks each edit twice."""
         (self._vibe_target(tmp_path) / "hooks" / "vibe-hooks.toml").write_text(self.VALID_HOOKS)
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] hooks/vibe-hooks.toml found in Vibe output pipelex-code-vibe/; the hook ships in the plugin as "
+            "[mistral] hooks/vibe-hooks.toml found in Vibe output pipelex-code-vibe/; the hook ships in the plugin as "
             "ai.mistral.vibe/hooks.toml, and an entry appended to the user's hooks file would check each edit twice"
         ]
 
     def test_non_executable_script(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "hooks" / "check-mthds-vibe.sh").chmod(0o644)
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] hooks/check-mthds-vibe.sh is not executable"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] hooks/check-mthds-vibe.sh is not executable"]
 
     @pytest.mark.parametrize("filename", ["check-mthds.mjs", "launch-pipelex-code-mcp.mjs", "hooks.json", "codex-hooks.json"])
     def test_rejects_another_hook_artifact(self, tmp_path: Path, filename: str) -> None:
         (self._vibe_target(tmp_path) / "hooks" / filename).write_text("")
-        assert check_vibe_target_artifacts(tmp_path) == [f"[mistral-vibe] hooks/{filename} is not an artifact of the native Vibe plugin"]
+        assert check_vibe_target_artifacts(tmp_path) == [f"[mistral] hooks/{filename} is not an artifact of the native Vibe plugin"]
 
     def test_missing_mcp_fragment(self, tmp_path: Path) -> None:
         (self._vibe_target(tmp_path) / "mcp" / "vibe-mcp.toml").unlink()
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] mcp/vibe-mcp.toml missing"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] mcp/vibe-mcp.toml missing"]
 
     @pytest.mark.parametrize(
         ("fragment", "expected"),
@@ -532,12 +533,12 @@ class TestVibeTargetArtifacts:
     def test_the_skill_prefix_is_the_plugin_namespace(self, tmp_path: Path) -> None:
         self._vibe_target(tmp_path, skill_prefix="/")
         assert check_vibe_target_artifacts(tmp_path) == [
-            "[mistral-vibe] skill_prefix is '/', but Vibe names a plugin's skill /pipelex-code:<skill>, so a skill named another way is never found"
+            "[mistral] skill_prefix is '/', but Vibe names a plugin's skill /pipelex-code:<skill>, so a skill named another way is never found"
         ]
 
     def test_a_target_without_a_skill_prefix_fails(self, tmp_path: Path) -> None:
         self._vibe_target(tmp_path, skill_prefix=None)
-        assert check_vibe_target_artifacts(tmp_path) == ["[mistral-vibe] defines no skill_prefix, the prefix a skill names another skill by"]
+        assert check_vibe_target_artifacts(tmp_path) == ["[mistral] defines no skill_prefix, the prefix a skill names another skill by"]
 
 
 class TestCredentialWiring:
@@ -579,19 +580,29 @@ class TestCredentialWiring:
     @pytest.mark.parametrize(
         ("generated", "old", "new", "expected"),
         [
-            ("pipelex-code/.claude-plugin/plugin.json", '"userConfig"', '"userConfigGone"', "userConfig offers no `api_key` option"),
-            ("pipelex-code/.claude-plugin/plugin.json", '"sensitive": true', '"sensitive": false', "userConfig `api_key` is no longer sensitive"),
-            ("pipelex-code/.claude-plugin/plugin.json", '"${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"', '"-y"', "does not spawn"),
-            ("pipelex-code/.claude-plugin/plugin.json", '"command": "node"', '"command": "npx"', "does not spawn"),
-            ("pipelex-code/.claude-plugin/plugin.json", '"PIPELEX_PLUGIN_API_KEY"', '"PIPELEX_API_KEY"', "does not set PIPELEX_PLUGIN_API_KEY"),
+            ("pipelex-code-claude/.claude-plugin/plugin.json", '"userConfig"', '"userConfigGone"', "userConfig offers no `api_key` option"),
             (
-                "pipelex-code/hooks/check-mthds.mjs",
+                "pipelex-code-claude/.claude-plugin/plugin.json",
+                '"sensitive": true',
+                '"sensitive": false',
+                "userConfig `api_key` is no longer sensitive",
+            ),
+            ("pipelex-code-claude/.claude-plugin/plugin.json", '"${CLAUDE_PLUGIN_ROOT}/hooks/launch-pipelex-code-mcp.mjs"', '"-y"', "does not spawn"),
+            ("pipelex-code-claude/.claude-plugin/plugin.json", '"command": "node"', '"command": "npx"', "does not spawn"),
+            (
+                "pipelex-code-claude/.claude-plugin/plugin.json",
+                '"PIPELEX_PLUGIN_API_KEY"',
+                '"PIPELEX_API_KEY"',
+                "does not set PIPELEX_PLUGIN_API_KEY",
+            ),
+            (
+                "pipelex-code-claude/hooks/check-mthds.mjs",
                 "env.PIPELEX_API_KEY = process.env.CLAUDE_PLUGIN_OPTION_API_KEY;",
                 "// dropped",
                 "hooks/check-mthds.mjs: does not promote CLAUDE_PLUGIN_OPTION_API_KEY to PIPELEX_API_KEY",
             ),
             (
-                "pipelex-code/hooks/launch-pipelex-code-mcp.mjs",
+                "pipelex-code-claude/hooks/launch-pipelex-code-mcp.mjs",
                 "if (process.env.PIPELEX_PLUGIN_API_KEY) {",
                 "if (true) {",
                 "hooks/launch-pipelex-code-mcp.mjs: does not promote PIPELEX_PLUGIN_API_KEY to PIPELEX_API_KEY when it is non-empty",
@@ -620,17 +631,17 @@ class TestCredentialWiring:
 
 class TestResolveTargetVar:
     def test_default_value(self, skill_tree: Path) -> None:
-        assert resolve_target_var(skill_tree, "prod", "marketplace_name") == MARKETPLACE
+        assert resolve_target_var(skill_tree, "claude", "marketplace_name") == MARKETPLACE
 
     def test_override_value(self, skill_tree: Path) -> None:
-        (skill_tree / "targets" / "prod.toml").write_text(
+        (skill_tree / "targets" / "claude.toml").write_text(
             '[plugin]\nname = "pipelex"\nversion = "0.6.3"\nsource = "pipelex/"\n\n[vars]\nmarketplace_name = "custom"\n'
         )
-        assert resolve_target_var(skill_tree, "prod", "marketplace_name") == "custom"
+        assert resolve_target_var(skill_tree, "claude", "marketplace_name") == "custom"
 
     def test_missing_var(self, skill_tree: Path) -> None:
         with pytest.raises(ValueError, match="not defined"):
-            resolve_target_var(skill_tree, "prod", "nonexistent_var")
+            resolve_target_var(skill_tree, "claude", "nonexistent_var")
 
     def test_missing_target(self, skill_tree: Path) -> None:
         with pytest.raises(ValueError, match="not found"):
@@ -753,7 +764,7 @@ class TestSkillArgumentPlaceholders:
         _write_target_configs(
             skill_tree,
             {
-                "prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
+                "claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
                 "codex": {"name": "pipelex", "version": "0.6.3", "source": "pipelex-codex/"},
             },
         )
@@ -780,7 +791,7 @@ class TestVersionFloors:
     FLOORS = '[vars]\nmarketplace_name = "pipelex-plugins"\n\n[vars.floors]\npipelex_sdk_js = "0.18.0"\nnode = "22.12"\n'
 
     def _tree(self, tmp_path: Path, *, floors: str | None = None, typescript: str | None = None) -> Path:
-        _write_target_configs(tmp_path, {"prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
+        _write_target_configs(tmp_path, {"claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"}})
         (tmp_path / "targets" / "defaults.toml").write_text(self.FLOORS if floors is None else floors)
         skill_dir = tmp_path / "pipelex" / "skills" / "pipelex-integrate"
         skill_dir.mkdir(parents=True)
@@ -1055,6 +1066,7 @@ class TestSharedFilesExist:
                 "team-files.md.j2",
                 "file-roles.md.j2",
                 "methods-dir.md.j2",
+                "branded-documents.md.j2",
             ]
         )
 
@@ -1073,7 +1085,7 @@ class TestNoTemplatesInOutput:
         _write_target_configs(
             skill_tree,
             {
-                "prod": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
+                "claude": {"name": "pipelex", "version": "0.6.3", "source": "pipelex/"},
                 "codex": {"name": "pipelex", "version": "0.6.3", "source": "pipelex-codex/"},
             },
         )

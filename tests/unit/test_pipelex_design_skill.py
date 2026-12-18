@@ -11,7 +11,7 @@ from scripts.check import SKILL_CEILING_CHARS
 from scripts.gen_skill_docs import load_target_config, render_templates, resolve_output_dir
 from tests.unit.claude_plugin import CLAUDE_TOOL_PREFIX
 
-TARGETS = ("prod", "codex", "mistral-vibe")
+TARGETS = ("claude", "codex", "mistral")
 
 
 class TestPipelexDesignSkill:
@@ -81,6 +81,18 @@ class TestPipelexDesignSkill:
         for name in self.SHIPPED:
             assert f"(references/{name})" in index, f"{target_name}: the reference index does not name {name}"
         assert f"({self.LANGUAGE_REFERENCE})" in index, f"{target_name}: the reference index does not name the language reference"
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_pipefunc_may_open_its_input_files(self, target_name: str) -> None:
+        """A `PipeFunc` opens the files of its declared inputs since pipelex 0.137.0, which is how a method reads a
+        workbook's exact cells with no model. The contract line, where the route is chosen, says so beside the rule
+        that a `PipeFunc` computes, and stepwise construction says the file's input must be declared, since a function
+        can open no other; how to open one is the language reference's."""
+        line = self.the_line(self.render(target_name), "**A `PipeFunc` computes;")
+        assert "It may open its input files for exact values." in line, f"{target_name}: {line!r}"
+        stepwise = self.reference("stepwise.md")
+        assert "opens it with `working_memory.file_path(...)`" in stepwise
+        assert "so the signature's `inputs` must hold that file" in stepwise
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_runnable_gate_holds_for_a_completed_method_only(self, target_name: str) -> None:
@@ -213,7 +225,7 @@ class TestPipelexDesignSkill:
         assert "# Design a MTHDS bundle top-down at the right depth" in body
         assert "{%" not in body
         assert "{{" not in body
-        if target_name == "prod":
+        if target_name == "claude":
             assert f"{CLAUDE_TOOL_PREFIX}mthds_validate" in body
             assert f"{CLAUDE_TOOL_PREFIX}mthds_inputs_template" in body
         else:

@@ -8,7 +8,7 @@ Foundational decisions are recorded in `docs/decisions.md`. The README is the fr
 
 ## Brand boundaries
 
-The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude) and `pipelex-agent/` (Agent Plugins 1.0). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
+The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, the **Pipelex Code plugin** `pipelex-code`, for coding agents, with outputs `pipelex-code-claude/` (Claude), `pipelex-code-codex/` and `pipelex-code-vibe/`, and the **Pipelex plugin** `pipelex`, for every agent that reaches the hosted Pipelex MCP, with outputs `pipelex/` (Claude), `pipelex-agent/` (Agent Plugins 1.0) and `pipelex-vibe/`, the same skills laid out as one skill a host imports as a folder (Mistral Vibe on the web and on the desktop). The Pipelex Code plugin's MCP server is the local workshop, `pipelex-code-mcp`, under the server key `pipelex-code`; the Pipelex plugin's is the hosted Pipelex MCP, under the server key `pipelex` (`docs/decisions.md`, "Two plugins, two server keys"). The **language** stays MTHDS inside the docs — MTHDS is the standard; Pipelex is the tooling, product, and service. Skills are `pipelex-*`; language-reference content keeps its MTHDS vocabulary.
 
 ## Repository Structure
 
@@ -29,15 +29,17 @@ packaging/
 └── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL; the public marketplace lists the Pipelex plugin only once production serves the build tools
 targets/
 ├── defaults.toml              # Shared template variable defaults (trimmed set)
-├── prod.toml                  # Claude prod target config (version, identity)
+├── claude.toml                # Claude Code target config (version, identity)
 ├── codex.toml                 # Codex target config (version, identity)
-├── mistral-vibe.toml          # Mistral Vibe target config (version, identity)
-└── pipelex.toml               # The Pipelex plugin: two packages, the Pipelex MCP's tool names, its address and dev variant, the split reference
+├── mistral.toml               # Mistral Vibe target config (version, identity)
+└── pipelex.toml               # The Pipelex plugin: its Claude and Agent Plugins packages and the one-skill package ([single_skill]), the Pipelex MCP's tool names, its address and dev variant, the split reference
 templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 ├── pipelex-plugin/
 │   └── README.md.j2           # The Pipelex plugin's README: install, permissions, spending, models
+├── pipelex-vibe/
+│   └── README.md.j2           # The one-skill package's README: importing the folder into Vibe and updating it, connecting Pipelex, sharing, permissions, spending
 ├── skills/
-│   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form, publish on request (include-only skill, rendered only where a target names it)
+│   ├── pipelex-build/SKILL.md.j2     # The Pipelex plugin's entry skill: open or create a method by id, route to the others, try it in the run form or through pipelex-run where none is drawn, publish on request, have an agent with a shell run the command `pipelex_prepare_code` returns for code around it (include-only skill, rendered only where a target names it)
 │   ├── pipelex-explain/SKILL.md.j2   # Read-and-explain a bundle directory or a saved method's source; a published address at contract level; strictly read-only (workshop optional)
 │   ├── pipelex-explain/references/not-on-disk.md.j2  # A rendered reference (docs/build-targets.md, "Rendered references"): a catalog id or a published address, read before the first call on one, in its disk and workspace forms
 │   ├── pipelex-inputs/references/synthetic.md.j2, user-data.md.j2  # Rendered references: the synthetic and user-data strategies with their worked examples, synthetic.md also the `kind: "test"` the factory's files are uploaded with, in their disk form; the workspace form reaches a file only by the address the host's upload returns
@@ -46,7 +48,8 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │   ├── pipelex-organize/SKILL.md.j2  # Regroup a designed bundle when its layout needs it (MCP-backed; conditional after pipelex-design)
 │   ├── pipelex-edit/SKILL.md.j2      # Contract-preserving edits to an existing bundle; routes structural changes to pipelex-design (MCP-backed)
 │   ├── pipelex-inputs/SKILL.md.j2    # inputs.json preparation, ending at run-ready inputs (MCP-backed)
-│   ├── pipelex-run/SKILL.md.j2       # The run lifecycle: start a run, or follow one by its id (MCP-backed)
+│   ├── pipelex-run/SKILL.md.j2       # The run lifecycle: start a run, or follow one by its id (MCP-backed); its hosted form, the Pipelex plugin's, runs through the Pipelex MCP alone: the run form where drawn, else the inputs in chat, the go-ahead, the follow, the pictures and the file links
+│   ├── pipelex-run/references/files-in-chat.md.j2  # A rendered reference of the hosted form alone: a link, the upload page, a ChatGPT attachment; it renders empty, and is not shipped, elsewhere
 │   ├── pipelex-lab/SKILL.md.j2       # The experiment loop: frame a use case, write answer keys before the first run, then run, score, log and fix within a budget (workshop needed by the loop alone)
 │   ├── pipelex-catalog/SKILL.md.j2   # The catalog: list, save a bundle directory as a method's draft, publish the draft on the user's request, pull a draft or a version back (MCP-backed)
 │   ├── pipelex-synthetic-inputs/SKILL.md.j2  # File factory: render PDFs/PNGs/Office files from code; photographs through the workshop's image generation, the one MCP use and optional
@@ -80,7 +83,11 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── catalog-id-pointer.md.j2   # The pointer design, edit, meaning and organize place at a catalog id, with the bridge's two guards (include-only)
 │       ├── catalog-id-bridge.md.j2    # How a file-based skill reaches a catalog id: the linked directory, or the pull (include-only; included by shared/catalog-id.md alone)
 │       ├── pipefunc-warning.md.j2     # PipeFunc is experimental on the hosted plane (include-only)
-│       ├── show-draft.md.j2           # The Pipelex plugin's end of a finished build or change: show `mt_…@draft`, which draws the graph and the run form, unasked, and stop: design's hand-off, edit's report and a meaning pass neither invoked (include-only)
+│       ├── propose-name.md.j2         # The Pipelex plugin names a method its conversation created once, with `pipelex_propose_method_name`, as soon as what it does is settled: build's opening step and design's contract (include-only)
+│       ├── branded-documents.md.j2    # When a `PipeDocGen` document wears the team's brand and how (rendered per target, blank on disk so never shipped there; linked by the workspace forms of design and edit); its host-specific sections are the include-only `branded-documents-{scope,kit,logos}.md.j2`, which an outside target replaces
+│       ├── branding-pointer.md.j2     # The workspace forms' branding guard: call the `branding` role's tool before a `PipeDocGen` step's layout is chosen or its template built or restyled, read the shared branded-documents.md, say so in the closing message — design and edit (include-only)
+│       ├── show-draft.md.j2           # The Pipelex plugin's end of a finished build or change: show `mt_…@draft`, which draws the graph and the run form, unasked, and stop, or where no form is drawn offer the run through `pipelex-run`: design's hand-off, edit's report and a meaning pass neither invoked (include-only)
+│       ├── run-form-handoff.md.j2     # The Pipelex plugin's hand-off to a drawn run form, never a run beside it: show-draft and pipelex-run's hosted form (include-only)
 │       └── graph-page.md.j2           # The method graph page's path, before the text flow: explain, design's delivery and run's dry run (include-only)
 ├── ai.mistral.vibe/
 │   └── hooks.toml.j2                # Mistral Vibe post_tool hook, the plugin's own hooks file (Vibe 3.0.4+), rendered at the same path: `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`
@@ -104,17 +111,19 @@ skills/                        # SOURCE OF TRUTH for static (non-templated) skil
 ├── pipelex-catalog/references/                         # python.md — which .py files a PipeFunc bundle sends, read at Save step 3; link-file.md — a save whose link write failed; conflict.md — a save refused at expected_updated_at, or a restore of a pulled version; unknown-id.md — a miss or a problem at method_id, from a save, a publish or a pull, told apart by its code; each read on its condition
 ├── pipelex-integrate/references/                       # typescript.md, python.md — detection, call-site templates, list narrowing, what the results carry; refresh.md, harness.md, signature-fallback.md, orphans.md, gate-failures.md — the branches, each read on its condition; codegen-check.mjs, codegen_check.py — the offline gates copied into TS and python-pydantic projects
 └── pipelex-scaffold/                                   # references/: initializers.md, the ecosystem initializers and the env verdict's words; uncreated-copy.md, a method-app copy `npm run create` has not run in; version-managers.md and github.md; each read on its condition; scripts/: commit-pristine.mjs and write-env-file.mjs, the initializer branch's pristine commit and env file, read-copy-git.mjs, the uncreated copy's git reading, discard-copy.mjs, which deletes a declined preview's copy, plane.mjs, which names the plane a new method app runs against for the report, and method-app.mjs, which runs the initializer and the copy's `npm run create` from a request file the agent writes, all run by path
-pipelex-code/                  # The Pipelex Code plugin for Claude Code (generated, checked in)
+pipelex-code-claude/           # The Pipelex Code plugin for Claude Code (generated, checked in)
 pipelex-code-codex/            # The Pipelex Code plugin for Codex (generated, checked in)
 pipelex-code-vibe/             # The Pipelex Code plugin for Mistral Vibe, native (generated, checked in; plugin.json at its root with the ai.mistral.vibe extension; its hook in ai.mistral.vibe/hooks.toml; linked into ~/.vibe/plugins/pipelex-code; mcp/vibe-mcp.toml appended to the user's config)
 pipelex/                       # The Pipelex plugin for Claude hosts (generated, checked in; .claude-plugin/plugin.json, .mcp.json naming the Pipelex MCP)
 pipelex-agent/                 # The Pipelex plugin as an Agent Plugins 1.0 package for ChatGPT (generated, checked in; plugin.json, mcp.json with the OAuth extension)
+pipelex-vibe/                  # The Pipelex plugin's skills as one skill, for Mistral Vibe on the web and on the desktop (generated, checked in; pipelex/, the folder a person imports, and README.md beside it)
 scripts/
 ├── gen_skill_docs.py          # Template renderer (multi-target)
 ├── check.py                   # Validation / freshness / packaging checks, the hook bundle's provenance guard included
 ├── outside_render.py          # Renders the skills for an outside target: a target file and templates kept in another repository
 ├── reference_split.py         # Splits a rendered reference by topic for a target's [split], and rewrites the links into it
-├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip and ChatGPT ZIP, into the ignored dist/
+├── single_skill.py            # The Pipelex target's one-skill package: reads [single_skill], lays the skills out as one, corrects their paths and checks the folder
+├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/
 ├── skill_links.py             # The link check both renderers hold their output to, with no dependency beyond the standard library
 ├── check_hook_fresh.py        # Release gate: the vendored check.mjs against npm's latest engine and a rebuild in ../pipelex-sdk/js
 ├── hook_bundle.py             # Reads the hook bundle's provenance banner and compares bundles below it
@@ -138,7 +147,7 @@ Another repository renders these skills from a target file and templates of its 
 ### Key commands
 
 ```bash
-make build           # Build all targets (prod + codex + mistral-vibe + pipelex)
+make build           # Build all targets (claude + codex + mistral + pipelex)
 make zips            # Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev Pipelex MCP)
 make check-shared    # Shared checks + template freshness + lint/type checks
 make check-claude    # Claude marketplace consistency checks
@@ -148,7 +157,7 @@ make agent-check     # Full quality gate for agents (fix imports + format + lint
 make test            # Run unit tests
 make test-recipes    # Execute the shipped synthetic-inputs recipes (opt-in; runs uv, downloads packages)
 make agent-test      # Run unit tests quietly (a summary line on success, the output on failure) — what CI runs; agents leave the whole suite to CI
-make gen-skill-docs  # Build default target (prod); use TARGET=codex for others
+make gen-skill-docs  # Build default target (claude); use TARGET=codex for others
 make vendor-hook     # Rebuild check.mjs in ../pipelex-sdk/js and copy it into templates/hooks/assets/
 make check-hook-fresh  # Release gate: fail when check.mjs is behind npm's tools-wasm or a rebuild in ../pipelex-sdk/js
 make check-outside-smoke  # Build the package and run its pipelex-plugins-render --check on a copy of the smoke fixture (CI runs it)
@@ -159,7 +168,7 @@ make codex-local-mcp   # The same for Codex, overriding only its pipelex-code se
 
 ### Editing workflow
 
-1. Edit `.j2` files in `templates/` (never edit the generated `pipelex-code*/`, `pipelex/` or `pipelex-agent/` outputs directly — they're regenerated).
+1. Edit `.j2` files in `templates/` (never edit the generated `pipelex-code*/`, `pipelex/`, `pipelex-agent/` or `pipelex-vibe/` outputs directly — they're regenerated).
 2. Run `make build` to regenerate all targets.
 3. Run `make check` (or `make agent-check`) to validate. `make agent-check` runs before every push.
 4. **In this public repository the full test suite runs in CI, not locally.** Run only the tests you are iterating on (one file, one test, a few), never `make agent-test` or `make test` as a whole; push, open the pull request as a draft, and let its CI run the suite. The draft's green CI validates the landing, and the release pull request's green CI validates a release. Recipe tests stay a focused local `make test-recipes` for whoever changes a recipe, or the path-filtered `Recipes` job. `docs/development.md`, "The build", has the rest.
@@ -181,8 +190,9 @@ Variables are defined in `targets/defaults.toml`, overridable per-target in `tar
 - `skill_prefix` — how a skill names another as the user types it, `{{ skill_prefix }}pipelex-design`: `/` by default, `/pipelex-code:` on Vibe, which namespaces a plugin's skills with the plugin's name, and the empty string on the Pipelex plugin, whose hosts each qualify a plugin's skills their own way and whose models open a skill by its bare name; `scripts/check.py` holds Vibe's to the manifest name. A literal compared or written into a user's project keeps the bare `/pipelex-*` spelling, and so do the static files under `skills/`, copied verbatim; on Vibe, run, design and lab, whose references route the user, include `shared/reference-names.md.j2`, which has the agent rewrite such a name for the user
 - `shared_dir` — where a skill's links find the shared files, `{{ shared_dir }}/<file>`: `../shared` by default, `shared` in an outside target's `in-each-skill` layout, which copies the shared files into each skill
 - `mcp_server` — a table (`[vars.mcp_server]`: `command`, `args`, `env_vars`, plus `user_config` sub-tables) describing the local workshop launcher that the Claude and Codex manifests and the Vibe `mcp/vibe-mcp.toml` entry bake; `env_vars` lists the variable *names* Codex forwards into the spawn, and `user_config` becomes the Claude manifest's `userConfig` (enable-time prompt for the API key alone, the base URL never being asked for, injected into the MCP spawn env as `PIPELEX_PLUGIN_*` — which the `launch-pipelex-code-mcp.mjs` launcher promotes to `PIPELEX_*` only when non-empty, so an unfilled option never shadows a shell-exported key — and delivered to the hook as `CLAUDE_PLUGIN_OPTION_*`)
-- `files` — where a method's files live: `disk` by default, a bundle directory the harness's file tools reach; `workspace` for a host without a disk, whose method's files are reached only through its tools (the Studio's build assistant). A template branches on `{% if files == "workspace" %}`, and the renderer refuses any other value. The workspace forms cover the skills the Pipelex plugin carries, `pipelex-inputs`, `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain` and its not-on-disk reference, and `pipelex-synthetic-inputs`' hand-back to `pipelex-inputs`; see `docs/build-targets.md`, "Where a method's files live"
+- `files` — where a method's files live: `disk` by default, a bundle directory the harness's file tools reach; `workspace` for a host without a disk, whose method's files are reached only through its tools (the Studio's build assistant). A template branches on `{% if files == "workspace" %}`, and the renderer refuses any other value. The workspace forms cover the skills the Pipelex plugin carries, `pipelex-inputs`, `pipelex-design`, `pipelex-edit`, `pipelex-meaning`, `pipelex-organize` and `pipelex-explain` and its not-on-disk reference, `pipelex-run`'s hosted form, which the `method_id` selector alone takes, and `pipelex-synthetic-inputs`' hand-back to `pipelex-inputs`; see `docs/build-targets.md`, "Where a method's files live"
 - `workspace` — a table (`[vars.workspace]`) read only in the workspace forms: `selector`, how a tool names the method, `method_dir` (`"."`, the build assistant) or `method_id` (the catalog id, the Pipelex plugin), and `run_form`, what the host calls its run form ("the Preview form" by default). The renderer refuses another selector
+- `hosted` — a closed table (`[vars.hosted]`) read only in the Pipelex plugin's forms, for what one of its packages says otherwise: `models`, the recommended models with their hosts, `connect_where`, where a person connects Pipelex, `sees_pictures`, false where the host hands its model no picture a tool returns, so `pipelex-run` hands over a picture's link instead of showing it (the one-skill package), `form_always_drawn`, true where the Pipelex MCP draws the run form on every show from the host and ignores `inputs_in_chat`, so `pipelex-run`, `pipelex-build`'s try step and the hand-off where a build ends never show a method again for its form (the one-skill package), `entry_skill`, the name the other skills give `pipelex-build`, and `single_skill`, true in the one-skill package, which derives the last two from `[single_skill]`; see `docs/build-targets.md`, "The one-skill package"
 - `console` — the Pipelex plugin's table (`[vars.console]`): the Pipelex MCP's `url`, `https://mcp.pipelex.com/mcp` with no query, and its OAuth `authorization_server`, production in the committed packages and the dev Pipelex MCP in `[variants.dev]`; see `docs/build-targets.md`, "The Pipelex plugin"
 - `claude_tool_prefix` — derived, never set: the prefix Claude Code gives the plugin's MCP tools, `mcp__plugin_<plugin>_<server>__` with every character outside `[A-Za-z0-9_-]` turned to `_`, so `mcp__plugin_pipelex-code_pipelex-code__` on the Pipelex Code plugin. A template's `allowed-tools` writes `{{ claude_tool_prefix }}{{ tools.validate }}`, never the prefix itself, and the tests read it from the generator
 - `tools` — the tool vocabulary, a table (`[vars.tools]`) mapping each role to the tool name it goes by, the workshop's `mthds_*` names by default: **a template never spells a tool's name**, it writes `{{ tools.validate }}`, so a target whose server names its tools otherwise overrides the table key by key. `scripts/check.py`'s `check_tool_vocabulary` refuses a spelled `mthds_` identifier in any template and a role no template reads; a new tool gets its role in the change that first names it. The static references under `skills/` are not rendered and keep the literal names; one that must differ becomes a rendered reference, `templates/skills/<skill>/references/<name>.j2`. See `docs/build-targets.md`, "The tool vocabulary"
@@ -192,7 +202,7 @@ Deliberately **not** carried over from `mthds-plugins`: `min_mthds_version`, `en
 
 ### Version management
 
-- **Plugin version**: source of truth is `targets/prod.toml [plugin].version`; `pipelex-code/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their target TOMLs.
+- **Plugin version**: source of truth is `targets/claude.toml [plugin].version`; `pipelex-code-claude/.claude-plugin/plugin.json` is generated by the build. Codex/Vibe versions live in their target TOMLs.
 - **Marketplace version**: `.claude-plugin/marketplace.json metadata.version` — bumped on any release.
 - Versions start at **0.1.0**.
 
@@ -207,9 +217,9 @@ To dogfood local changes instead of the published GitHub plugin, point the `pipe
 /reload-plugins
 ```
 
-The marketplace serves the **prod** output (`pipelex-code/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
+The marketplace serves the `claude` target's output (`pipelex-code-claude/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
 
-Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code`.
+Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code-claude`.
 
 ## PostToolUse Hook — CLI-free wasm+API pipeline
 

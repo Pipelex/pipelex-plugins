@@ -6,7 +6,7 @@ SHELL := /bin/bash
 PYTHON_VERSION ?= $(or $(UV_PYTHON),$(shell cat .python-version))
 export UV_PYTHON := $(PYTHON_VERSION)
 
-TARGET ?= prod
+TARGET ?= claude
 
 VIRTUAL_ENV := $(CURDIR)/.venv
 VENV_PYTHON := "$(VIRTUAL_ENV)/bin/python"
@@ -204,14 +204,15 @@ help: ## Show this help
 gen-skill-docs: install ## Generate SKILL.md from .j2 templates (use TARGET=name to build one target)
 	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target $(TARGET)
 
-build: install ## Build all targets (prod + codex + mistral-vibe + pipelex)
+build: install ## Build all targets (claude + codex + mistral + pipelex)
 	@$(VENV_PYTHON) -m scripts.gen_skill_docs --target all
 	@echo "Done: built all targets"
 
-# The Pipelex plugin's zips, into dist/: the claude.ai upload and the ChatGPT workspace ZIP. With no
-# VARIANT they hold the committed packages, which name the production Pipelex MCP; VARIANT=dev renders the
-# target's [variants.dev] into dist/ first, naming the dev server (docs/build-targets.md, "The Pipelex plugin").
-zips: install ## Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev server)
+# The Pipelex plugin's zips, into dist/: the claude.ai upload, the ChatGPT workspace ZIP and the folder Mistral
+# Vibe imports as one skill. With no VARIANT they hold the committed packages, which name the production Pipelex
+# MCP; VARIANT=dev renders the target's [variants.dev] into dist/ first, naming the dev server
+# (docs/build-targets.md, "The Pipelex plugin").
+zips: install ## Zip the Pipelex plugin for claude.ai, ChatGPT and Mistral Vibe into dist/ (VARIANT=dev for the dev server)
 	@$(VENV_PYTHON) -m scripts.package_zips $(if $(VARIANT),--variant $(VARIANT),)
 
 # The outside-target smoke fixture, whose rendering is committed beside its source. The render refuses an

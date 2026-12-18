@@ -23,8 +23,10 @@ from scripts.gen_skill_docs import (
     PIPELEX_MCP_SERVER_NAME,
     SHARED_TEMPLATES,
     Platform,
+    git_ignored,
 )
 from scripts.hook_bundle import HOOK_BUNDLE_PATH, HOOK_NOTICES_PATH, inlined_packages, read_bundle, read_provenance, unpublished_sources
+from scripts.single_skill import DESCRIPTION_MAX_CHARS, SKILL_FILE, folder_errors
 from scripts.skill_links import skill_link_errors
 
 SHARED_TEMPLATE_FILES = [Path(template_path).name for template_path in SHARED_TEMPLATES]
@@ -174,10 +176,12 @@ CODEX_MARKETPLACE_PATH = Path("packaging/codex-marketplace.json")
 # production promotion"). Claude Code adds it by the file's raw URL, so each plugin's source is a `git-subdir` object
 # naming this repository and the plugin's directory in it.
 CLAUDE_TEST_MARKETPLACE_PATH = Path("packaging/claude-test-marketplace.json")
-# The skills the Pipelex plugin never carries, by name, whatever its `[skills].include` says: the coding
-# skills, which wire a method into a codebase or create a project (the owner's ruling of 2026-12-11, that
-# a person who is not a coder is never shown them), and those needing a shell or Python, which its hosts
-# may not run. A later edit to the include list cannot bring one in (`check_pipelex_plugin_skills`).
+# The skills the Pipelex plugin never carries, by name, whatever its `[skills].include` says: those that
+# code on the user's filesystem, wiring a method into a codebase or creating a project there, which is the
+# Pipelex Code plugin's part, and those needing a shell or Python, which its hosts may not run. The line is
+# the user's filesystem, not coding: the Pipelex plugin may assist with coding through the Pipelex MCP's
+# cloud tools (docs/decisions.md, "The line between the two plugins is the user's filesystem"). A later
+# edit to the include list cannot bring one in (`check_pipelex_plugin_skills`).
 PIPELEX_PLUGIN_EXCLUDED_SKILLS = (
     "pipelex-integrate",
     "pipelex-scaffold",
@@ -203,6 +207,7 @@ PIPELEX_MCP_TOOLS = frozenset(
         "pipelex_list_methods",
         "pipelex_list_models",
         "pipelex_list_templates",
+        "pipelex_prepare_code",
         "pipelex_propose_method_name",
         "pipelex_publish_method",
         "pipelex_run",
@@ -226,10 +231,11 @@ AGENT_PLUGIN_NAME_PATTERN = re.compile(r"^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]
 QUALIFIED_SKILL_NAME_MAX = 64
 # A directory claude.ai refuses in a plugin, or one the Pipelex plugin has no use for.
 PIPELEX_PLUGIN_REFUSED_DIRS = ("bin", "hooks", "mcp", "ai.mistral.vibe", ".codex-plugin")
-# No command at all in a Pipelex plugin package (the design's section 7.3): its host runs none. A fence in a shell's
-# language is refused whole; an inline code span or a line of an unnamed fence is refused when it starts by
-# invoking a shell, an interpreter or a tool a terminal runs, with an argument after it, so that naming
-# `python3` in a sentence is not a command and `python3 make.py` is.
+# No command at all in a Pipelex plugin package (the design's section 7.3): most of its hosts give the model no shell,
+# and an agent that has one runs only the command `pipelex_prepare_code` returns, which the entry skill has it run as
+# given and never spells. A fence in a shell's language is refused whole; an inline code span or a line of an
+# unnamed fence is refused when it starts by invoking a shell, an interpreter or a tool a terminal runs, with an
+# argument after it, so that naming `python3` in a sentence is not a command and `python3 make.py` is.
 COMMAND_FENCE_LANGUAGES = frozenset({"bash", "sh", "shell", "zsh", "console", "powershell", "pwsh", "ps1", "cmd", "bat", "fish"})
 COMMAND_PATTERN = re.compile(
     r"^\s*(?:\$\s+|sudo\s+)?"
@@ -615,7 +621,40 @@ def _collect_output_dirs(base_dir: Path, *, include_pipelex_plugin: bool = True)
         agent_source = config.get("plugin", {}).get("agent_source")
         if isinstance(agent_source, str):
             output_dirs.append(base_dir / agent_source.rstrip("/"))
+        # Its one-skill package holds no `skills/` directory, so the checks reading one find nothing there, and
+        # `check_pipelex_vibe_skill` holds it to its own shape; the checks reading every file reach it.
+        single_source = _single_skill_source(config)
+        if single_source is not None:
+            output_dirs.append(base_dir / single_source.rstrip("/"))
     return output_dirs
+
+
+def _single_skill_source(config: dict[str, Any]) -> str | None:
+    """The directory of a target's one-skill package (`[single_skill].source`), or None when it renders none."""
+    table: object = config.get("single_skill")
+    source = cast(dict[str, object], table).get("source") if isinstance(table, dict) else None
+    return source if isinstance(source, str) else None
+
+
+def _single_skill_folders(base_dir: Path) -> list[tuple[str, dict[str, Any], Path]]:
+    """Each hosted-MCP target's one-skill folder, `<source><name>/`, by target name, with its raw configuration."""
+    folders: list[tuple[str, dict[str, Any], Path]] = []
+    for target_name, config in _pipelex_plugin_targets(base_dir):
+        table: object = config.get("single_skill")
+        if not isinstance(table, dict):
+            continue
+        source = _single_skill_source(config)
+        name = cast(dict[str, object], table).get("name")
+        if source is not None and isinstance(name, str):
+            folders.append((target_name, config, base_dir / source.rstrip("/") / name))
+    return folders
+
+
+def _pipelex_plugin_package_dirs(base_dir: Path, config: dict[str, Any]) -> list[Path]:
+    """Every directory a hosted-MCP target writes: its Claude and Agent Plugins packages and, when it has one, its one-skill package."""
+    plugin_section = config.get("plugin", {})
+    sources = [plugin_section.get("source"), plugin_section.get("agent_source"), _single_skill_source(config)]
+    return [base_dir / str(source).rstrip("/") for source in sources if isinstance(source, str)]
 
 
 def check_stale_references(base_dir: Path) -> list[str]:
@@ -799,12 +838,17 @@ def check_skill_ceiling(base_dir: Path) -> list[str]:
     Returned sorted by size, largest first, so the report reads as the diet's remaining work.
     """
     over: list[tuple[int, str]] = []
-    for output_dir in _collect_output_dirs(base_dir):
-        for skill_md in sorted(output_dir.glob("skills/*/SKILL.md")):
-            size = len(skill_md.read_text(encoding="utf-8"))
-            if size > SKILL_CEILING_CHARS:
-                rel = skill_md.relative_to(base_dir)
-                over.append((size, f"{rel}: {size} characters, {size - SKILL_CEILING_CHARS} over the {SKILL_CEILING_CHARS} ceiling"))
+    skill_files = [skill_md for output_dir in _collect_output_dirs(base_dir) for skill_md in sorted(output_dir.glob("skills/*/SKILL.md"))]
+    # The one-skill package's root and its sub-skills are read whole after a compaction too.
+    for _target_name, _config, folder in _single_skill_folders(base_dir):
+        skill_files.extend([folder / SKILL_FILE, *sorted(folder.glob(f"*/{SKILL_FILE}"))])
+    for skill_md in skill_files:
+        if not skill_md.is_file():
+            continue
+        size = len(skill_md.read_text(encoding="utf-8"))
+        if size > SKILL_CEILING_CHARS:
+            rel = skill_md.relative_to(base_dir)
+            over.append((size, f"{rel}: {size} characters, {size - SKILL_CEILING_CHARS} over the {SKILL_CEILING_CHARS} ceiling"))
     return [line for _, line in sorted(over, key=lambda item: -item[0])]
 
 
@@ -1860,16 +1904,15 @@ def check_pipelex_plugin_packages(base_dir: Path) -> list[str]:
 def check_pipelex_plugin_no_command(base_dir: Path) -> list[str]:
     """Refuse any shell or interpreter invocation in a Pipelex plugin package (the design's section 7.3).
 
-    Stricter than check_skill_posix_shell, which asks a command to run in every shell: the Pipelex plugin's hosts run none,
-    so every Markdown file of both packages, skills, references, shared files and the README, is read, and a
-    fence in a shell's language is refused whole, an inline code span or a line of an unnamed fence when it
-    invokes a shell, an interpreter or a terminal tool.
+    Stricter than check_skill_posix_shell, which asks a command to run in every shell: most of the Pipelex plugin's hosts
+    give the model no shell, and the one command an agent with a shell runs is the one `pipelex_prepare_code` returns,
+    complete, so a package spells none. Every Markdown file of its packages, the one-skill package included, skills,
+    references, shared files and each README, is read, and a fence in a shell's language is refused whole, an inline
+    code span or a line of an unnamed fence when it invokes a shell, an interpreter or a terminal tool.
     """
     errors: list[str] = []
     for _target_name, config in _pipelex_plugin_targets(base_dir):
-        plugin_section = config.get("plugin", {})
-        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
-            package_dir = base_dir / str(source).rstrip("/")
+        for package_dir in _pipelex_plugin_package_dirs(base_dir, config):
             for path in sorted(package_dir.rglob("*.md")):
                 rel = path.relative_to(base_dir).as_posix()
                 fence: str | None = None
@@ -1880,17 +1923,17 @@ def check_pipelex_plugin_no_command(base_dir: Path) -> list[str]:
                         if opening:
                             fence, language = opening.group(1), opening.group(2).lower()
                             if language in COMMAND_FENCE_LANGUAGES:
-                                errors.append(f"{rel}:{idx}: a `{language}` block: the Pipelex plugin's hosts run no command")
+                                errors.append(f"{rel}:{idx}: a `{language}` block: a Pipelex plugin package spells no command")
                             continue
                         errors.extend(
-                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: the Pipelex plugin's hosts run none"
+                            f"{rel}:{idx}: `{span.group(2)}` invokes a command: a Pipelex plugin package spells none"
                             for span in _INLINE_CODE_PATTERN.finditer(line)
                             if COMMAND_PATTERN.match(span.group(2))
                         )
                     elif line.strip().startswith(fence) and not line.strip().strip(fence[0]):
                         fence = None
                     elif not language and COMMAND_PATTERN.match(line):
-                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: the Pipelex plugin's hosts run none")
+                        errors.append(f"{rel}:{idx}: `{line.strip()}` invokes a command: a Pipelex plugin package spells none")
     return errors
 
 
@@ -1899,15 +1942,16 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
 
     An `mthds_*` name is the local workshop's, which the Pipelex MCP names otherwise, and a `pipelex_*` name outside
     `PIPELEX_MCP_TOOLS` is one it does not serve, such as a name it retired: either sends the model looking for a tool
-    that is not there.
+    that is not there. A file git ignores ships in no package and is not read: a binary `.DS_Store` a file picker
+    leaves beside the one-skill package's folder is no text to scan.
     """
     lookalikes = {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
     errors: list[str] = []
     for _target_name, config in _pipelex_plugin_targets(base_dir):
-        plugin_section = config.get("plugin", {})
-        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
-            package_dir = base_dir / str(source).rstrip("/")
-            for path in sorted(item for item in package_dir.rglob("*") if item.is_file()):
+        for package_dir in _pipelex_plugin_package_dirs(base_dir, config):
+            candidates = sorted(item for item in package_dir.rglob("*") if item.is_file())
+            ignored = git_ignored(base_dir, candidates)
+            for path in (item for item in candidates if item not in ignored):
                 text = path.read_text(encoding="utf-8")
                 rel = path.relative_to(base_dir).as_posix()
                 for idx, line in enumerate(text.splitlines(), start=1):
@@ -1929,9 +1973,10 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
 def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
     """Refuse a skill of `PIPELEX_PLUGIN_EXCLUDED_SKILLS` in a Pipelex plugin's `[skills].include` or in its packages.
 
-    The include list is what keeps the coding skills out, so it must exist, and neither it nor a package may name one
-    of them: the owner ruled that a person who is not a coder is never shown a skill that wires a method into a
-    codebase or creates a project, and the skills needing a shell or Python reach hosts that may run neither.
+    The include list is what keeps these skills out, so it must exist, and neither it nor a package may name one of
+    them: a skill that wires a method into a codebase or creates a project works on the user's filesystem, which is the
+    Pipelex Code plugin's part, and a skill needing a shell or Python would reach hosts that may run neither. Coding as
+    such is not refused: the Pipelex plugin may assist with it through the Pipelex MCP's cloud tools.
     """
     errors: list[str] = []
     for target_name, config in _pipelex_plugin_targets(base_dir):
@@ -1945,13 +1990,73 @@ def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
             if skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
         )
         plugin_section = config.get("plugin", {})
-        for source in (plugin_section.get("source"), plugin_section.get("agent_source")):
-            skills_dir = base_dir / str(source).rstrip("/") / "skills"
+        skills_dirs = [base_dir / str(source).rstrip("/") / "skills" for source in (plugin_section.get("source"), plugin_section.get("agent_source"))]
+        # The one-skill package keeps each sub-skill in a folder of its own at its root.
+        skills_dirs.extend(folder for name, _config, folder in _single_skill_folders(base_dir) if name == target_name)
+        for skills_dir in skills_dirs:
             errors.extend(
                 f"[{target_name}] {skills_dir.relative_to(base_dir).as_posix()}/{skill}: a skill the Pipelex plugin never carries"
                 for skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
                 if (skills_dir / skill).exists()
             )
+    return errors
+
+
+def check_pipelex_vibe_skill(base_dir: Path) -> list[str]:
+    """Hold each hosted-MCP target's one-skill package to what a person imports into Mistral Vibe as one skill.
+
+    The folder opens with `SKILL.md`, whose frontmatter strict YAML reads, named after the folder, with a description
+    within the open format's limit and no square bracket; beside it, Markdown alone, nothing in a dot-folder, no file
+    over the size Vibe's editor takes and no more files than an import keeps; every link, anchor and inline-code path
+    to a Markdown file resolving inside the folder; and no mention of the entry skill's own name, which the folder's
+    root replaces (docs/build-targets.md, "The one-skill package"). The tool names, the commands and the excluded
+    skills are held by the checks that read every package.
+    """
+    errors: list[str] = []
+    for target_name, config, folder in _single_skill_folders(base_dir):
+        label = f"[{target_name}]"
+        if not folder.is_dir():
+            errors.append(f"{label} {folder.relative_to(base_dir).as_posix()}: missing; run `make build`")
+            continue
+        candidates = sorted(path for path in folder.rglob("*") if path.is_file() or path.is_symlink())
+        ignored = git_ignored(base_dir, candidates)
+        files = [path for path in candidates if path not in ignored]
+        errors.extend(f"{label} {error}" for error in folder_errors(folder, files, base_dir))
+        skill_md = folder / SKILL_FILE
+        if skill_md.is_file():
+            errors.extend(f"{label} {error}" for error in _single_skill_frontmatter_errors(skill_md, folder.name, base_dir))
+        entry: object = cast(dict[str, object], config.get("single_skill", {})).get("entry")
+        if isinstance(entry, str):
+            for path in files:
+                if path.suffix == ".md" and entry in path.read_text(encoding="utf-8"):
+                    errors.append(f"{label} {path.relative_to(base_dir).as_posix()}: names {entry!r}, which the folder's root replaces")
+    return errors
+
+
+def _single_skill_frontmatter_errors(skill_md: Path, name: str, base_dir: Path) -> list[str]:
+    """What keeps the one-skill package's root `SKILL.md` from opening with the frontmatter a host imports it by."""
+    rel = skill_md.relative_to(base_dir).as_posix()
+    text = skill_md.read_text(encoding="utf-8")
+    end = text.find("\n---\n", 4)
+    if not text.startswith("---\n") or end == -1:
+        return [f"{rel}: no `---` frontmatter block at the top"]
+    try:
+        data = yaml.safe_load(text[4:end])
+    except yaml.YAMLError as exc:
+        return [f"{rel}: frontmatter is not valid YAML ({str(exc).splitlines()[0]})"]
+    if not isinstance(data, dict):
+        return [f"{rel}: frontmatter is not a mapping"]
+    fields = cast(dict[str, Any], data)
+    errors: list[str] = []
+    if fields.get("name") != name:
+        errors.append(f"{rel}: frontmatter `name` is {fields.get('name')!r}, not the folder's name {name!r}")
+    description: object = fields.get("description")
+    if not isinstance(description, str) or not description.strip():
+        errors.append(f"{rel}: frontmatter carries no string `description`")
+    elif len(description) > DESCRIPTION_MAX_CHARS:
+        errors.append(f"{rel}: frontmatter `description` is {len(description)} characters, over the {DESCRIPTION_MAX_CHARS} a skill's may hold")
+    elif "[" in description or "]" in description:
+        errors.append(f"{rel}: frontmatter `description` holds a square bracket, which Mistral Vibe's slash completion reads as markup")
     return errors
 
 
@@ -2224,7 +2329,7 @@ def run_shared_checks(base_dir: Path) -> bool:
     failed |= _run_check(
         "Checking the Pipelex target's packages give no command...",
         check_pipelex_plugin_no_command(base_dir),
-        "FAIL: A Pipelex plugin package invokes a shell or an interpreter, which its hosts never run.",
+        "FAIL: A Pipelex plugin package spells a command for a shell or an interpreter, which most of its hosts cannot run.",
         "  No Pipelex plugin package gives a command.",
     )
     failed |= _run_check(
@@ -2234,10 +2339,16 @@ def run_shared_checks(base_dir: Path) -> bool:
         "  Every tool a Pipelex plugin package names is the Pipelex MCP's.",
     )
     failed |= _run_check(
-        "Checking the Pipelex plugin carries no coding skill and none needing a shell or Python...",
+        "Checking the Pipelex plugin carries no skill that codes on the user's filesystem and none needing a shell or Python...",
         check_pipelex_plugin_skills(base_dir),
-        "FAIL: A Pipelex plugin names or ships a coding skill, or one needing a shell or Python.",
+        "FAIL: A Pipelex plugin names or ships a skill that codes on the user's filesystem, or one needing a shell or Python.",
         "  The Pipelex plugin carries none of the excluded skills.",
+    )
+    failed |= _run_check(
+        "Checking the Pipelex target's one-skill package imports as one skill whose every path resolves...",
+        check_pipelex_vibe_skill(base_dir),
+        "FAIL: The one-skill package's folder is not one skill a host imports whole, or a path in it resolves to nothing.",
+        "  The one-skill package opens with its SKILL.md, ships Markdown within the limits, and every path in it resolves.",
     )
     failed |= _run_check(
         "Checking the test marketplace lists the Pipelex plugins...",
