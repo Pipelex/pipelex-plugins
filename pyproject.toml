@@ -24,7 +24,7 @@ dev = [
   # release whose `mthds` carries the lister.
   "pipelex-sdk>=0.48.0",
   "pyright>=1.1.410",
-  "pytest>=8.0.0,<9.0.0",
+  "pytest>=9.0.3,<10.0.0",
   "pytest-mock>=3.14.0",
   "pytest-sugar>=1.0.0",
   # `scripts/check.py` parses every rendered SKILL.md frontmatter as strict YAML: Mistral Vibe does,
