@@ -139,7 +139,7 @@ class TestTheShapes:
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_every_input_role_is_compared_again_once_one_is_written(self, target_name: str) -> None:
         """An input's role derives from its position and from the roles stated on the others, so `role = "reference"`
-        on a policy declared before a contract turns the contract into a reference too, and the method validates with no
+        on a policy declared before a contract the same step reads turns the contract into a reference too, and the method validates with no
         subject. The comparison belongs to the validation that already follows the write, before any step hint."""
         validate = skill_body(target_name, "pipelex-meaning").split("### 5. Validate\n", 1)[1].split("\n### ", 1)[0]
         recheck = "**Recheck every input's `role`, since writing one can change another's**: state any now wrong and validate again."
