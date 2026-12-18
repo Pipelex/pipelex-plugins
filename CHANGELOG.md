@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.30.1] - 2026-12-18
+
+### Fixed
+
+- **`pipelex-meaning` checks every input's role again after it writes one, in both plugins**: stating one input's role can change how the others read, so a method whose policy is declared before its contract could end up with both as references and no subject, and still validate. The skill now compares every input's role again in the validation that follows, states the ones that became wrong, and only then chooses step hints; it takes one more validation only when a role had to be corrected.
+- **The workbook example of the MTHDS reference reads array formulas and data tables**: the `PipeFunc` example that lists a workbook's cells failed on a cell holding an array formula or a what-if data table, which `openpyxl` returns as objects rather than text. It now gives the array formula's text and the data table's range.
+
 ## [0.30.0] - 2026-12-18
 
 ### Added

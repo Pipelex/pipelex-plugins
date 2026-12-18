@@ -14,10 +14,17 @@ from __future__ import annotations
 
 import keyword
 import re
+import sys
 import unicodedata
+from collections.abc import Callable
 from pathlib import Path
+from types import ModuleType
+from typing import Any
 
+import openpyxl
 import pytest
+from openpyxl.worksheet.formula import ArrayFormula, DataTableFormula
+from pydantic import BaseModel
 
 from scripts.gen_skill_docs import load_target_config, render_templates
 
@@ -424,6 +431,72 @@ class TestLanguageReference:
         extract = section(reference, "### PipeExtract — ")
         assert "- **Exact values of a workbook that are not one table's rows**" in extract
         assert "[Opening the file of an input](#opening-the-file-of-an-input)" in extract
+
+    def test_the_workbook_example_reads_every_kind_of_formula(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        """An agent copies the workbook example into a user's method, so it runs here on a real workbook, with the
+        pipelex modules it imports stood in for and the record's fields typed as Pipelex generates them. `openpyxl`
+        returns an array formula and a what-if data table as objects, which a text field refuses: one such cell failed
+        the whole step."""
+        opening = rendered_shared("claude", "writing-mthds.md").split("#### Opening the file of an input\n", 1)[1]
+        example = opening.split("```python\n", 1)[1].split("```", 1)[0]
+
+        path = tmp_path / "budget.xlsx"
+
+        class BudgetCell(BaseModel):
+            address: str
+            value: str | None = None
+            formula: str | None = None
+            link: str | None = None
+
+        class ListContent[ItemType](BaseModel):
+            items: list[ItemType]
+
+        def pipe_func() -> Callable[[object], object]:
+            def mark(function: object) -> object:
+                return function
+
+            return mark
+
+        class WorkingMemory:
+            def get_stuff_as_document(self, name: str) -> str:
+                return name
+
+            def file_path(self, content: str) -> Path:
+                assert content == "budget"
+                return path
+
+        stand_ins: dict[str, dict[str, Any]] = {
+            "pipelex.core.memory.working_memory": {"WorkingMemory": WorkingMemory},
+            "pipelex.core.stuffs.list_content": {"ListContent": ListContent},
+            "pipelex.system.registries.func_registry": {"pipe_func": pipe_func},
+            "structures": {"budget_cells__BudgetCell": BudgetCell},
+        }
+        for name, attributes in stand_ins.items():
+            parts = name.split(".")
+            for depth in range(1, len(parts)):
+                monkeypatch.setitem(sys.modules, ".".join(parts[:depth]), ModuleType(".".join(parts[:depth])))
+            module = ModuleType(name)
+            vars(module).update(attributes)
+            monkeypatch.setitem(sys.modules, name, module)
+
+        workbook = openpyxl.Workbook()
+        sheet = workbook.worksheets[0]
+        sheet["A1"] = 12
+        sheet["A2"] = "=A1+1"
+        sheet["B1"] = ArrayFormula("B1:B2", "=A1:A2*2")
+        sheet["C1"] = DataTableFormula(ref="C1:C2", dtr=True, r1="A1")
+        workbook.save(path)
+
+        namespace: dict[str, Any] = {}
+        exec(compile(example, "budget_cells.py", "exec"), namespace)
+        cells = {cell.address: cell for cell in namespace["read_cells"](WorkingMemory()).items}
+        assert {address: cell.formula for address, cell in cells.items()} == {
+            "A1": None,
+            "B1": "=A1:A2*2",
+            "C1": "data table over C1:C2",
+            "A2": "=A1+1",
+        }
+        assert cells["A1"].value == "12"
 
     def test_every_shipped_function_name_is_an_import_path(self) -> None:
         """An agent copies the examples it reads, so every `function_name = "…"` a shipped source shows is an import
