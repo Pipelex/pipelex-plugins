@@ -87,7 +87,7 @@ class TestPipelexMeaningSkill:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_rule_comes_before_any_layout(self, target_name: str) -> None:
-        assert "**Meaning goes into the method before any taste goes into a layout**" in skill_body(target_name, "pipelex-meaning")
+        assert "**Meaning goes into the method before any taste goes into a layout.**" in skill_body(target_name, "pipelex-meaning")
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_language_reference_holds_the_section_it_points_at(self, target_name: str) -> None:
@@ -134,7 +134,7 @@ class TestTheShapes:
         body = skill_body(target_name, "pipelex-meaning")
         assert "the exact `pending_signatures` and the `readings`" in body
         choose = body.split("### 3. Choose the meaning, site by site\n", 1)[1].split("\n### ", 1)[0]
-        assert "a `role` as the guard allows" in choose and "a pipe's `hints` as the guard allows" in choose
+        assert "a `role` as the guard allows" in choose and "a pipe's `hints` as step 5 says" in choose
 
     def test_every_shape_has_its_rules_and_an_example(self) -> None:
         shapes = {shape for shape, _ in shape_examples()}
