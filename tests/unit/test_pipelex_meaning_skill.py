@@ -136,6 +136,21 @@ class TestTheShapes:
         choose = body.split("### 3. Choose the meaning, site by site\n", 1)[1].split("\n### ", 1)[0]
         assert "a `role` as the guard allows" in choose and "a pipe's `hints` as step 5 says" in choose
 
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_every_input_role_is_compared_again_once_one_is_written(self, target_name: str) -> None:
+        """An input's role derives from its position and from the roles stated on the others, so `role = "reference"`
+        on a policy declared before a contract turns the contract into a reference too, and the method validates with no
+        subject. The comparison belongs to the validation that already follows the write, before any step hint."""
+        validate = skill_body(target_name, "pipelex-meaning").split("### 5. Validate\n", 1)[1].split("\n### ", 1)[0]
+        recheck = "**Recheck every input's `role`, since writing one can change another's**: state any now wrong and validate again."
+        assert recheck in validate
+        assert validate.index(recheck) < validate.index("Only then add the hints the readings call for")
+        readings = SHAPES.read_text(encoding="utf-8").split("\n## The readings\n", 1)[1].split("\n## ", 1)[0]
+        rule = next(line for line in readings.splitlines() if line.startswith("- **Roles come first, and are checked twice.**"))
+        assert "compare every input's role again in the validation that follows" in rule
+        assert "validate again before choosing any pipe's hint" in rule
+        assert "So choose roles from the baseline's `inputs`" not in readings, "the reference has the agent stop at the baseline's roles"
+
     def test_every_shape_has_its_rules_and_an_example(self) -> None:
         shapes = {shape for shape, _ in shape_examples()}
         assert shapes == {heading.removeprefix("## ") for heading in SHAPE_HEADINGS}
