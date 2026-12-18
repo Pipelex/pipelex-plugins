@@ -7,7 +7,7 @@ One part of the [MTHDS Language Reference](writing-mthds.md), whose index lists 
 ```toml
 domain = "snake_case_domain"          # required — namespace for all concepts and pipes
 description = "What this bundle does" # optional
-main_pipe = "main_pipe_code"          # optional but recommended — entry point, unless a METHODS.toml names its own
+main_pipe = "main_pipe_code"          # optional but recommended — entry point, when there is no METHODS.toml
 
 # system_prompt = """                 # optional — default system prompt for all PipeLLM pipes
 # You are a careful assistant.
