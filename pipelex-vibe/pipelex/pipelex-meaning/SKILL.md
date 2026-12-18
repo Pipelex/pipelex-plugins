@@ -5,7 +5,7 @@ description: Write a MTHDS method's meaning, the second pass of authoring, over 
 
 # Write a method's meaning
 
-The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**: written here, a fact serves the form, result page, flowchart, API and run history at once.
+The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout**, since every view of it reads the method.
 
 ## Requirements
 
@@ -20,7 +20,8 @@ The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a va
 
 ## Guards
 
-- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, concept, field or input, nor changes a type, a `choices` value, a prompt or a step. A change the meaning needs beyond that, such as a verdict field the output lacks, is `pipelex-design`'s: say so and offer it.
+- **Add meaning, never change what the method computes.** This pass writes `hints`, slot tables with their descriptions, contract facts, option tables over the same values, `activity` and `action`, outcome tables, `output_filename` and a manifest's `result_line`. It never adds, removes or renames a pipe, concept, field or input, nor changes a type, a `choices` value, a prompt or a step.
+- **Correct the readings, never copy them**: write a pipe's `hints` or an input's `role` only where its returned reading is wrong for the method.
 - **Keep the meaning the method already has**: write only where a site has none, and change existing meaning only when the user asks for that change or a change to the method made it stale (step 3).
 - **A constraint narrows what the method accepts**: a bound, a length, a `pattern`, a `format` or `file_formats` refuses an input a caller could pass before, and on a field a model fills it fails a run whose output strays. Write one only where the user asks or the method states exactly that limit, such as a score from 1 to 5 or a quote "as a PDF", and name each in the report. `file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens, nor on a `PipeImgGen`'s picture, and on a concept only formats every use of it takes. `unit`, `aggregate`, `examples` and labels refuse nothing.
 - **Never guess a tone from an option's words**: give one only where the option is plainly good or bad news to whoever reads this method's result, and leave the others without.
@@ -33,13 +34,13 @@ The second pass of authoring, after `pipelex-design` or `pipelex-edit` gave a va
 
 **The method is its catalog id (`mt_…`), which every tool here takes as `method_id`**: work on the draft of the id the user gave or this conversation opened, and a method with no id yet starts in [`pipelex`](../SKILL.md): open it. **A version suffix (`mt_…@<n>`) names a published version, which nothing here changes**: say so before any edit, and ask whether to work on the method's draft, passing the bare id. **A published address (`github.com/…`) names no draft**: say it cannot be changed here.
 
-Called by `pipelex-design` or `pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable` and the exact `pending_signatures`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `pipelex-design` first.
+Called by `pipelex-design` or `pipelex-edit` just after their final verdict, take that verdict as the baseline. Otherwise call `pipelex_draft_validate` on the bundle directory. Pass the method's catalog id (`mt_…`) as `method_id`, and nothing else: the tool reads the method's draft, its whole tree, and lists the `.mthds` files it sent in `files_sent` by their tree paths. Nothing here is relaunched: never ask the user to relaunch, restart or refresh anything. Record `is_valid`, `is_runnable`, the exact `pending_signatures` and the `readings`. **Never write meaning on a broken baseline**: a method that does not validate goes back to `pipelex-design` first.
 
 Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's top if there is one, **again even when the method is already in your context**: a compaction may have changed it since. **Retain the original contents until the final verdict is restored.**
 
 ### 2. Know the keys and the shape
 
-Read [section 12 of writing-mthds.md](../shared/writing-mthds-meaning.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: its rule of thumb, with examples, per method shape and per key.
+Read [section 12 of writing-mthds.md](../shared/writing-mthds-meaning.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: the readings, then its rule of thumb, with examples, per method shape and per key.
 
 ### 3. Choose the meaning, site by site
 
@@ -47,9 +48,9 @@ Read [section 12 of writing-mthds.md](../shared/writing-mthds-meaning.md#12-mean
 
 Choose for every site in scope first, and write nothing yet:
 
-- **The main pipe's inputs**: each as a slot table with its `description`, a `role`, and an `intent` where one of its words fits. On a file slot, `file_formats` as the guard allows. On a slot holding a plain value, its `unit`, a made-up `examples` value, labels on its existing `choices`, and a constraint only as the guard allows.
+- **The main pipe's inputs**: each as a slot table with its `description`, a `role` as the guard allows, and an `intent` where one of its words fits. On a file slot, `file_formats` as the guard allows. On a slot holding a plain value, its `unit`, a made-up `examples` value, labels on its existing `choices`, and a constraint only as the guard allows.
 - **The output, and every record a person reads in it**: a `part` on its title, summary, verdict, headline figures, body and evidence; option tables with a `label`, a `description` where the label alone is unclear, and a `tone` as the guard allows; a `unit` on a number whose unit is fixed, and an `aggregate` only where the column adds up or averages.
-- **The steps**: an `activity` on each step a run shows and each controller that groups them, in the present tense and the user's words ("Reading the invoices"), and beside it an `action` ("Read the invoices"); a pipe's `hints` only where they correct how the step would be read; labels on a `PipeCondition`'s outcomes; an `output_filename` on an operator that writes a file a person downloads.
+- **The steps**: an `activity` on each step a run shows and each controller that groups them, in the present tense and the user's words ("Reading the invoices"), and beside it an `action` ("Read the invoices"); a pipe's `hints` as the guard allows; labels on a `PipeCondition`'s outcomes; an `output_filename` on an operator that writes a file a person downloads.
 - **The result line**: a labelled `verdict` part words it on its own. Write a `result_line` only when the line needs figures and a `METHODS.toml` is already there whose exports list its `main_pipe`.
 - A concept only the method's own steps read needs nothing more than pass 1 gave it.
 

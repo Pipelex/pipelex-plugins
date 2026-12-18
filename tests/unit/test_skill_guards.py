@@ -126,6 +126,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "Do not touch the bundle files without validation available.",
         "Never write meaning unvalidated.",
         "**Add meaning, never change what the method computes.**",
+        "**Correct the readings, never copy them**",
         "**Keep the meaning the method already has**",
         "**A constraint narrows what the method accepts**",
         "`file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens",

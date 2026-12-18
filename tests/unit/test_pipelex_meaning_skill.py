@@ -114,6 +114,28 @@ class TestTheShapes:
         assert text.split("\n\n", 1)[1].startswith("Read this when ")
         assert "{{" not in text and "{%" not in text, "a static reference is copied verbatim, never rendered"
 
+    def test_the_skill_corrects_the_readings_rather_than_predicting_them(self) -> None:
+        """Validation returns the method's default readings, as the MTHDS standard defines them, so the reference no
+        longer restates how a step or an input reads without hints, a prose copy that drifted from the one
+        implementation. It says how to read the readings, compacted or missing ones included, and to write a hint only
+        where a returned reading is wrong."""
+        text = SHAPES.read_text(encoding="utf-8")
+        readings = text.split("\n## The readings\n", 1)[1].split("\n## ", 1)[0]
+        assert "**Correct a reading, never copy one.**" in readings
+        assert "`readings-compacted`" in readings and "from `pipes`" in readings and "from `inputs`" in readings
+        assert "**No readings.**" in readings and "by the method's intent alone" in readings
+        assert "`readings-truncated`" in readings
+        assert "Without hints, a reader takes a step's part" not in text, "the reference restates the derivation rules"
+        rule = next(line for line in text.splitlines() if line.startswith("- **A pipe hint only where"))
+        assert "a step's reading is wrong" in rule
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_skill_records_the_readings_and_writes_hints_and_roles_only_where_they_are_wrong(self, target_name: str) -> None:
+        body = skill_body(target_name, "pipelex-meaning")
+        assert "the exact `pending_signatures` and the `readings`" in body
+        choose = body.split("### 3. Choose the meaning, site by site\n", 1)[1].split("\n### ", 1)[0]
+        assert "a `role` as the guard allows" in choose and "a pipe's `hints` as the guard allows" in choose
+
     def test_every_shape_has_its_rules_and_an_example(self) -> None:
         shapes = {shape for shape, _ in shape_examples()}
         assert shapes == {heading.removeprefix("## ") for heading in SHAPE_HEADINGS}
