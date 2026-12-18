@@ -54,6 +54,10 @@ _STALE_MANIFEST_GUARD = (
     "**A stale `METHODS.toml` still validates**, so after a rename repeat Step 4's search: no reference to the renamed item may keep its old name."
 )
 
+# Writing one input's role can turn the right role of another wrong, and the method still validates, with no subject left.
+# Both plugins state it in the same words (L-261218-0f64ab).
+_ROLE_RECHECK_GUARD = "**Recheck every input's `role`, since writing one can change another's**"
+
 GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-design": (
         "this skill never guesses at validity",
@@ -134,6 +138,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "Never write meaning unvalidated.",
         "**Add meaning, never change what the method computes.**",
         "**Correct the readings, never copy them**",
+        _ROLE_RECHECK_GUARD,
         "**Keep the meaning the method already has**",
         "**A constraint narrows what the method accepts**",
         "`file_formats` lists every format stated and only formats the steps read, never where they are unknown or not all tokens",
@@ -514,7 +519,12 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
         _STALE_MANIFEST_GUARD,
     ),
-    "pipelex-meaning": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD),
+    "pipelex-meaning": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
+        _ROLE_RECHECK_GUARD,
+    ),
     "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,

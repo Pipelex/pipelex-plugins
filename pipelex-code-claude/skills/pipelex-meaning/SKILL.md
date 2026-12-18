@@ -14,7 +14,7 @@ allowed-tools:
 
 # Write a method's meaning
 
-The second pass of authoring, after `/pipelex-design` or `/pipelex-edit` gave a valid method. It reads the whole method, adds what each value is, what part it plays and how a run reads, then validates again. **Meaning goes into the method before any taste goes into a layout.**
+The second pass of authoring, after `/pipelex-design` or `/pipelex-edit` gave a valid method. It adds what each value is, what part it plays and how a run reads. **Meaning goes into the method before any taste goes into a layout.**
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Read every `.mthds` file outside `runs/`, and a `METHODS.toml` at the bundle's t
 
 ### 2. Know the keys and the shape
 
-Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and one it does not name is refused. Then read [shapes.md](references/shapes.md) before choosing anything: the readings, then its rule of thumb, with examples, per method shape and per key.
+Read [section 12 of writing-mthds.md](../shared/writing-mthds.md#12-meaning-what-a-method-tells-people) before writing a key: the keys are closed sets, and any other is refused. Then read [shapes.md](references/shapes.md) before choosing anything: the readings, then its rules per shape and key.
 
 ### 3. Choose the meaning, site by site
 
@@ -66,11 +66,11 @@ Once answered, **write every choice in as few calls as the files allow, never on
 
 ### 5. Validate
 
-Call `mthds_validate` on the whole bundle, as in step 1, then add the hints its readings call for and validate again. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and the same `pending_signatures`. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
+Call `mthds_validate` on the whole bundle, as in step 1. **Recheck every input's `role`, since writing one can change another's**: state any now wrong and validate again. Only then add the hints the readings call for, and revalidate. The bar is the baseline restored: `is_valid: true`, the same `is_runnable` and `pending_signatures`. **Report a valid verdict's `warnings`**, and read [template files](../shared/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`. On `is_valid: false`, fix from `errors[]` and validate again. **If the errors refuse meaning keys as `Extra inputs are not permitted`, or an option, outcome or slot table as `Input should be a valid string`, the platform predates MTHDS 9.2.0** (11.2.0 for `action`, pipe `hints`, `file_formats`): remove each key they name, turn each refused table back into its string form, validate again, and say what was left out. **If two focused fixes do not restore the baseline, or a call after writing still returns no verdict after its retry, restore the retained contents and report the failure.**
 
 ### 6. Report
 
-Say in a few lines what each site now carries and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
+Say briefly what each site now carries and what was left out and why: a refused key, a verdict field the output lacks, a result line waiting on a manifest.
 
 **Unless `/pipelex-design` or `/pipelex-edit` invoked this pass after their own verdict** (their reports give both notices after it), end with them:
 
