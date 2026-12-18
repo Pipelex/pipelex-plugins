@@ -48,6 +48,12 @@ SKILL_PREFIXES = {
     for source in config.sources
 }
 
+# A renamed pipe's old code left in the manifest: the method has no pipe to start at, and the verdict stays valid, so the
+# closing check is a search. Both plugins state it in the same words (L-261218-db806d).
+_STALE_MANIFEST_GUARD = (
+    "**A stale `METHODS.toml` still validates**, so after a rename search it and the `.mthds` files again: no reference to the old name may remain."
+)
+
 GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-design": (
         "this skill never guesses at validity",
@@ -115,6 +121,7 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**Never edit on a broken baseline.**",
         "applied but **unproven** — never report it as done",
         "anything beyond that goes to `/pipelex-inputs`",
+        _STALE_MANIFEST_GUARD,
         "**Never publish here: a publish is `/pipelex-catalog`'s, on the user's request.**",
         "**no `name`, no `expected_updated_at`, no `python`, no `link_dir`**",
         "never retry with a token or inline",
@@ -501,7 +508,12 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         _PIPELEX_PLUGIN_NAMING_GUARD,
         _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
     ),
-    "pipelex-edit": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD),
+    "pipelex-edit": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
+        _STALE_MANIFEST_GUARD,
+    ),
     "pipelex-meaning": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS, _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD),
     "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
     "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
