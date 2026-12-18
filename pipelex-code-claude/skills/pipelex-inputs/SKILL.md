@@ -48,7 +48,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 
 ### 2. The template
 
-Call **`mthds_inputs_template`** with one selector and **`explicit: false`**. It resolves the declared `main_pipe`; for another, pass `pipe_ref` as a qualified `domain.pipe_code`. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+Call **`mthds_inputs_template`** with one selector and **`explicit: false`**. It resolves the method's entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
 
 ### 3. The strategy
 
@@ -103,7 +103,7 @@ The offer names the file the run reads — `inputs.prepared.json` where prepare 
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary. A local bundle is repaired first (`/pipelex-design` resumes it), then retried; a registered method through `/pipelex-edit`, not here; a published one is reported as [its reference](references/published-address.md) says |
-| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | pass a `pipe_ref`. Report another `domain: "input"` problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"`, either call | report, and retry once |
 | the factory returns no path | leave that one input unfilled, carry on with the others; report the reason and ask for the user's own file. Never fabricate a value or abandon `inputs.json` |
 | prepare with `kind`: `auth.forbidden`, or a refusal naming `kind`, or `method_id` for `method_not_found`, `method_being_deleted` or `version_suffix` | read [synthetic.md](references/synthetic.md#test-files) before preparing again without `kind` |
