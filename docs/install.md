@@ -334,6 +334,18 @@ In Claude Code, from a session:
 
 Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. The plugin's README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai and ChatGPT, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code in the terminal, have their own sections below.
 
+### The Pipelex plugin in ChatGPT
+
+ChatGPT takes no marketplace: a workspace admin publishes the plugin's ZIP to the workspace. To make the ZIP, on a Mac or Linux machine with [uv](https://docs.astral.sh/uv/) and `make`:
+
+```bash
+git clone https://github.com/Pipelex/pipelex-plugins.git
+cd pipelex-plugins
+make zips
+```
+
+The ZIP to publish is `dist/pipelex-<version>-chatgpt.zip`. Each person in the workspace then connects Pipelex from the plugin and signs in, choosing their organization. To update, pull the repository, make the ZIP again and publish the new one.
+
 ### Mistral Vibe on the web and on the desktop
 
 Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which is also the one folder of the `-vibe` zip, `pipelex-<version>-vibe.zip`. The folder in this repository's `main` branch is the released one; a test account imports the copy its Pipelex contact gave it instead, which names the Pipelex MCP it was given.
