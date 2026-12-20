@@ -2563,11 +2563,15 @@ class TestSyntheticInputsSkill:
         # `.DS_Store` too: the copy has no git to say it is ignored, so one Finder left in an output
         # directory of the checkout would be an orphan of the copy.
         shutil.copytree(self.REPO_ROOT, tree, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "node_modules", ".DS_Store"))
-        assert check_freshness(tree, "claude") == 0, "the copied tree should start fresh"
+        # Every target, since this is also what finds a committed copy left stale because `make build` was not run.
+        assert check_freshness(tree, "all") == 0, "the copied tree should start fresh"
 
-        shipped = tree / "pipelex-code-claude" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
-        shipped.write_text(shipped.read_text(encoding="utf-8") + "\nedited without a rebuild\n", encoding="utf-8")
-        assert check_freshness(tree, "claude") == 1, "a stale reference copy must fail the freshness gate"
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            shipped = tree / output / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
+            fresh = shipped.read_text(encoding="utf-8")
+            shipped.write_text(fresh + "\nedited without a rebuild\n", encoding="utf-8")
+            assert check_freshness(tree, "all") == 1, f"a stale reference copy in {output} must fail the freshness gate"
+            shipped.write_text(fresh, encoding="utf-8")
 
 
 class TestPipelexExplainSkill:
