@@ -4,7 +4,7 @@
 
 - `mthds`, the MTHDS SDK;
 - `@pipelex/tools-wasm`, the MTHDS language engine compiled to WebAssembly, built on a fork of Taplo;
-- `smol-toml`, the TOML parser the hook reads a bundle's `PipeDocGen` steps with, which keeps its own BSD 3-Clause License, given after the MIT License.
+- `smol-toml`, the TOML parser the hook reads a method's `METHODS.toml` with, which keeps its own BSD 3-Clause License, given after the MIT License.
 
 MIT License
 

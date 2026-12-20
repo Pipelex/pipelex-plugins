@@ -94,7 +94,7 @@ The template reads only the method's workspace, the method open here: `{{ tools.
 {% endif -%}
 ### 2. The template
 
-Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**. It resolves the declared `main_pipe`; for another, pass `pipe_ref` as a qualified `domain.pipe_code`. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**. It resolves the entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
 
 ### 3. The strategy
 
@@ -144,7 +144,7 @@ Say what is ready, which placeholders are left, and which file inputs wait for t
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary; `{{ skill_prefix }}pipelex-design` repairs the method first, then retry |
-| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
 {%- elif workspace_form -%}
 **Read an existing `inputs.json` before saving, and never replace one of its values with a placeholder**: an input this run leaves without a value, a file whose upload failed, an `Audio` input left for the user, or any input under the Template strategy, keeps the value it holds there unless the user asked to replace it, and takes the template's placeholder only where it holds none. **An earlier value is kept only while it fits the shape the step 2 template gives that input**, an address for a file input, a text for a text, the same fields for a structure: one that no longer fits, since the method changed the input under the same name, is dropped, and that input waits. A host may keep `inputs.json` as the method's example, so a placeholder saved over a value replaces one that ran. Step 6 names each input that waits for {{ workspace.run_form }}, and each that kept an earlier value.
@@ -163,7 +163,7 @@ Say what is ready, or which placeholders are left. **Offer the run, never start 
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary; `{{ skill_prefix }}pipelex-design` repairs the method first, then retry |
-| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words |
+| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words |
 | `retry: "yes"` | report, and retry once |
 | the factory returns no path | leave that one input unfilled, carry on with the others; report the reason and ask for the user's own file. Never fabricate a value or abandon `inputs.json` |
 
@@ -203,7 +203,7 @@ The offer names the file the run reads — `inputs.prepared.json` where prepare 
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary. A local bundle is repaired first (`{{ skill_prefix }}pipelex-design` resumes it), then retried; a registered method through `{{ skill_prefix }}pipelex-edit`, not here; a published one is reported as [its reference](references/published-address.md) says |
-| template: `request.pipe_not_found` or `request.pipe_ambiguous` | pass an explicit `pipe_ref`. Another `domain: "input"` problem: report it in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"`, either call | report, and retry once |
 | the factory returns no path | leave that one input unfilled, carry on with the others; report the reason and ask for the user's own file. Never fabricate a value or abandon `inputs.json` |
 | prepare with `kind`: `auth.forbidden`, or a refusal naming `kind`, or `method_id` for `method_not_found`, `method_being_deleted` or `version_suffix` | read [synthetic.md](references/synthetic.md#test-files) before preparing again without `kind` |

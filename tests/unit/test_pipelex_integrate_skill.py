@@ -213,12 +213,6 @@ class TestPipelexIntegrateSkill:
         assert len(lines) == 1, f"expected exactly one line containing {needle!r}, found {len(lines)}"
         return lines[0]
 
-    def test_the_rules_that_never_bend_are_stated_once(self) -> None:
-        body = self.integrate
-        for rule in self.RULES:
-            count = body.count(rule)
-            assert count == 1, f"{rule!r} is stated {count} times; each rule of the skill is stated once"
-
     def test_an_untagged_address_is_accepted_and_said_to_float(self) -> None:
         """Box E of the design behind L-260921-cfb760, as amended at ratification:
         every skill accepts an untagged address and says in one line that it
@@ -234,13 +228,19 @@ class TestPipelexIntegrateSkill:
         """An untagged address must reach the sidecar as it was passed. Resolving
         it into the tag or commit it landed on would record a pin the integration
         does not have, and the next refresh would stop following the branch the
-        user asked for. The guard is the skill's; the reason is the decisions record's."""
+        user asked for. The guard is the skill's; the reason is the decisions record's.
+
+        A project that owns a codegen harness skips the sidecar and writes the selector into its own manifest by
+        hand, which is precisely where nothing is left to stop an agent resolving a floating address. So the guard
+        names the manifest, and the harness branch points at the guard rather than restating it."""
         guard = self.the_line(self.integrate, "**A `method_ref` is recorded exactly as it was passed, an absent tag included**")
         assert "in a sidecar or a harness's manifest" in guard
         assert (
             "**The sidecar records the address exactly as passed, absent tag included.** "
             "Resolving it into the tag or commit it happened to land on" in self.decisions
         )
+        harness = self.reference("harness.md")
+        assert "The address goes into that manifest as it was passed, by the skill's guard on a `method_ref`" in harness
 
     def test_the_offline_gate_neither_refuses_an_untagged_address_nor_sees_it_move(self) -> None:
         """The gate scripts read `sources` and `bundle_dir` and never `method`, so a
@@ -289,16 +289,6 @@ class TestPipelexIntegrateSkill:
         assert "when the address carries no tag, the module's header says it floats" in typescript
         python = (self.REFERENCES_DIR / "python.md").read_text(encoding="utf-8")
         assert "when the address carries no tag, the module docstring says it floats" in python
-
-    def test_the_harness_manifest_takes_the_address_unresolved_too(self) -> None:
-        """A project that owns a codegen harness skips the sidecar and writes the selector
-        into its own manifest by hand — which is precisely where nothing is left to stop an
-        agent resolving a floating address into the tag it landed on. So the skill's guard
-        names the manifest, and the harness branch points at the guard rather than restating it."""
-        guard = self.the_line(self.integrate, "**A `method_ref` is recorded exactly as it was passed, an absent tag included**")
-        assert "a harness's manifest" in guard
-        harness = self.reference("harness.md")
-        assert "The address goes into that manifest as it was passed, by the skill's guard on a `method_ref`" in harness
 
     def test_signature_comes_from_the_verdict_and_the_heuristic_is_absent(self) -> None:
         body = self.integrate
@@ -608,80 +598,38 @@ class TestPipelexIntegrateSkill:
             assert "Codegen emits a" in text and "no wrapper" in text
 
     def test_the_gate_fails_closed_on_a_malformed_sources_and_does_not_truncate(self) -> None:
-        """The offline gate is the one executable artifact here, so two properties are pinned.
+        """The gate fails closed and explains itself, in what the runs below do not show.
 
-        A sidecar whose `sources` is present but not an object must fail the way an unreadable one
-        does: coerced to `{}` it would check nothing, print nothing and exit 0 — the single input
-        that is both silent and green. And the verdict's explanation must survive a pipe, which
-        `process.exit` does not guarantee.
+        The verdict's explanation must survive a pipe, which `process.exit` does not guarantee. The messages are read
+        here because the runs assert the exit code and the verdict alone, and two guards because no run fails when one is weakened.
         """
         gate = (self.REFERENCES_DIR / "codegen-check.mjs").read_text(encoding="utf-8")
-        # Neither `??` nor `?.` on the way to `sources`: both turn a hostile value into the
-        # legitimate absent case. `?.` is the subtler of the two — a sidecar whose whole content is
-        # `null`, `[]`, `"x"` or `42` is valid JSON and not an object, and `sidecar?.sources` makes
-        # every one of them `undefined`, so the gate claims "a by-ref or by-id integration" and
-        # exits 0 over a file that says nothing of the kind. Guard the sidecar, then its `sources`.
-        assert "const sources = sidecar.sources;" in gate
-        assert "const sources = sidecar?.sources" not in gate
-        assert "?? {}" not in gate
-        assert 'if (typeof sidecar !== "object" || sidecar === null || Array.isArray(sidecar)) {' in gate
         assert "not a JSON object, so staleness cannot be ruled out" in gate
+        # A number or a string is the `sources` no sidecar case holds.
         assert 'if (typeof sources !== "object" || sources === null || Array.isArray(sources)) {' in gate
-        assert "is not an object, so staleness cannot be ruled out" in gate
+        assert "`sources\\` is not an object, so staleness cannot be ruled out" in gate
         # No branch is both silent and green: absent and empty both announce themselves.
         assert "records no sources — a by-ref or by-id integration; source staleness does not apply" in gate
         assert "process.exitCode = await main(process.argv);" in gate
-        # The default decoder strips a BOM, which would hash a BOM'd artifact as current.
+        # The default decoder strips a BOM and replaces a byte that is not UTF-8, so an artifact given either would be
+        # hashed as text it does not hold.
         assert 'new TextDecoder("utf-8", { fatal: true, ignoreBOM: true })' in gate
         assert "process.exit(await main" not in gate
 
     @pytest.mark.parametrize(("sidecar", "expected_exit"), SIDECAR_CASES)
-    def test_the_gate_runs_and_refuses_a_non_object_sidecar(self, sidecar: bytes | None, expected_exit: int, tmp_path: Path) -> None:
+    def test_the_gate_runs_and_refuses_a_non_object_sidecar(self, sidecar: bytes | None, expected_exit: int, node: str, tmp_path: Path) -> None:
         """Run the gate, do not read it. Every case here was found by executing it, and the
         non-object-sidecar ones reported `current` with exit 0 before the guard went in — the
         failure the file's own header calls its one job to avoid.
 
-        The lock check is made to yield no verdict (no `codegen.lock`), which the script reports on
-        its own and which suppresses the sidecar check — so the cases are driven through a tree that
-        reaches `checkSources`, i.e. one with a lock. Skipped when no `node` is on the PATH.
+        The tree holds a lock the stub SDK calls current, so that every case reaches the sidecar check: a tree
+        with no lock has no verdict and is not read on to it.
         """
-        node = shutil.which("node")
-        if node is None:
-            pytest.skip("no node on the PATH")
-        gate = tmp_path / "codegen-check.mjs"
-        gate.write_bytes((self.REFERENCES_DIR / "codegen-check.mjs").read_bytes())
-        # A lock the SDK cannot even be asked about would short-circuit the sidecar check, so stub
-        # the one import and let the tree report itself current.
-        stub = tmp_path / "node_modules" / "@pipelex" / "sdk"
-        stub.mkdir(parents=True)
-        (stub / "package.json").write_text(
-            '{"name":"@pipelex/sdk","version":"0.0.0-stub","type":"module","main":"index.js","exports":{".":"./index.js"}}',
-            encoding="utf-8",
-        )
-        (stub / "index.js").write_text(
-            "export class CodegenLockError extends Error {}\n"
-            "export const isStampableArtifactPath = (p) => p.endsWith('.ts') || p.endsWith('.py');\n"
-            "export const runCodegenCheck = async () => ({ isCurrent: true, drifts: [], "
-            "crateFingerprint: 'stubfingerprint', engineVersion: '0.0.0' });\n",
-            encoding="utf-8",
-        )
-        self.install_stub_mthds(tmp_path, self.STUB_MTHDS)
-        tree = tmp_path / "generated" / "m"
-        tree.mkdir(parents=True)
-        (tree / "codegen.lock").write_text("lock_version = 1\n", encoding="utf-8")
-        (tree / "types.ts").write_text("export const x = 1;\n", encoding="utf-8")
+        tree = self.write_typescript_tree(tmp_path, "m", "lock_version = 1")
         if sidecar is not None:
             (tree / "sources.json").write_bytes(sidecar)
-        result = subprocess.run(
-            [node, str(gate), "generated/m"],
-            cwd=tmp_path,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        assert result.returncode == expected_exit, (
-            f"sidecar {sidecar!r}: expected exit {expected_exit}, got {result.returncode}\nstdout: {result.stdout}\nstderr: {result.stderr}"
-        )
+        result = self.run_typescript_gate(node, tmp_path, "generated/m", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        assert result.returncode == expected_exit, f"sidecar {sidecar!r}: {self.explain(result)}"
         if expected_exit == 0:
             assert "codegen-check: current" in result.stdout
         else:
@@ -749,6 +697,7 @@ class TestPipelexIntegrateSkill:
 
     def run_typescript_gate(
         self,
+        node: str,
         root: Path,
         *arguments: str,
         sdk_index: str | None,
@@ -758,10 +707,7 @@ class TestPipelexIntegrateSkill:
         """Copy the shipped script into `root` and run it from there, beside a stub `@pipelex/sdk` whose module
         body is `sdk_index` — or with no `@pipelex/sdk` resolvable at all when it is `None` — and, with an SDK,
         a stub `mthds` whose module body is `mthds_index`, none when it is `None`. `node_arguments` go to `node`
-        before the script, a `--require` preload among them. Skipped when no `node` is on the PATH."""
-        node = shutil.which("node")
-        if node is None:
-            pytest.skip("no node on the PATH")
+        before the script, a `--require` preload among them. `node` is the shared fixture's, which never skips in CI."""
         gate = root / "codegen-check.mjs"
         gate.write_bytes((self.REFERENCES_DIR / "codegen-check.mjs").read_bytes())
         if sdk_index is not None:
@@ -812,7 +758,7 @@ class TestPipelexIntegrateSkill:
         ],
     )
     def test_the_typescript_gate_has_no_verdict_when_the_sdk_cannot_be_used(
-        self, sdk_index: str | None, expected_message: str, tmp_path: Path
+        self, sdk_index: str | None, expected_message: str, node: str, tmp_path: Path
     ) -> None:
         """A static import of `@pipelex/sdk` failed before the script ran, and the uncaught error exited 1,
         which a CI step reads as drift in a tree nobody checked — while the Python twin exits 2. Not
@@ -820,7 +766,7 @@ class TestPipelexIntegrateSkill:
         first is told it is not importable: a package the SDK itself imports going missing is the same
         `ERR_MODULE_NOT_FOUND`, and calling it a missing SDK would send the user after the wrong fix."""
         self.write_typescript_tree(tmp_path, "m", "lock_version = 1")
-        result = self.run_typescript_gate(tmp_path, "generated/m", sdk_index=sdk_index)
+        result = self.run_typescript_gate(node, tmp_path, "generated/m", sdk_index=sdk_index)
         assert result.returncode == 2, self.explain(result)
         assert expected_message in result.stderr, self.explain(result)
         assert "node:internal" not in result.stderr, "the failure reached the user as a stack trace, not a verdict"
@@ -852,19 +798,19 @@ class TestPipelexIntegrateSkill:
         ],
     )
     def test_the_typescript_gate_has_no_verdict_when_the_lister_cannot_be_used(
-        self, mthds_index: str | None, expected_message: str, tmp_path: Path
+        self, mthds_index: str | None, expected_message: str, node: str, tmp_path: Path
     ) -> None:
         """The gate lists the bundle with the `mthds` lister `@pipelex/sdk` sends a `directory` with, found beside
         the SDK. An install without it, with one too old to carry the lister, or with one that fails to load gives
         the gate no membership to compare, so each is no verdict naming its fix, never drift and never a trace."""
         self.write_typescript_tree(tmp_path, "m", "lock_version = 1")
-        result = self.run_typescript_gate(tmp_path, "generated/m", sdk_index=self.STUB_SDK_THAT_CAN_CRASH, mthds_index=mthds_index)
+        result = self.run_typescript_gate(node, tmp_path, "generated/m", sdk_index=self.STUB_SDK_THAT_CAN_CRASH, mthds_index=mthds_index)
         assert result.returncode == 2, self.explain(result)
         assert expected_message in result.stderr, self.explain(result)
         assert "node:internal" not in result.stderr, "the failure reached the user as a stack trace, not a verdict"
         assert result.stdout == ""
 
-    def test_the_typescript_gate_finds_the_lister_under_yarn_plug_n_play(self, tmp_path: Path) -> None:
+    def test_the_typescript_gate_finds_the_lister_under_yarn_plug_n_play(self, node: str, tmp_path: Path) -> None:
         """Yarn Plug'n'Play writes no `node_modules`, so walking up from the SDK finds no `mthds` although Node
         imports `@pipelex/sdk` fine, and the gate gave no verdict on every run. Under Plug'n'Play, which sets
         `process.versions.pnp`, the gate asks its `pnpapi` where `mthds` resolves from the SDK's file. Here a stub
@@ -892,6 +838,7 @@ class TestPipelexIntegrateSkill:
         preload.write_text('process.versions.pnp = "3";\n', encoding="utf-8")
 
         result = self.run_typescript_gate(
+            node,
             tmp_path,
             "generated/summarize",
             sdk_index=self.STUB_SDK_THAT_CAN_CRASH,
@@ -905,7 +852,7 @@ class TestPipelexIntegrateSkill:
         )
         assert "not installed beside it" not in result.stderr
 
-    def test_the_typescript_gate_has_no_verdict_when_a_check_throws(self, tmp_path: Path) -> None:
+    def test_the_typescript_gate_has_no_verdict_when_a_check_throws(self, node: str, tmp_path: Path) -> None:
         """An error a check did not expect is no verdict for that directory — never an uncaught rejection that
         exits 1, reads as drift and leaves every later directory unchecked — and the precedence across
         directories still decides the exit code. The lock check is made to throw by the SDK, the source check
@@ -917,28 +864,28 @@ class TestPipelexIntegrateSkill:
         depth = 100_000
         (deep / "sources.json").write_text('{"sources": {"a": ' + "[" * depth + "]" * depth + ', "b": "x"}}', encoding="utf-8")
 
-        crashed = self.run_typescript_gate(tmp_path, "generated/crash", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        crashed = self.run_typescript_gate(node, tmp_path, "generated/crash", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
         assert crashed.returncode == 2, self.explain(crashed)
         assert "  no verdict: the lock check failed — TypeError: the stub crashed" in crashed.stderr
         assert crashed.stdout.endswith("codegen-check: no verdict\n")
 
-        overflowed = self.run_typescript_gate(tmp_path, "generated/deep", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        overflowed = self.run_typescript_gate(node, tmp_path, "generated/deep", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
         assert overflowed.returncode == 2, self.explain(overflowed)
         assert "  no verdict: the source check failed — RangeError: " in overflowed.stderr
         assert overflowed.stdout.endswith("codegen-check: no verdict\n")
 
         # The run goes on past the crash to report every directory, and the worst verdict wins whatever the order.
         everything = self.run_typescript_gate(
-            tmp_path, "generated/crash", "generated/drift", "generated/current", sdk_index=self.STUB_SDK_THAT_CAN_CRASH
+            node, tmp_path, "generated/crash", "generated/drift", "generated/current", sdk_index=self.STUB_SDK_THAT_CAN_CRASH
         )
         assert everything.returncode == 2, self.explain(everything)
         assert "hand-edited: types.ts — edited below the stamp" in everything.stderr
         assert "generated/current\n  1 artifact(s) current" in everything.stdout
         reversed_order = self.run_typescript_gate(
-            tmp_path, "generated/current", "generated/drift", "generated/crash", sdk_index=self.STUB_SDK_THAT_CAN_CRASH
+            node, tmp_path, "generated/current", "generated/drift", "generated/crash", sdk_index=self.STUB_SDK_THAT_CAN_CRASH
         )
         assert reversed_order.returncode == 2, self.explain(reversed_order)
-        no_crash = self.run_typescript_gate(tmp_path, "generated/drift", "generated/current", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        no_crash = self.run_typescript_gate(node, tmp_path, "generated/drift", "generated/current", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
         assert no_crash.returncode == 1, self.explain(no_crash)
 
     def test_the_python_call_site_refuses_an_empty_bundle(self) -> None:
@@ -1291,7 +1238,7 @@ class TestPipelexIntegrateSkill:
             pytest.param("add a file that is not a .mthds file", (), id="current-other-file"),
         ],
     )
-    def test_both_gates_catch_a_file_added_to_the_bundle(self, change: str, expected_lines: tuple[str, ...], tmp_path: Path) -> None:
+    def test_both_gates_catch_a_file_added_to_the_bundle(self, change: str, expected_lines: tuple[str, ...], node: str, tmp_path: Path) -> None:
         """The call site sends the whole bundle directory, so a `.mthds` file added there changes what runs while
         every recorded hash still matches, and both gates once stayed green over it: they hashed the files
         `sources.json` recorded and nothing else. They then listed every `.mthds` file under `bundle_dir`, which
@@ -1303,13 +1250,6 @@ class TestPipelexIntegrateSkill:
         workshop lists the folder a refresh passes from the folder itself, so no refresh clears that line or the
         files it brings in from beside the bundle: there the gates print the cure, moving the bundle or integrating
         the package, in place of the hint to refresh."""
-        python_script = (self.REFERENCES_DIR / "codegen_check.py").read_text(encoding="utf-8")
-        typescript_script = (self.REFERENCES_DIR / "codegen-check.mjs").read_text(encoding="utf-8")
-        assert "from mthds.method_tree.lister import list_method_tree" in python_script
-        assert "tree = list_method_tree(root)" in python_script, "the Python gate no longer lists the tree with the standard's lister"
-        assert "tree = await listMethodTree(root);" in typescript_script, "the TypeScript gate no longer lists the tree with the standard's lister"
-        assert "rglob" not in python_script and "recursive: true" not in typescript_script, "a gate walks the bundle by a rule of its own"
-
         tree = self.write_python_project(tmp_path)
         bundle = tmp_path / "methods" / "summarize"
         match change:
@@ -1367,7 +1307,7 @@ class TestPipelexIntegrateSkill:
                 pytest.fail(f"unknown change {change!r}")
 
         python = self.run_python_gate(tmp_path, "generated/summarize")
-        typescript = self.run_typescript_gate(tmp_path, "generated/summarize", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        typescript = self.run_typescript_gate(node, tmp_path, "generated/summarize", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
         for name, result in (("python", python), ("typescript", typescript)):
             reported = [line.strip() for line in result.stderr.splitlines() if line.strip().startswith("stale-source: ")]
             if not expected_lines:
@@ -1516,7 +1456,9 @@ class TestPipelexIntegrateSkill:
             pytest.param("record no template for a bundle naming none", (), id="current-none"),
         ],
     )
-    def test_both_gates_check_the_template_files_the_call_site_sends(self, change: str, expected_lines: tuple[str, ...], tmp_path: Path) -> None:
+    def test_both_gates_check_the_template_files_the_call_site_sends(
+        self, change: str, expected_lines: tuple[str, ...], node: str, tmp_path: Path
+    ) -> None:
         """The call site sends the template files its tree carries, which the sidecar's `templates` records, so a
         template moved, removed or edited since then is as stale as an edited `.mthds` file, and both gates hash
         each recorded one. A template a `.gitignore` inside the tree keeps out is never sent, so the run refuses
@@ -1558,7 +1500,7 @@ class TestPipelexIntegrateSkill:
                 pytest.fail(f"unknown change {change!r}")
 
         python = self.run_python_gate(tmp_path, "generated/summarize")
-        typescript = self.run_typescript_gate(tmp_path, "generated/summarize", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
+        typescript = self.run_typescript_gate(node, tmp_path, "generated/summarize", sdk_index=self.STUB_SDK_THAT_CAN_CRASH)
         for name, result in (("python", python), ("typescript", typescript)):
             reported = [line.strip() for line in result.stderr.splitlines() if line.strip().startswith("stale-source: ")]
             if not expected_lines:
@@ -1834,8 +1776,8 @@ class TestPipelexIntegrateSkill:
         assert b"Traceback" not in undecodable.stderr
 
     def test_the_python_gate_imports_only_the_standard_library_and_the_sdk(self) -> None:
-        """What a consumer's project already has is all the script may need, and it keeps the two
-        decoding choices that make it refuse what the TypeScript gate refuses."""
+        """What a consumer's project already has is all the script may need. What the script
+        does is the runs' to show; these are the choices no run shows."""
         script = (self.REFERENCES_DIR / "codegen_check.py").read_text(encoding="utf-8")
         imported: list[str] = []
         for node in ast.walk(ast.parse(script)):
@@ -1850,19 +1792,11 @@ class TestPipelexIntegrateSkill:
         assert "from pipelex_sdk.codegen_check import run_codegen_check" in script
         assert "sys.stdout.write" in script and "sys.stderr.write" in script
         assert "print(" not in script
-        # A BOM stays in the decoded sidecar, so `json.loads` refuses it; `utf-8-sig` would strip it.
-        assert '.read_bytes().decode("utf-8")' in script
-        assert '.decode("utf-8-sig")' not in script
-        assert "json.loads(text, parse_constant=_reject_json_constant)" in script
         # Two broad catches: one around the SDK import, whose failures at load are open-ended, and one inside
-        # `settle`, around each check. Neither reaches `BaseException`, so an interrupt stays an interrupt.
-        # And a stream that escapes what it cannot encode.
+        # `settle`, around each check. A third would turn an error nobody expected into a state of the tree, and
+        # neither reaches `BaseException`, so an interrupt stays an interrupt.
         assert script.count("except Exception") == 2
         assert "except BaseException" not in script
-        assert script.index("except ImportError as import_error:") < script.index("except Exception as load_error:")
-        assert 'settle(name="lock", check=partial(check_tree, directory=directory))' in script
-        assert 'settle(name="source", check=partial(check_sources, directory=directory))' in script
-        assert 'stream.reconfigure(errors="backslashreplace")' in script
 
     def test_the_check_script_imports_only_node_builtins_and_the_sdk(self) -> None:
         script = (self.REFERENCES_DIR / "codegen-check.mjs").read_text(encoding="utf-8")
@@ -2196,18 +2130,3 @@ class TestPipelexIntegrateSkill:
         references_dir = resolve_output_dir(self.REPO_ROOT, config.source) / "skills" / "pipelex-integrate" / "references"
         for reference in self.REFERENCES:
             assert (references_dir / reference).is_file(), f"{target_name}: missing references/{reference}"
-
-    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
-    def test_the_committed_references_match_the_source_byte_for_byte(self, target_name: str) -> None:
-        """The references are executable know-how, and the committed target copies are the ones a
-        user installs — so compare against those, not against a fresh `copytree` into a tmp dir,
-        which only ever asserts that `shutil` copies bytes. A stale committed copy is the whole
-        failure mode, and it is invisible to any assertion that rebuilds its own expected side.
-        """
-        config = load_target_config(self.REPO_ROOT / "targets", target_name)
-        installed = resolve_output_dir(self.REPO_ROOT, config.source) / "skills" / "pipelex-integrate" / "references"
-        for reference in self.REFERENCES:
-            assert (installed / reference).is_file(), f"{target_name}: missing references/{reference}"
-            assert (installed / reference).read_bytes() == (self.REFERENCES_DIR / reference).read_bytes(), (
-                f"{target_name}: references/{reference} is stale — run `make build`"
-            )

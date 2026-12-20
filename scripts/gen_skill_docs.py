@@ -46,6 +46,7 @@ from typing import TypeAlias, cast
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, TemplateNotFound, TemplateSyntaxError, UndefinedError
 
 from scripts.reference_split import ReferenceSplit, SplitError, parse_split, rewrite_reference_links, split_reference
+from scripts.single_skill import README_FILE, README_TEMPLATE, SingleSkill, SingleSkillError, lay_out, parse_single_skill
 from scripts.skill_links import linked_paths
 
 
@@ -242,7 +243,7 @@ INCLUDE_ONLY_SKILLS = ("pipelex-build",)
 WORKSPACE_SELECTORS = ("method_dir", "method_id")
 # Variable tables a target may only re-value: a key the defaults do not define is a misspelling,
 # which would otherwise merge in unread and leave every default in place.
-CLOSED_VAR_TABLES = ("tools", "workspace")
+CLOSED_VAR_TABLES = ("tools", "workspace", "hosted")
 
 # Shared reference files, rendered standalone per target: the MTHDS language
 # reference (`writing-mthds.md`, the one every skill that reads or writes a bundle
@@ -422,6 +423,9 @@ class TargetConfig:
     # (`[variants.<name>.vars]`): the Pipelex target's dev server, rendered into dist/ by
     # scripts/package_zips.py and never committed.
     variants: dict[str, dict[str, object]] = field(default_factory=lambda: cast("dict[str, dict[str, object]]", {}))
+    # The Pipelex target's one-skill package (`[single_skill]`), the same skills laid out as one skill for a host
+    # that imports a folder as a skill; None to render none (docs/build-targets.md, "The one-skill package").
+    single_skill: SingleSkill | None = None
 
     @property
     def is_root(self) -> bool:
@@ -439,9 +443,14 @@ class TargetConfig:
         return self.platform.has_plugin_manifest
 
     @property
-    def sources(self) -> list[str]:
-        """Every output directory the target owns: its `source`, and the Pipelex target's `agent_source` beside it."""
+    def package_sources(self) -> list[str]:
+        """The output directories its rendered skills are written into whole: its `source`, and the Pipelex target's `agent_source`."""
         return [self.source] if self.agent_source is None else [self.source, self.agent_source]
+
+    @property
+    def sources(self) -> list[str]:
+        """Every output directory the target owns: its packages, and the Pipelex target's one-skill package beside them."""
+        return self.package_sources if self.single_skill is None else [*self.package_sources, self.single_skill.source]
 
 
 @dataclass
@@ -605,6 +614,19 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
         except SplitError as exc:
             raise SystemExit(str(exc)) from exc
 
+    single_skill: SingleSkill | None = None
+    if "single_skill" in raw:
+        if not platform.ships_linked_only:
+            msg = f"{target_path.name}: [single_skill] lays out a hosted-MCP target's skills; a target on {platform.value!r} renders none"
+            raise SystemExit(msg)
+        try:
+            single_skill = parse_single_skill(raw["single_skill"], target_path.name, include_skills)
+        except SingleSkillError as exc:
+            raise SystemExit(str(exc)) from exc
+        if single_skill.source in {plugin.get("source", "./"), agent_source}:
+            msg = f"{target_path.name}: [single_skill].source must be a directory of its own, apart from the target's packages"
+            raise SystemExit(msg)
+
     return TargetConfig(
         name=target_name,
         plugin_name=plugin["name"],
@@ -616,21 +638,32 @@ def load_target_config(targets_dir: Path, target_name: str, defaults: dict[str, 
         agent_source=agent_source,
         split=split,
         variants=variants,
+        single_skill=single_skill,
     )
 
 
-def with_variant(config: TargetConfig, variant_name: str, *, source: str, agent_source: str | None) -> TargetConfig:
+def with_variant(
+    config: TargetConfig, variant_name: str, *, source: str, agent_source: str | None, single_skill_source: str | None = None
+) -> TargetConfig:
     """The target rendered as its variant `variant_name`, into the output directories given.
 
     The variant's `vars` are laid over the target's by the same merge the target's own go through, so a
-    variant that sets `[variants.dev.vars.console] url` keeps every other variable the target renders with.
+    variant that sets `[variants.dev.vars.console] url` keeps every other variable the target renders with,
+    and its one-skill package lays its own `vars` over the variant's. A target with a one-skill package is
+    given that package's directory too, so that no path of the variant's names a committed package.
     """
     if variant_name not in config.variants:
         known = ", ".join(sorted(config.variants)) or "none"
         msg = f"{config.name}: no variant {variant_name!r} (variants: {known})"
         raise SystemExit(msg)
+    single_skill = config.single_skill
+    if single_skill is not None:
+        if single_skill_source is None:
+            msg = f"{config.name}: the variant {variant_name!r} needs a directory for the one-skill package too"
+            raise SystemExit(msg)
+        single_skill = dataclasses.replace(single_skill, source=single_skill_source)
     template_vars = merge_template_vars(config.template_vars, config.variants[variant_name])
-    return dataclasses.replace(config, source=source, agent_source=agent_source, template_vars=template_vars)
+    return dataclasses.replace(config, source=source, agent_source=agent_source, template_vars=template_vars, single_skill=single_skill)
 
 
 def list_targets(targets_dir: Path) -> list[str]:
@@ -665,6 +698,15 @@ def _render_or_die(env: Environment, template_name: str, template_vars: Mapping[
         else:
             msg = f"{template_name}: undefined variable: {exc.message} — add it to targets/defaults.toml or the target config"
         raise SystemExit(msg) from exc
+
+
+def template_environment(template_dirs: Sequence[Path]) -> Environment:
+    """The Jinja environment every template renders in: the directories searched in order, strict about every name."""
+    return Environment(
+        loader=FileSystemLoader([str(template_dir) for template_dir in template_dirs]),
+        keep_trailing_newline=True,
+        undefined=StrictUndefined,
+    )
 
 
 def find_template(template_dirs: Sequence[Path], name: str) -> Path | None:
@@ -734,11 +776,7 @@ def render_templates(
     # undefined name being falsy or empty. Every template rendered byte-identically
     # when this was turned on, so nothing was migrated; the rule is for what comes
     # next.
-    env = Environment(
-        loader=FileSystemLoader([str(template_dir) for template_dir in template_dirs]),
-        keep_trailing_newline=True,
-        undefined=StrictUndefined,
-    )
+    env = template_environment(template_dirs)
 
     def declared(names: Sequence[str], kind: str) -> list[str]:
         """The names, each of which must resolve to a file — fail loudly if one is missing."""
@@ -1106,11 +1144,12 @@ def check_output_dir(base_dir: Path, config: TargetConfig) -> None:
         if not output_dir.is_relative_to(root) or output_dir == root:
             msg = f"{config.name}: [plugin].source {source!r} is not a directory inside the repository, so the build cannot own it"
             raise SystemExit(msg)
-    if len(own_dirs) > 1:
-        first, second = own_dirs.values()
-        if first.is_relative_to(second) or second.is_relative_to(first):
-            msg = f"{config.name}: [plugin].source and [plugin].agent_source overlap; each package needs a directory of its own"
-            raise SystemExit(msg)
+    own = list(own_dirs.items())
+    for index, (source, output_dir) in enumerate(own):
+        for other_source, other_dir in own[index + 1 :]:
+            if output_dir.is_relative_to(other_dir) or other_dir.is_relative_to(output_dir):
+                msg = f"{config.name}: the output directories {source!r} and {other_source!r} overlap; each package needs a directory of its own"
+                raise SystemExit(msg)
     others: dict[str, Path] = {f"the repository's {name}/": root / name for name in REPOSITORY_OWN_PATHS}
     templates_dir = base_dir / TEMPLATES_DIR_NAME
     root_output_names = sorted(path.name for path in templates_dir.iterdir() if path.is_dir()) if templates_dir.is_dir() else []
@@ -1119,11 +1158,16 @@ def check_output_dir(base_dir: Path, config: TargetConfig) -> None:
         for other_name in list_targets(targets_dir):
             if other_name == config.name:
                 continue
-            other_plugin = tomllib.loads((targets_dir / f"{other_name}.toml").read_text(encoding="utf-8")).get("plugin", {})
+            other_raw = tomllib.loads((targets_dir / f"{other_name}.toml").read_text(encoding="utf-8"))
+            other_plugin = other_raw.get("plugin", {})
             other_source = other_plugin.get("source", "./")
             other_agent_source = other_plugin.get("agent_source")
             if isinstance(other_agent_source, str) and other_agent_source != "./":
                 others[f"the Agent Plugins package of target {other_name!r}"] = resolve_output_dir(root, other_agent_source).resolve()
+            other_single_skill: object = other_raw.get("single_skill")
+            other_single_source = cast("dict[str, object]", other_single_skill).get("source") if isinstance(other_single_skill, dict) else None
+            if isinstance(other_single_source, str) and other_single_source != "./":
+                others[f"the one-skill package of target {other_name!r}"] = resolve_output_dir(root, other_single_source).resolve()
             if other_source != "./":
                 others[f"the output of target {other_name!r}"] = resolve_output_dir(root, str(other_source)).resolve()
                 continue
@@ -1343,7 +1387,7 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
         # (A root target has no copy step: its static files are its output, so there is no second
         # source to tell apart from a previous render.)
         # The Pipelex target writes the same skills into both of its packages.
-        output_dirs = [resolve_output_dir(base_dir, source) for source in config.sources]
+        output_dirs = [resolve_output_dir(base_dir, source) for source in config.package_sources]
         for each_output_dir in output_dirs:
             copied: set[Path] = set()
             if not config.platform.ships_linked_only:
@@ -1391,14 +1435,60 @@ def build_target(base_dir: Path, config: TargetConfig, *, dry_run: bool = False)
                 plugin_json_path.parent.mkdir(parents=True, exist_ok=True)
             result.files[plugin_json_path] = json.dumps(plugin_json, indent=2) + "\n"
 
+        # The Pipelex target's one-skill package: the same skills rendered again and laid out as one skill.
+        if config.single_skill is not None:
+            result.files.update(render_single_skill(base_dir, config, config.single_skill))
+
         # Everything else in the output directory goes, the other platform's
         # manifest after a platform change included, so that `--check` never
         # reports an ORPHAN a rebuild cannot clear.
         if not dry_run:
-            for each_output_dir in output_dirs:
-                result.pruned.extend(prune_orphans(base_dir, each_output_dir, result.produced))
+            for source in config.sources:
+                result.pruned.extend(prune_orphans(base_dir, resolve_output_dir(base_dir, source), result.produced))
 
     return result
+
+
+def single_skill_vars(config: TargetConfig, spec: SingleSkill) -> dict[str, TemplateVarValue]:
+    """The variables the one-skill package renders with: its `vars` laid over the target's, and `[vars.hosted]`'s derived keys.
+
+    The other skills call the entry skill by the package's `name`, and the entry skill speaks of the others as its
+    sub-skills, so `hosted.entry_skill` and `hosted.single_skill` come from the table, never from its `vars`.
+    """
+    template_vars = merge_template_vars(config.template_vars, spec.vars)
+    hosted = template_vars.get("hosted")
+    if not isinstance(hosted, dict):
+        msg = f"{config.name}: the one-skill package reads [vars.hosted], which targets/defaults.toml defines"
+        raise SystemExit(msg)
+    template_vars["hosted"] = {**hosted, "entry_skill": spec.name, "single_skill": True}
+    return template_vars
+
+
+def render_single_skill(base_dir: Path, config: TargetConfig, spec: SingleSkill) -> dict[Path, str]:
+    """The one-skill package's files, by their place in its output directory (docs/build-targets.md, "The one-skill package").
+
+    The target's skills are rendered again with the package's variables, through the same steps as its packages,
+    static references read in, the reference split and only the linked files kept, then laid out as one skill under
+    `<source>/<name>/` by `scripts/single_skill.py`; the package's README, which a person reads before importing the
+    folder and which is no part of it, is rendered beside the folder from its own template.
+    """
+    templates_dir = base_dir / TEMPLATES_DIR_NAME
+    template_vars = single_skill_vars(config, spec)
+    rendered = render_templates(templates_dir, base_dir, template_vars, config.include_skills, target_name=config.name)
+    rendered = with_static_references(base_dir, rendered, templates_dir, config.include_skills)
+    if config.split is not None:
+        rendered = apply_reference_split(base_dir, rendered, config.split)
+    rendered = linked_only(base_dir, rendered)
+    skills_dir = base_dir / "skills"
+    skill_files = {path.relative_to(skills_dir).as_posix(): content for path, content in rendered.items() if path.is_relative_to(skills_dir)}
+    try:
+        laid = lay_out(skill_files, spec)
+    except SingleSkillError as exc:
+        raise SystemExit(f"{config.name}: {exc}") from exc
+    output_dir = resolve_output_dir(base_dir, spec.source)
+    files = {output_dir / spec.name / rel: content for rel, content in laid.items()}
+    files[output_dir / README_FILE] = _render_or_die(template_environment([templates_dir]), README_TEMPLATE, template_vars)
+    return files
 
 
 def apply_reference_split(base_dir: Path, rendered: Mapping[Path, str], split: ReferenceSplit) -> dict[Path, str]:
@@ -1438,7 +1528,7 @@ def apply_reference_split(base_dir: Path, rendered: Mapping[Path, str], split: R
 def with_static_references(base_dir: Path, rendered: Mapping[Path, str], templates_dir: Path, include_skills: list[str] | None) -> dict[Path, str]:
     """The rendering with each built skill's static references read in beside it, for a target that ships only what is linked.
 
-    Such a target ships no script, since its host runs none, so a static asset that is not a Markdown
+    Such a target ships no script, since most of its hosts give the model no shell to run one, so a static asset that is not a Markdown
     reference is refused rather than dropped in silence.
     """
     result = dict(rendered)

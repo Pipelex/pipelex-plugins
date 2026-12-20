@@ -8,6 +8,7 @@ Read this when the request is a structural or contract change to an existing met
 - A main-pipe contract change includes root boundary concepts and invalidates any saved `inputs.json`.
 - A concept reshape includes its introducing declaration and every consumer that field-reads it.
 - A contract change includes the words that describe it: the `description` of every pipe whose inputs or output changed and of every reshaped concept, and the bundle's own `description` when the main pipe's contract changed. Rewrite each to say what the method does now: the user reads them in the method's graph and catalog card, and no verdict flags one left describing the old contract.
+- A pipe removed, renamed or moved to another domain changes the method's `METHODS.toml` too, when there is one in its directory or above it: its `main_pipe`, if it names the pipe, and, only if the pipe is exported, its entry in `[exports.<domain>]`, removed, renamed or moved to the new domain's list. No verdict flags one left stale.
 
 ## 2. Choose the re-entry mode from the affected graph, not the whole method's size
 

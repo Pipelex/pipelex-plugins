@@ -73,6 +73,35 @@ class TestPipelexEditSkill:
         assert pointer in self.section(body, "### Step 4: Apply the edits")
         assert "[MTHDS reference](../shared/writing-mthds.md): before editing a construct you have not touched recently." in body
 
+    @pytest.mark.parametrize("output", ["pipelex-code-claude/skills", "pipelex-code-codex/skills", "pipelex-code-vibe/skills"])
+    def test_a_rename_on_disk_reaches_a_manifest_above_the_bundle(self, output: str) -> None:
+        """On disk, the bundle may sit under its package's `METHODS.toml`, whose other bundles may call the renamed pipe,
+        so the manifest is looked for above the bundle and the search covers its whole directory."""
+        self.check_a_rename_reaches_the_manifest(
+            output, where=" or in a directory above it", search=", or every `.mthds` file under the manifest's directory when that is above it,"
+        )
+
+    @pytest.mark.parametrize("output", ["pipelex/skills", "pipelex-agent/skills", "pipelex-vibe/pipelex"])
+    def test_a_rename_in_a_draft_reaches_its_manifest(self, output: str) -> None:
+        """A draft's manifest is always at its root."""
+        self.check_a_rename_reaches_the_manifest(output, where="", search="")
+
+    def check_a_rename_reaches_the_manifest(self, output: str, *, where: str, search: str) -> None:
+        """A `METHODS.toml` holds pipe codes in its `main_pipe` and its `[exports.<domain>]` lists, and one left naming
+        the old code leaves the method with no pipe to start at while the verdict stays valid. So the manifest is read,
+        renamed and searched again after the verdict. The closing search is a guard, pinned in `test_skill_guards.py`."""
+        body = (self.REPO_ROOT / output / "pipelex-edit" / "SKILL.md").read_text(encoding="utf-8")
+        read = self.section(body, "### Step 1: Read the bundle")
+        assert f"the method's `METHODS.toml`, if there is one at the bundle's top{where}, and find where the change lands" in read
+        edits = self.section(body, "### Step 4: Apply the edits")
+        assert f"search `METHODS.toml` and the whole bundle{search} for the old code" in edits
+        rename = next(line for line in edits.splitlines() if line.startswith("- **Rename a pipe**"))
+        assert "where `METHODS.toml` names it, its `main_pipe` and the `[exports.<domain>]` list of the pipe's domain" in rename
+        assert "A renamed domain renames that table too." in rename
+        proof = self.section(body, "### Step 5: Re-validate")
+        assert "**A stale `METHODS.toml` still validates**" in proof
+        assert "The same name in another domain, or on another pipe's input, is not one." in proof
+
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_it_ships_no_reference_of_its_own(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)

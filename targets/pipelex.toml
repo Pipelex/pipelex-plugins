@@ -7,7 +7,7 @@
 # its Claude package; `packaging/claude-test-marketplace.json` serves it from `dev` to test accounts.
 [plugin]
 name = "pipelex"
-version = "0.29.1"
+version = "0.30.1"
 description = "Build AI methods with Pipelex from your agent: skills that design, write, check and explain a method's draft through the Pipelex MCP, which you run in its run form or in the conversation and open in the Pipelex Studio. Recommended: Sonnet 5.5 or Opus 5.5 with extended thinking on Claude, GPT-6.2 Sol at medium or high reasoning on ChatGPT."
 source = "pipelex/"
 agent_source = "pipelex-agent/"
@@ -15,7 +15,8 @@ agent_source = "pipelex-agent/"
 [skills]
 # The entry skill, the workspace forms of the skills that write and read a method, and the hosted
 # form of the run skill, which runs a method in its run form or in the conversation. Not the skills
-# that save or wire a method, nor those needing a codebase, a shell or Python.
+# that work on the user's filesystem, saving a method from it, wiring one into a codebase or creating a
+# project, which are the Pipelex Code plugin's, nor those needing a shell or Python.
 include = [
   "pipelex-build",
   "pipelex-design",
@@ -114,10 +115,31 @@ starts = "### PipeDocGen — print a document file"
 
 [[split.parts]]
 file = "writing-mthds-rules.md"
-topic = "PipeFunc, PipeSignature, prompt shorthands, cross-domain references, formatting, common mistakes and an end-to-end example"
+topic = "PipeFunc and opening an input's file, PipeSignature, prompt shorthands, cross-domain references, formatting, common mistakes and an end-to-end example"
 starts = "### PipeFunc — call a Python function of the method's folder"
 
 [[split.parts]]
 file = "writing-mthds-meaning.md"
 topic = "meaning: what a method tells people"
 starts = "## 12. Meaning: what a method tells people"
+
+# The one-skill package, for Mistral Vibe on the web and on the desktop, which take no plugin but import one folder as
+# one skill. The same skills are rendered once more with `vars` laid over the target's, then laid out under
+# `<source><name>/` by scripts/single_skill.py: the `entry` skill becomes the root SKILL.md, under this `name` and
+# `description`, and the others sit beside it as its sub-skills. The build owns `source` as it owns the packages, and
+# writes the package's README there, beside the folder a person imports (docs/build-targets.md, "The one-skill
+# package"). The description alone decides whether the host opens the skill, so it names what a person says.
+[single_skill]
+source = "pipelex-vibe/"
+name = "pipelex"
+entry = "pipelex-build"
+description = "Build, change, explain, try, run and publish AI methods with Pipelex, and make web apps around them, through the Pipelex MCP's pipelex_* tools. Use whenever the user mentions Pipelex, MTHDS or a .mthds file, names a method by its catalog id (mt_…) or a github.com address, asks to build, create, design, edit, fix, explain, organize, try, run or publish a method, to turn a workflow into a method, to make a web app, a method app, a website or any code around a method, to prepare its inputs, to follow a run or get its results, or asks which methods they have. Read it before calling any pipelex_* tool."
+
+# What the package says otherwise: the model Vibe builds methods best with, where a person connects Pipelex, that
+# Vibe hands its model no picture a tool returns, so a run's picture is handed over as its download link, and that the
+# Pipelex MCP draws the run form on every show from Vibe and ignores `inputs_in_chat` there.
+[single_skill.vars.hosted]
+connect_where = "on Vibe's Connectors page"
+sees_pictures = false
+form_always_drawn = true
+models = [{ name = "Mistral Large 4 at high effort" }]

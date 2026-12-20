@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "The Pipelex plugins: build and run AI methods from your agent, with the Pipelex plugin through the Pipelex MCP, or with the Pipelex Code plugin in your coding agent, on method files on disk.",
-    "version": "0.29.1"
+    "version": "0.30.1"
   },
   "plugins": [
     {

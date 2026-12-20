@@ -22,8 +22,9 @@ class TestPipelexInputsSkill:
     shape: the main path, its guards and a stop table in `SKILL.md`, and the branches in references
     read on their condition — the Synthetic and User data strategies, a published address, and the
     errors preparation can return. What these pin is that shape holding: each reference pointed at
-    on the line where its branch is taken, each reference static and opening with its entry
-    condition, one level deep, and shipped byte for byte. The rules themselves are pinned where they
+    on the line where its branch is taken, each reference opening with its entry condition, one level
+    deep, and the same on every target, whether it is copied (`published-address.md`, `prepare-errors.md`) or
+    rendered from a template (`synthetic.md`, `user-data.md`). The rules themselves are pinned where they
     were before the diet, in `test_gen_skill_docs.py`, and the guards in `test_skill_guards.py`.
     """
 
@@ -91,31 +92,29 @@ class TestPipelexInputsSkill:
         for name in self.REFERENCES:
             assert f"(references/{name})" in index, f"{target_name}: the reference index does not name {name}"
 
-    def test_the_references_are_static_and_say_when_they_are_read(self) -> None:
-        """References are copied verbatim into every target and never rendered, so a template expression in one
-        ships as literal braces; and each opens by naming the condition that sends the model to it."""
+    def test_the_references_ship_no_template_syntax_and_say_when_they_are_read(self) -> None:
+        """Two references are copied verbatim, so a template expression in one ships as literal braces, and two are
+        rendered, so none is left in them; and each opens by naming the condition that sends the model to it."""
         for name in self.REFERENCES:
             text = self.reference(name)
-            assert "{{" not in text and "{%" not in text, f"references/{name} carries template syntax, which is never rendered"
+            assert "{{" not in text and "{%" not in text, f"references/{name} ships template syntax"
             first_paragraph = text.split("\n\n")[1]
             assert first_paragraph.startswith("Read this "), f"references/{name} does not open with its entry condition"
 
     def test_a_reference_never_sends_the_model_to_another(self) -> None:
         """References are one level deep: one read is enough to take a branch. A reference may name the skill's
-        steps, its guards and its stop table, but never another reference. It links no shared file: a static
-        reference is copied verbatim, and where the shared files sit differs between layouts."""
+        steps, its guards and its stop table, but never another reference. It links no shared file,
+        since where the shared files sit differs between layouts."""
         for name in self.REFERENCES:
             text = self.reference(name)
             for other in self.REFERENCES:
                 if other != name:
                     assert other not in text, f"references/{name} sends the model on to references/{other}"
             for target in re.findall(r"\]\(([^)]+)\)", text):
-                assert target.startswith("#"), (
-                    f"references/{name} links {target}; a static reference is copied verbatim, so it links only its own headings"
-                )
+                assert target.startswith("#"), f"references/{name} links {target}; a reference links only its own headings"
 
     def test_the_references_carry_no_per_target_spelling(self) -> None:
-        """A static reference is the same file on every target, so it cannot tell a Codex or Vibe user to type
+        """A reference, copied or rendered, reads the same on every target, so it cannot tell a Codex or Vibe user to type
         a Claude slash command, and the delegation sentence that differs per harness stays in the template."""
         for name in self.REFERENCES:
             text = self.reference(name)
@@ -133,8 +132,8 @@ class TestPipelexInputsSkill:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_skill_fits_what_a_compaction_keeps(self, target_name: str) -> None:
-        """The diet brought this skill under the ceiling while `make check` still only reports, so a growth past
-        it would pass every gate; this holds the phase's result until the ceiling bites for every skill."""
+        """`make check` enforces the same ceiling on every committed skill; this gives the failure in the unit run,
+        from the template, before a build."""
         size = len(self.render(target_name))
         assert size <= SKILL_CEILING_CHARS, f"{target_name}: pipelex-inputs renders {size} characters, over the {SKILL_CEILING_CHARS} ceiling"
 
@@ -222,7 +221,12 @@ class TestPipelexInputsSkill:
         5 uploads it from where it lies, and the address it returns is written over `inputs.json`, which is then the
         one inputs file, run-ready as it stands. No `inputs.prepared.json` is written beside a method, and nothing is
         marked, since nothing is written into the tree but `inputs.json`, which the membership rule keeps out. The
-        rewrite keeps the run-ready `{"url": …}` form the tool returns."""
+        rewrite keeps the run-ready `{"url": …}` form the tool returns.
+
+        The copy guard's exemption goes by the location too, not by the request alone: `/pipelex-run` hands a lab case
+        whose prepared file is not current back to this skill, and a user may call it on a case directly, neither
+        asking for a case's copies. Step 5 would then write addresses over the case's `inputs.json`, which must keep
+        naming its copies for the case to run from any clone."""
         body = self.render(target_name)
         guards = body.split("## Guards", 1)[1].split("\n## ", 1)[0]
         assert self.the_line(guards, "**A file is uploaded where it lies, never copied beside the method**") == (
@@ -326,10 +330,10 @@ class TestPipelexInputsSkill:
         assert 'Had `chart`\'s slot listed `file_formats = ["jpeg"]`' in text
 
     def test_the_formats_start_at_the_pipe_step_2_resolved(self) -> None:
-        """Step 2 may template another pipe than the declared `main_pipe` through `pipe_ref`, and a run of that pipe judges
-        its files against that pipe's slots, so the lookup starts there rather than at the main pipe's `inputs`."""
+        """Step 2 may template another pipe than the method's entry pipe through `pipe_ref`, and a run of that pipe judges
+        its files against that pipe's slots, so the lookup starts there rather than at the entry pipe's `inputs`."""
         resolve = self.the_line(self.reference("synthetic.md"), "Start at the input's slot table")
-        assert "in the `inputs` of the pipe step 2 resolved, the `main_pipe` or the one its `pipe_ref` names" in resolve
+        assert "in the `inputs` of the pipe step 2 resolved, the method's entry pipe or the one its `pipe_ref` names" in resolve
         assert "the main pipe's `inputs`" not in resolve
 
     def test_a_file_in_a_structured_input_takes_its_field_s_formats(self) -> None:
@@ -394,19 +398,6 @@ class TestPipelexInputsSkill:
         synthetic = self.reference("synthetic.md")
         assert "For a case's copies, `<output_dir>/inputs/` stands in for `<tmp>`" in synthetic
         assert "A case's copies are the one exception, in a case directory outside every method" in synthetic
-
-    @pytest.mark.parametrize("target_name", TARGETS)
-    def test_a_lab_case_keeps_its_copies_by_its_location_too(self, target_name: str) -> None:
-        """Round 1 of the review: `/pipelex-run` hands a lab case whose prepared file is not current back to this skill,
-        and a user may call it on a case directly, neither of them asking for a case's copies. Keyed on the request
-        alone, step 5 would then write addresses over the case's `inputs.json`, which must keep naming its copies for
-        the case to run from any clone. So the guard turns the case's copies on by the location as well: an
-        `<output_dir>` that is a lab case, `lab/<method>/cases/<case>/`, is one whoever asked."""
-        guards = self.render(target_name).split("## Guards", 1)[1].split("\n## ", 1)[0]
-        guard = self.the_line(guards, "**A file is uploaded where it lies, never copied beside the method**")
-        asked = guard.index("unless the calling skill asks for a case's copies")
-        located = guard.index("or `<output_dir>` is a lab case, `lab/<method>/cases/<case>/`")
-        assert asked < located < guard.index("copy nothing into `<output_dir>` and write no `inputs.prepared.json`")
 
     @pytest.mark.skipif(shutil.which("git") is None, reason="the reading is git's")
     def test_the_marks_and_the_anchored_entries_read_as_git_reads_them(self, tmp_path: Path) -> None:

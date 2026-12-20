@@ -87,7 +87,7 @@ class TestPipelexMeaningSkill:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_rule_comes_before_any_layout(self, target_name: str) -> None:
-        assert "**Meaning goes into the method before any taste goes into a layout**" in skill_body(target_name, "pipelex-meaning")
+        assert "**Meaning goes into the method before any taste goes into a layout.**" in skill_body(target_name, "pipelex-meaning")
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_language_reference_holds_the_section_it_points_at(self, target_name: str) -> None:
@@ -113,6 +113,43 @@ class TestTheShapes:
         text = SHAPES.read_text(encoding="utf-8")
         assert text.split("\n\n", 1)[1].startswith("Read this when ")
         assert "{{" not in text and "{%" not in text, "a static reference is copied verbatim, never rendered"
+
+    def test_the_skill_corrects_the_readings_rather_than_predicting_them(self) -> None:
+        """Validation returns the method's default readings, as the MTHDS standard defines them, so the reference no
+        longer restates how a step or an input reads without hints, a prose copy that drifted from the one
+        implementation. It says how to read the readings, compacted or missing ones included, and to write a hint only
+        where a returned reading is wrong."""
+        text = SHAPES.read_text(encoding="utf-8")
+        readings = text.split("\n## The readings\n", 1)[1].split("\n## ", 1)[0]
+        assert "**Correct a reading, never copy one.**" in readings
+        assert "`readings-compacted`" in readings and "from `pipes`" in readings and "from `inputs`" in readings
+        assert "**No readings.**" in readings and "by the method's intent alone" in readings
+        assert "`readings-truncated`" in readings
+        assert "Without hints, a reader takes a step's part" not in text, "the reference restates the derivation rules"
+        rule = next(line for line in text.splitlines() if line.startswith("- **A pipe hint only where"))
+        assert "a step's reading is wrong" in rule
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_the_skill_records_the_readings_and_writes_hints_and_roles_only_where_they_are_wrong(self, target_name: str) -> None:
+        body = skill_body(target_name, "pipelex-meaning")
+        assert "the exact `pending_signatures` and the `readings`" in body
+        choose = body.split("### 3. Choose the meaning, site by site\n", 1)[1].split("\n### ", 1)[0]
+        assert "a `role` as the guard allows" in choose and "a pipe's `hints` as step 5 says" in choose
+
+    @pytest.mark.parametrize("target_name", TARGETS)
+    def test_every_input_role_is_compared_again_once_one_is_written(self, target_name: str) -> None:
+        """An input's role derives from its position and from the roles stated on the others, so `role = "reference"`
+        on a policy declared before a contract the same step reads turns the contract into a reference too, and the method validates with no
+        subject. The comparison belongs to the validation that already follows the write, before any step hint."""
+        validate = skill_body(target_name, "pipelex-meaning").split("### 5. Validate\n", 1)[1].split("\n### ", 1)[0]
+        recheck = "**Recheck every input's `role`, since writing one can change another's**: state any now wrong and validate again."
+        assert recheck in validate
+        assert validate.index(recheck) < validate.index("Only then add the hints the readings call for")
+        readings = SHAPES.read_text(encoding="utf-8").split("\n## The readings\n", 1)[1].split("\n## ", 1)[0]
+        rule = next(line for line in readings.splitlines() if line.startswith("- **Roles come first, and are checked twice.**"))
+        assert "compare every input's role again in the validation that follows" in rule
+        assert "validate again before choosing any pipe's hint" in rule
+        assert "So choose roles from the baseline's `inputs`" not in readings, "the reference has the agent stop at the baseline's roles"
 
     def test_every_shape_has_its_rules_and_an_example(self) -> None:
         shapes = {shape for shape, _ in shape_examples()}
