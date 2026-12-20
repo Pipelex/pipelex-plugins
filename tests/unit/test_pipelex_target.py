@@ -357,6 +357,20 @@ class TestPipelexTarget:
             text = (REPO_ROOT / output / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
             assert "**carry its `pipe_ref` through every call**" in text, output
 
+    def test_the_hosted_inputs_template_the_main_pipe_alone(self) -> None:
+        """The saved `inputs.json` prefills the run form, which runs the main pipe alone, so the hosted inputs template that
+        pipe and name no other (L-261220-627fb6), while the Pipelex Code plugin's inputs keep their pipe selector."""
+        files = _rendered()
+        for rel in ("pipelex/skills/pipelex-inputs/SKILL.md", "pipelex-vibe/pipelex/pipelex-inputs/SKILL.md"):
+            text = files[rel]
+            assert "pipe_ref" not in text, rel
+            assert "the template is the main pipe's" in text, rel
+            for code in ("request.pipe_not_found", "request.pipe_ambiguous"):
+                assert code not in text, (rel, code)
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            text = (REPO_ROOT / output / "skills" / "pipelex-inputs" / "SKILL.md").read_text(encoding="utf-8")
+            assert "or the one `pipe_ref` (`domain.pipe_code`) names" in text, output
+
     def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
         """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
         assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()

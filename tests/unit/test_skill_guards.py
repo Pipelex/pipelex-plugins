@@ -569,7 +569,11 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         _ROLE_RECHECK_GUARD,
     ),
     "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
-    "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-inputs": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        "**naming no pipe: the template is the main pipe's, the only one the run form and the Pipelex MCP run, so never offer a choice of pipe.**",
+    ),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
     # The run skill's hosted form writes nothing in a draft, so it takes the session guards alone, as explain does.
     "pipelex-run": (
@@ -587,6 +591,7 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.**",
         "**Call `pipelex_run` only on the user's go-ahead in this conversation**",
         "**A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**",
+        "**When the user asked for a pipe other than the main one, the main pipe runs only on a yes of its own**",
         "**Report the run id the moment it returns**",
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
