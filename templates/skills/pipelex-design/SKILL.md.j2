@@ -1,3 +1,8 @@
+{#- `method_id_form` is the Pipelex plugin's form: it opens the delivery with the
+   flowchart and leaves out, to fit the ceiling, what says nothing there: the
+   bundle home in the contract's line, always the method's root, and the closing
+   index of references, each pointed at where it is read. -#}
+{% set method_id_form = files == "workspace" and workspace.selector == "method_id" -%}
 ---
 name: pipelex-design
 description: Design a MTHDS method bundle (.mthds files) top-down, contract-first. Use when the user says "design a method", "build a .mthds", "create a pipeline", "write a method that does X", "turn this workflow into MTHDS", or asks for a structural or contract change to an existing bundle — "add a step", "rewire this pipeline", "change what this pipe takes or produces", "refactor the flow". {% if files == "workspace" and workspace.selector == "method_id" %}It works on a method's draft by its catalog id (mt_…).{% elif files == "workspace" %}A re-entry takes the method open in the workspace.{% else %}A re-entry takes a bundle directory or a catalog id (mt_…).{% endif %}
@@ -45,7 +50,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 Fix the **input concept(s)**, the **output concept** and the **description**, specifying every boundary concept fully. Shape each concept from its known consumers: structured if any consumer field-reads it (`$x.field`, a construct's `from`), else simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
-**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning, never refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** It may open its input files for exact values. Discuss only genuine ambiguity, or on request.
+**Announce the captured contract in one line** (inputs → output, one-sentence semantics){% if not method_id_form %}, with the bundle home resolved below in the same line{% endif %}, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning, never refusing: {% include "skills/shared/pipefunc-warning.md.j2" %} **A `PipeFunc` computes; it never calls another service or holds a credential.** It may open its input files for exact values. Discuss only genuine ambiguity, or on request.
 {%- if platform == "hosted-mcp" %}
 
 {% include "skills/shared/propose-name.md.j2" %}
@@ -78,9 +83,12 @@ Branch on the **structured verdict**, never on transport: `is_valid: true` is co
 
 For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
-1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally {% if platform == "claude" %}invokes `{{ skill_prefix }}pipelex-organize`{% else %}opens `../pipelex-organize/SKILL.md` and follows it{% endif %}; a result already coherent in either mode skips it.
-2. **Project the input schema**: `{{ tools.inputs_template }}` with the gate's source and `explicit: false`; show the compact template.
+{% if method_id_form %}1. {% include "skills/pipelex-design/parts/early-flowchart.md.j2" %}
+2. {% else %}1. {% endif %}**Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally {% if platform == "claude" %}invokes `{{ skill_prefix }}pipelex-organize`{% else %}opens `../pipelex-organize/SKILL.md` and follows it{% endif %}; a result already coherent in either mode skips it.
+{% if method_id_form %}3{% else %}2{% endif %}. **Project the input schema**: `{{ tools.inputs_template }}` with the gate's source and `explicit: false`; show the compact template.
+{%- if not method_id_form %}
 3. **Present the flow** as concise text. {% include "skills/shared/graph-page.md.j2" %}
+{%- endif %}
 4. **Warn again for a `PipeFunc`**, naming its pipes: {% include "skills/shared/pipefunc-warning.md.j2" %}
 5. **Pass 2, never skipped**: {% if platform == "claude" %}invoke `{{ skill_prefix }}pipelex-meaning`{% else %}open `../pipelex-meaning/SKILL.md` and follow it{% endif %} on the bundle now.
 6. {% include "skills/pipelex-design/parts/hand-off.md.j2" %}
@@ -103,6 +111,7 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"` |
 | validation fails twice on the same construct, or the client contract looks wrong | pause and show the user |
+{%- if not method_id_form %}
 
 ## References
 
@@ -110,3 +119,4 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 - [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
 - [re-entry.md](references/re-entry.md): a re-entry.{% if files == "workspace" %}
 - [branded-documents.md]({{ shared_dir }}/branded-documents.md): when the method prints a document{% if platform != "hosted-mcp" %}, before choosing its layout or writing its template{% endif %}.{% endif %}
+{%- endif %}

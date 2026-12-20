@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The Pipelex plugin shows a method's flowchart while it is still being built**: in every package, `pipelex-design` now calls the Pipelex MCP's `pipelex_show_flowchart` once as soon as a new or restructured method can run, then goes on to the meaning pass in the same turn, where you saw only a text description before the end. The build still ends with `pipelex_show_method`, which draws the finished flowchart and the run form. Where the tool is missing or draws nothing, the skill gives the flow as text, as before. The packages' READMEs list the tool among those to allow always, and the Pipelex Code plugin renders as before.
+
 ## [0.30.1] - 2026-12-18
 
 ### Fixed

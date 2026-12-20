@@ -490,6 +490,14 @@ _PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FOR
 # Where a finished build or change hands the user the run form (`shared/show-draft.md.j2`), a publish or code
 # the same request asked for is made before the turn stops, so a request for more than a build never ends at the form.
 _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD = "then publish or make the code if asked to, and only then stop"
+# Design's delivery shows the flowchart alone before the meaning pass (L-261219-8b54bf). The full show there would put a Run
+# button, so a paid run, on an unfinished draft and end the build before its meaning pass; each call draws a card nothing
+# takes back, so it is made once; and a turn that ended at the card would leave the method without its meaning.
+_PIPELEX_PLUGIN_EARLY_FLOWCHART_GUARDS = (
+    "once per build and on its own",
+    "**Never call `pipelex_show_method` here**: it draws a Run button on an unfinished draft and tells you to stop.",
+    "**This step does not end your turn**: go on with this list.",
+)
 # Code around a method (L-261215-022653): the command comes complete from `pipelex_prepare_code`, so it is run as given, and
 # the version the project calls is the user's choice, never reached by a publish or a draft nobody asked for. A shell that
 # refuses the packages or the network ends the step, with nothing improvised in the project's place (L-261216-bc7587).
@@ -541,6 +549,7 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
         *_PIPELEX_PLUGIN_SESSION_GUARDS,
         _PIPELEX_PLUGIN_NAMING_GUARD,
+        *_PIPELEX_PLUGIN_EARLY_FLOWCHART_GUARDS,
         _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
         BRANDING_GUARD_MOMENTS["pipelex-design"],
         *BRANDING_GUARDS,

@@ -39,7 +39,7 @@ Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what
 
 Fix the **input concept(s)**, the **output concept** and the **description**, specifying every boundary concept fully. Shape each concept from its known consumers: structured if any consumer field-reads it (`$x.field`, a construct's `from`), else simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
-**Announce the captured contract in one line** (inputs → output, one-sentence semantics), with the bundle home resolved below in the same line, before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning, never refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** It may open its input files for exact values. Discuss only genuine ambiguity, or on request.
+**Announce the captured contract in one line** (inputs → output, one-sentence semantics), before writing, without waiting. **If the design will emit a `PipeFunc`, say so in that same line**, warning, never refusing: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs. **A `PipeFunc` computes; it never calls another service or holds a credential.** It may open its input files for exact values. Discuss only genuine ambiguity, or on request.
 
 **Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**. Whatever it answers, carry on, and leave the name out of your closing message.
 
@@ -70,9 +70,9 @@ Branch on the **structured verdict**, never on transport: `is_valid: true` is co
 
 For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
-1. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally opens `../pipelex-organize/SKILL.md` and follows it; a result already coherent in either mode skips it.
-2. **Project the input schema**: `pipelex_draft_inputs_template` with the gate's source and `explicit: false`; show the compact template.
-3. **Present the flow** as concise text. **There is no graph page here**: the verdict carries no `graph_page`, so give the flow as text; `pipelex_show_method` draws the graph beside the run form when it shows the draft.
+1. **Show the flow now**, for a new method or a structural change, never for a small edit or a scaffold with pending signatures: call `pipelex_show_flowchart` with the method's id, once per build and on its own. When its result says the user sees it, add one line, such as "Here is the flow; I am now polishing the wording and the form." If the tool is missing, the draft is a scaffold or no flowchart is drawn, give the flow as concise text instead. **Never call `pipelex_show_method` here**: it draws a Run button on an unfinished draft and tells you to stop. **This step does not end your turn**: go on with this list.
+2. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally opens `../pipelex-organize/SKILL.md` and follows it; a result already coherent in either mode skips it.
+3. **Project the input schema**: `pipelex_draft_inputs_template` with the gate's source and `explicit: false`; show the compact template.
 4. **Warn again for a `PipeFunc`**, naming its pipes: **`PipeFunc` is experimental on the hosted plane.** Its Python runs in a sandbox with no network access, and the feature is still in development, so a method that validates can still fail when it runs.
 5. **Pass 2, never skipped**: open `../pipelex-meaning/SKILL.md` and follow it on the bundle now.
 6. **Hand off to the run form**: when the user wants sample inputs, `pipelex-inputs` writes them into `inputs.json` first, which prefills the form. **Once the verdict is runnable, show the draft now, whether or not the user asked to try it**, and before any publish or code the same request asked for, which come next, as `pipelex`'s steps 4 and 5 say. Call `pipelex_show_method` with `method_id: "mt_…@draft"`, which draws its graph and the run form, send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it, so never start one yourself, and never list or ask for the inputs. This host draws the form on every show, so never show the draft again for it; send a user who sees none to the method in the Pipelex Studio.
@@ -92,10 +92,3 @@ For a completed method, validate once more and confirm **`is_valid: true`, `is_r
 | `status: "error"`, `domain: "input"` | fix the call |
 | any other `status: "error"` | report it, after one retry when its `retry` is `"yes"` |
 | validation fails twice on the same construct, or the client contract looks wrong | pause and show the user |
-
-## References
-
-- [writing-mthds.md](../shared/writing-mthds.md): before writing any `.mthds` file.
-- [stepwise.md](references/stepwise.md): stepwise, or a signature-driven re-entry.
-- [re-entry.md](references/re-entry.md): a re-entry.
-- [branded-documents.md](../shared/branded-documents.md): when the method prints a document.
