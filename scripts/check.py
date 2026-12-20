@@ -214,6 +214,7 @@ PIPELEX_MCP_TOOLS = frozenset(
         "pipelex_run_results",
         "pipelex_run_status",
         "pipelex_show_branding",
+        "pipelex_show_flowchart",
         "pipelex_show_images",
         "pipelex_show_method",
         "pipelex_upload_attachments",

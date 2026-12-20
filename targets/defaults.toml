@@ -84,8 +84,9 @@ file_search = "workspace_search"
 # it, since every host without a disk serves it and the workshop has none.
 branding = "get_organization_branding"
 # The console's own tools, which only the Pipelex plugin's skills name: creating a method's empty
-# draft, naming a method this conversation created once what it does is settled, and showing a method
-# with its run form, a draft's included on the build address; and, for
+# draft, naming a method this conversation created once what it does is settled, showing a method
+# with its run form, a draft's included on the build address, and showing a draft's flowchart alone,
+# while a build goes on; and, for
 # `pipelex-run`'s hosted form, the ready-made methods, the upload page's link and a ChatGPT
 # attachment's upload, which bring a run its files where no form is drawn, and the pictures and
 # download links of what a run produced; and, for the entry skill's last step, the command that makes
@@ -93,6 +94,7 @@ branding = "get_organization_branding"
 create_method = "pipelex_create_method"
 propose_method_name = "pipelex_propose_method_name"
 show_method = "pipelex_show_method"
+show_flowchart = "pipelex_show_flowchart"
 list_templates = "pipelex_list_templates"
 upload_link = "pipelex_upload_link"
 upload_attachments = "pipelex_upload_attachments"

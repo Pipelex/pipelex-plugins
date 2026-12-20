@@ -132,6 +132,48 @@ class TestPipelexTarget:
         assert "send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it" in text
         assert "send the user to the form, and stop there" not in text
 
+    @pytest.mark.parametrize(
+        "rel",
+        [
+            "pipelex/skills/pipelex-design/SKILL.md",
+            "pipelex-agent/skills/pipelex-design/SKILL.md",
+            "pipelex-vibe/pipelex/pipelex-design/SKILL.md",
+        ],
+    )
+    def test_design_shows_the_flowchart_before_the_meaning_pass(self, rel: str) -> None:
+        """The user sees the flow as soon as the gate passes, while the agent goes on (L-261219-8b54bf): the flowchart alone
+        opens the delivery, under its conditions, and the full show still ends it."""
+        text = _rendered()[rel]
+        delivery = text[text.index("### 6. The runnable gate and delivery") : text.index("## Re-entry")]
+        gate = delivery.index("this verdict is the runnable gate")
+        early = delivery.index("1. **Show the flow now**")
+        organize = delivery.index("2. **Organize only when the layout needs it.**")
+        template = delivery.index("3. **Project the input schema**")
+        meaning = delivery.index("5. **Pass 2, never skipped**")
+        final = delivery.index("6. **Hand off to the run form**")
+        assert gate < early < organize < template < meaning < final
+        step = delivery[early:organize]
+        assert "for a new method or a structural change, never for a small edit or a scaffold with pending signatures" in step
+        assert "call `pipelex_show_flowchart` with the method's id, once per build and on its own" in step
+        assert "When its result says the user sees it, add one line" in step
+        assert "If the tool is missing, the draft is a scaffold or no flowchart is drawn, give the flow as concise text instead." in step
+        assert "**Never call `pipelex_show_method` here**" in step
+        assert "**This step does not end your turn**" in step
+        assert text.count("pipelex_show_flowchart") == 1
+        assert 'Call `pipelex_show_method` with `method_id: "mt_…@draft"`' in delivery[final:]
+
+    def test_no_other_skill_shows_the_flowchart_alone(self) -> None:
+        """An edit would draw two nearly identical cards, and the meaning pass runs after the card: only design calls it."""
+        carriers = {rel for rel, text in _rendered().items() if "pipelex_show_flowchart" in text}
+        assert carriers == {
+            "pipelex/README.md",
+            "pipelex/skills/pipelex-design/SKILL.md",
+            "pipelex-agent/README.md",
+            "pipelex-agent/skills/pipelex-design/SKILL.md",
+            "pipelex-vibe/README.md",
+            "pipelex-vibe/pipelex/pipelex-design/SKILL.md",
+        }
+
     def test_saved_inputs_show_the_draft_again(self) -> None:
         """The form drawn before `inputs.json` was saved is not prefilled, so inputs re-show the draft after the save."""
         text = _rendered()["pipelex/skills/pipelex-inputs/SKILL.md"]
@@ -162,10 +204,12 @@ class TestPipelexTarget:
 
     @pytest.mark.parametrize("readme", ["pipelex/README.md", "pipelex-agent/README.md"])
     def test_the_readme_allows_the_tools_every_new_method_calls(self, readme: str) -> None:
-        """Creating and naming a method are called on every new one, so the README's allow list names both."""
+        """Creating, naming and drawing a method are called on every new one, so the README's allow list names all three: an
+        approval asked for the flowchart would stop the build in the middle of its turn."""
         allow_list = next(line for line in _rendered()[readme].splitlines() if "allow them always" in line)
         assert "`pipelex_create_method`" in allow_list
         assert "`pipelex_propose_method_name`" in allow_list
+        assert "`pipelex_show_flowchart`" in allow_list
 
     def test_no_other_skill_names_a_method(self) -> None:
         for rel, text in _rendered().items():
