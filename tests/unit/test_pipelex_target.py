@@ -341,6 +341,22 @@ class TestPipelexTarget:
         for tool in ("pipelex_list_templates", "pipelex_file_links", "pipelex_show_images", "pipelex_upload_link"):
             assert f"`{tool}`" in text, tool
 
+    def test_the_hosted_run_runs_the_main_pipe_alone(self) -> None:
+        """The Pipelex MCP runs a method from its main pipe and its show and run take no pipe selector (L-261218-f22de8),
+        so the hosted run names `pipe_ref` in its one guard alone and answers no pipe problem with one, while the
+        Pipelex Code plugin's run, whose `mthds_*` tools still take a pipe, keeps carrying it."""
+        files = _rendered()
+        for rel in ("pipelex/skills/pipelex-run/SKILL.md", "pipelex-vibe/pipelex/pipelex-run/SKILL.md"):
+            text = files[rel]
+            assert text.count("`pipe_ref`") == 1, rel
+            assert "never pass a `pipe_ref` to `pipelex_show_method` or `pipelex_run`" in text, rel
+            assert "the Pipelex MCP runs the method from its main pipe" in text, rel
+            for code in ("request.pipe_not_found", "request.pipe_ambiguous"):
+                assert code not in text, (rel, code)
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            text = (REPO_ROOT / output / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+            assert "**carry its `pipe_ref` through every call**" in text, output
+
     def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
         """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
         assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()

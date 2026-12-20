@@ -579,6 +579,10 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**Never call `pipelex_run` while the run form may be in use**: the user's click on Run there is the approval",
         "never start one yourself, and never list or ask for the inputs",
         "**When two targets are in hand, ask which one is meant; never pick one yourself**",
+        (
+            "**A method runs from its main pipe, and from no other: never pass a `pipe_ref` to `pipelex_show_method` or `pipelex_run`, "
+            "and never offer a choice of pipe.**"
+        ),
         "**Carry the `method_id` it returns into every later call**",
         "**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.**",
         "**Call `pipelex_run` only on the user's go-ahead in this conversation**",
