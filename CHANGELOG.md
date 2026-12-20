@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **`pipelex-run` and `pipelex-inputs` in the Pipelex plugin work on a method's main pipe alone**: neither passes a `pipe_ref` to `pipelex_show_method`, `pipelex_run` or `pipelex_draft_inputs_template` any more, nor offers a choice of pipe, since the Pipelex MCP now runs a method from its main pipe only and the inputs saved for a draft prefill the run form, which runs that pipe. A user who names another pipe is told so, and that making another pipe the main one is a change to the method; where the inputs are given in the conversation, the main pipe then runs only on a yes of its own, and a method with no single main pipe is sent to `pipelex-design`. The Pipelex Code plugin's skills are unchanged.
 - **The MTHDS Test Corpus copy follows pipelex v0.143.0**: `tests/data/mthds-corpus` gains the valid entries `controller_condition_contract_pages`, `controller_condition_delivery_stops` and `controller_sequence_single_recipe`, in which a condition or a sequence declaring a list ends on a single item, which becomes a list of one, so the edit hook's corpus sweep checks them too.
 
 ## [0.30.1] - 2026-12-18

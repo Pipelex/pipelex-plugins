@@ -37,7 +37,7 @@ The one entry point for a method's inputs, up to run-ready ones.
 
 ### 2. The template
 
-Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: false`**. It resolves the entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+Call **`pipelex_draft_inputs_template`** with one selector and **`explicit: false`**, **naming no pipe: the template is the main pipe's, the only one the run form and the Pipelex MCP run, so never offer a choice of pipe.** When the user names another pipe, say that the method runs from its main pipe, and that making another pipe the main one is a change to its contract that [`pipelex-design`](../pipelex-design/SKILL.md) makes. `status: "ok"` with `is_valid: true` returns the template in `inputs`; anything else is a stop.
 
 ### 3. The strategy
 
@@ -71,5 +71,5 @@ Say what is ready, which placeholders are left, and which file inputs wait for t
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary; `pipelex-design` repairs the method first, then retry |
-| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_unspecified` | the method settles no single main pipe: say it must name one `main_pipe`, a change to its contract that `pipelex-design` makes, and save nothing. Report any other problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
