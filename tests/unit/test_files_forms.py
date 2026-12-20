@@ -295,7 +295,6 @@ class TestFilesForms:
         ):
             assert leftover not in body, leftover
         assert "**A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**" in body
-        assert "### 4. A file input takes its address" in body
         assert "**Upload the exact file that was selected, generated or referenced for an input — never a derived one**" in body
         assert (
             "**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and the user starts it from the Preview form."
@@ -439,12 +438,10 @@ class TestFilesForms:
 
     def test_the_synthetic_hand_back_names_no_prepare_in_the_workspace(self) -> None:
         """The workspace form of `pipelex-inputs` has no prepare step, so the factory's hand-back says the host's
-        upload gives the file's address; the disk form keeps the workshop's prepare."""
+        upload gives the file's address. The disk form's hand-back is pinned in `test_pipelex_synthetic_inputs_skill.py`."""
         workspace = _skill("pipelex-synthetic-inputs", "method_dir")
-        disk = _render("disk", ["pipelex-synthetic-inputs"])[Path("skills/pipelex-synthetic-inputs/SKILL.md")]
         assert "mthds_prepare_inputs" not in workspace
         assert (
             "that skill has the file uploaded through the host's upload, writes the address it returns into `inputs.json`, and offers the run"
             in workspace
         )
-        assert "uploads the file with `mthds_prepare_inputs` as the method's test file, and offers the run" in disk

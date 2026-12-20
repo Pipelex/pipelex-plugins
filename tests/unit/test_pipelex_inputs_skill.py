@@ -22,8 +22,9 @@ class TestPipelexInputsSkill:
     shape: the main path, its guards and a stop table in `SKILL.md`, and the branches in references
     read on their condition — the Synthetic and User data strategies, a published address, and the
     errors preparation can return. What these pin is that shape holding: each reference pointed at
-    on the line where its branch is taken, each reference static and opening with its entry
-    condition, one level deep, and shipped byte for byte. The rules themselves are pinned where they
+    on the line where its branch is taken, each reference opening with its entry condition, one level
+    deep, and the same on every target, whether it is copied (`published-address.md`, `prepare-errors.md`) or
+    rendered from a template (`synthetic.md`, `user-data.md`). The rules themselves are pinned where they
     were before the diet, in `test_gen_skill_docs.py`, and the guards in `test_skill_guards.py`.
     """
 
@@ -91,31 +92,29 @@ class TestPipelexInputsSkill:
         for name in self.REFERENCES:
             assert f"(references/{name})" in index, f"{target_name}: the reference index does not name {name}"
 
-    def test_the_references_are_static_and_say_when_they_are_read(self) -> None:
-        """References are copied verbatim into every target and never rendered, so a template expression in one
-        ships as literal braces; and each opens by naming the condition that sends the model to it."""
+    def test_the_references_ship_no_template_syntax_and_say_when_they_are_read(self) -> None:
+        """Two references are copied verbatim, so a template expression in one ships as literal braces, and two are
+        rendered, so none is left in them; and each opens by naming the condition that sends the model to it."""
         for name in self.REFERENCES:
             text = self.reference(name)
-            assert "{{" not in text and "{%" not in text, f"references/{name} carries template syntax, which is never rendered"
+            assert "{{" not in text and "{%" not in text, f"references/{name} ships template syntax"
             first_paragraph = text.split("\n\n")[1]
             assert first_paragraph.startswith("Read this "), f"references/{name} does not open with its entry condition"
 
     def test_a_reference_never_sends_the_model_to_another(self) -> None:
         """References are one level deep: one read is enough to take a branch. A reference may name the skill's
-        steps, its guards and its stop table, but never another reference. It links no shared file: a static
-        reference is copied verbatim, and where the shared files sit differs between layouts."""
+        steps, its guards and its stop table, but never another reference. It links no shared file,
+        since where the shared files sit differs between layouts."""
         for name in self.REFERENCES:
             text = self.reference(name)
             for other in self.REFERENCES:
                 if other != name:
                     assert other not in text, f"references/{name} sends the model on to references/{other}"
             for target in re.findall(r"\]\(([^)]+)\)", text):
-                assert target.startswith("#"), (
-                    f"references/{name} links {target}; a static reference is copied verbatim, so it links only its own headings"
-                )
+                assert target.startswith("#"), f"references/{name} links {target}; a reference links only its own headings"
 
     def test_the_references_carry_no_per_target_spelling(self) -> None:
-        """A static reference is the same file on every target, so it cannot tell a Codex or Vibe user to type
+        """A reference, copied or rendered, reads the same on every target, so it cannot tell a Codex or Vibe user to type
         a Claude slash command, and the delegation sentence that differs per harness stays in the template."""
         for name in self.REFERENCES:
             text = self.reference(name)
@@ -133,8 +132,8 @@ class TestPipelexInputsSkill:
 
     @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_skill_fits_what_a_compaction_keeps(self, target_name: str) -> None:
-        """The diet brought this skill under the ceiling while `make check` still only reports, so a growth past
-        it would pass every gate; this holds the phase's result until the ceiling bites for every skill."""
+        """`make check` enforces the same ceiling on every committed skill; this gives the failure in the unit run,
+        from the template, before a build."""
         size = len(self.render(target_name))
         assert size <= SKILL_CEILING_CHARS, f"{target_name}: pipelex-inputs renders {size} characters, over the {SKILL_CEILING_CHARS} ceiling"
 

@@ -502,6 +502,15 @@ _PIPELEX_PLUGIN_CODE_GUARDS = (
     "**Never publish on your own to get the code, and never prepare the draft unless the user chose it.**",
     "**When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**",
 )
+# The entry skill's own guards: a publish reaches every caller of the bare id, so it waits for the user's word and for the
+# draft they saw, and a run spends credit, so where the run form is drawn the user starts it there.
+_PIPELEX_PLUGIN_ENTRY_GUARDS = (
+    "**Never publish on your own**",
+    "**Never start a run where the run form is shown**",
+    "**Point the user to the form**; never list or ask for the inputs yourself.",
+    "**A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: "
+    "show it again, and publish only on the user's word again.**",
+)
 # The branding guard of the workspace forms (`shared/branding-pointer.md.j2`), stated before a `PipeDocGen` step's layout
 # is chosen or its template built or restyled. The Pipelex plugin renders it in both packages, parked on plain HTML while
 # its host refuses styled HTML (L-261212-dd4381): it reads the shared branded-documents.md, which now holds the branding
@@ -526,6 +535,7 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         *_PIPELEX_PLUGIN_SESSION_GUARDS,
         _PIPELEX_PLUGIN_NAMING_GUARD,
         *_PIPELEX_PLUGIN_CODE_GUARDS,
+        *_PIPELEX_PLUGIN_ENTRY_GUARDS,
     ),
     "pipelex-design": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
@@ -647,8 +657,7 @@ def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
 
 
 def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -> None:
-    for target in PIPELEX_PLUGIN_OUTPUTS:
-        assert (SKILLS_DIRS[target] / "shared" / "branded-documents.md").is_file()
+    """What the Pipelex plugin's packages ship of it is `PARKED_REFERENCE_RULES`' to hold; here, the packages with no such tool."""
     for target in TARGET_OUTPUTS:
         assert not (SKILLS_DIRS[target] / "shared" / "branded-documents.md").exists()
         for skill_md in SKILLS_DIRS[target].glob("*/SKILL.md"):
