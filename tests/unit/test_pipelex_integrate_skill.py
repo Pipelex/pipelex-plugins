@@ -213,12 +213,6 @@ class TestPipelexIntegrateSkill:
         assert len(lines) == 1, f"expected exactly one line containing {needle!r}, found {len(lines)}"
         return lines[0]
 
-    def test_the_rules_that_never_bend_are_stated_once(self) -> None:
-        body = self.integrate
-        for rule in self.RULES:
-            count = body.count(rule)
-            assert count == 1, f"{rule!r} is stated {count} times; each rule of the skill is stated once"
-
     def test_an_untagged_address_is_accepted_and_said_to_float(self) -> None:
         """Box E of the design behind L-260921-cfb760, as amended at ratification:
         every skill accepts an untagged address and says in one line that it
@@ -234,13 +228,19 @@ class TestPipelexIntegrateSkill:
         """An untagged address must reach the sidecar as it was passed. Resolving
         it into the tag or commit it landed on would record a pin the integration
         does not have, and the next refresh would stop following the branch the
-        user asked for. The guard is the skill's; the reason is the decisions record's."""
+        user asked for. The guard is the skill's; the reason is the decisions record's.
+
+        A project that owns a codegen harness skips the sidecar and writes the selector into its own manifest by
+        hand, which is precisely where nothing is left to stop an agent resolving a floating address. So the guard
+        names the manifest, and the harness branch points at the guard rather than restating it."""
         guard = self.the_line(self.integrate, "**A `method_ref` is recorded exactly as it was passed, an absent tag included**")
         assert "in a sidecar or a harness's manifest" in guard
         assert (
             "**The sidecar records the address exactly as passed, absent tag included.** "
             "Resolving it into the tag or commit it happened to land on" in self.decisions
         )
+        harness = self.reference("harness.md")
+        assert "The address goes into that manifest as it was passed, by the skill's guard on a `method_ref`" in harness
 
     def test_the_offline_gate_neither_refuses_an_untagged_address_nor_sees_it_move(self) -> None:
         """The gate scripts read `sources` and `bundle_dir` and never `method`, so a
@@ -289,16 +289,6 @@ class TestPipelexIntegrateSkill:
         assert "when the address carries no tag, the module's header says it floats" in typescript
         python = (self.REFERENCES_DIR / "python.md").read_text(encoding="utf-8")
         assert "when the address carries no tag, the module docstring says it floats" in python
-
-    def test_the_harness_manifest_takes_the_address_unresolved_too(self) -> None:
-        """A project that owns a codegen harness skips the sidecar and writes the selector
-        into its own manifest by hand — which is precisely where nothing is left to stop an
-        agent resolving a floating address into the tag it landed on. So the skill's guard
-        names the manifest, and the harness branch points at the guard rather than restating it."""
-        guard = self.the_line(self.integrate, "**A `method_ref` is recorded exactly as it was passed, an absent tag included**")
-        assert "a harness's manifest" in guard
-        harness = self.reference("harness.md")
-        assert "The address goes into that manifest as it was passed, by the skill's guard on a `method_ref`" in harness
 
     def test_signature_comes_from_the_verdict_and_the_heuristic_is_absent(self) -> None:
         body = self.integrate

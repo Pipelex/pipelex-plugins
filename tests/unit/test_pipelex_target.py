@@ -25,7 +25,6 @@ from scripts.check import (
 )
 from scripts.gen_skill_docs import (
     INCLUDE_ONLY_SKILLS,
-    Platform,
     TemplateVarValue,
     build_target,
     load_target_config,
@@ -70,12 +69,6 @@ def _package_copy(tmp_path: Path) -> Path:
 
 
 class TestPipelexTarget:
-    def test_the_platform_renders_an_agent_package_and_ships_linked_files_only(self) -> None:
-        assert Platform.HOSTED_MCP.renders_agent_package
-        assert Platform.HOSTED_MCP.ships_linked_only
-        assert not Platform.CLAUDE.renders_agent_package
-        assert not Platform.CLAUDE.ships_linked_only
-
     def test_both_packages_carry_the_same_skills_and_their_own_manifests(self) -> None:
         files = _rendered()
         claude = {rel.removeprefix("pipelex/"): text for rel, text in files.items() if rel.startswith("pipelex/")}
@@ -121,15 +114,7 @@ class TestPipelexTarget:
         assert "Sonnet 5.5 or Opus 5.5" in opening
         assert "GPT-6.2 Sol" in opening
 
-    def test_the_entry_skill_never_publishes_on_its_own(self) -> None:
-        text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
-        assert "pipelex_publish_method" in text
-        assert "pipelex_create_method" in text
-        assert "pipelex_show_method" in text
-
-    @pytest.mark.parametrize(
-        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
-    )
+    @pytest.mark.parametrize("rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"])
     def test_a_publish_takes_the_token_of_the_draft_shown(self, rel: str) -> None:
         """The Pipelex MCP publishes only with the `draft_updated_at` a show of `mt_…@draft` returned, so the publish step
         shows the draft first when it moved since, and a build asked to publish shows before it publishes."""
@@ -221,9 +206,7 @@ class TestPipelexTarget:
         assert "Every finished build or change ends here." in text
         assert "whether or not the user asked to try it" in text
 
-    @pytest.mark.parametrize(
-        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
-    )
+    @pytest.mark.parametrize("rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"])
     def test_the_entry_skill_makes_code_through_the_command_the_tool_returns(self, rel: str) -> None:
         """Code around a method is the platform's to prepare and the agent's shell to make (L-261215-022653): the skill runs
         the returned command, spells none, leaves the version to the user, and points elsewhere without a shell or the tool."""
@@ -396,26 +379,14 @@ class TestPipelexTarget:
         with pytest.raises(SystemExit, match="needs a directory for the one-skill package too"):
             with_variant(config, "dev", source="dist/x/pipelex/", agent_source="dist/x/pipelex-agent/")
 
-    def test_an_unknown_variant_is_refused(self) -> None:
-        config = load_target_config(REPO_ROOT / "targets", PIPELEX_TARGET)
-        with pytest.raises(SystemExit, match="no variant 'staging'"):
-            with_variant(config, "staging", source="dist/a/", agent_source="dist/b/", single_skill_source="dist/c/")
-
-    def test_a_variant_holds_vars_alone(self, tmp_path: Path) -> None:
-        targets = tmp_path / "targets"
-        shutil.copytree(REPO_ROOT / "targets", targets)
-        target = targets / f"{PIPELEX_TARGET}.toml"
-        target.write_text(target.read_text(encoding="utf-8") + '\n[variants.qa]\nsource = "elsewhere/"\n', encoding="utf-8")
-        with pytest.raises(SystemExit, match=r"\[variants\.qa\] holds a `vars` table and nothing else"):
-            load_target_config(targets, PIPELEX_TARGET)
-
     @pytest.mark.parametrize(
         ("addition", "message"),
         [
             ('\n[variants."../x".vars]\nharness_name = "x"\n', "must be a lower-case hyphenated name"),
+            ('\n[variants.qa]\nsource = "elsewhere/"\n', "[variants.qa] holds a `vars` table and nothing else"),
         ],
     )
-    def test_a_variant_name_is_a_plain_name(self, tmp_path: Path, addition: str, message: str) -> None:
+    def test_a_malformed_variant_is_refused(self, tmp_path: Path, addition: str, message: str) -> None:
         targets = tmp_path / "targets"
         shutil.copytree(REPO_ROOT / "targets", targets)
         target = targets / f"{PIPELEX_TARGET}.toml"

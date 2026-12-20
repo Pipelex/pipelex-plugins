@@ -222,7 +222,12 @@ class TestPipelexInputsSkill:
         5 uploads it from where it lies, and the address it returns is written over `inputs.json`, which is then the
         one inputs file, run-ready as it stands. No `inputs.prepared.json` is written beside a method, and nothing is
         marked, since nothing is written into the tree but `inputs.json`, which the membership rule keeps out. The
-        rewrite keeps the run-ready `{"url": …}` form the tool returns."""
+        rewrite keeps the run-ready `{"url": …}` form the tool returns.
+
+        The copy guard's exemption goes by the location too, not by the request alone: `/pipelex-run` hands a lab case
+        whose prepared file is not current back to this skill, and a user may call it on a case directly, neither
+        asking for a case's copies. Step 5 would then write addresses over the case's `inputs.json`, which must keep
+        naming its copies for the case to run from any clone."""
         body = self.render(target_name)
         guards = body.split("## Guards", 1)[1].split("\n## ", 1)[0]
         assert self.the_line(guards, "**A file is uploaded where it lies, never copied beside the method**") == (
@@ -394,19 +399,6 @@ class TestPipelexInputsSkill:
         synthetic = self.reference("synthetic.md")
         assert "For a case's copies, `<output_dir>/inputs/` stands in for `<tmp>`" in synthetic
         assert "A case's copies are the one exception, in a case directory outside every method" in synthetic
-
-    @pytest.mark.parametrize("target_name", TARGETS)
-    def test_a_lab_case_keeps_its_copies_by_its_location_too(self, target_name: str) -> None:
-        """Round 1 of the review: `/pipelex-run` hands a lab case whose prepared file is not current back to this skill,
-        and a user may call it on a case directly, neither of them asking for a case's copies. Keyed on the request
-        alone, step 5 would then write addresses over the case's `inputs.json`, which must keep naming its copies for
-        the case to run from any clone. So the guard turns the case's copies on by the location as well: an
-        `<output_dir>` that is a lab case, `lab/<method>/cases/<case>/`, is one whoever asked."""
-        guards = self.render(target_name).split("## Guards", 1)[1].split("\n## ", 1)[0]
-        guard = self.the_line(guards, "**A file is uploaded where it lies, never copied beside the method**")
-        asked = guard.index("unless the calling skill asks for a case's copies")
-        located = guard.index("or `<output_dir>` is a lab case, `lab/<method>/cases/<case>/`")
-        assert asked < located < guard.index("copy nothing into `<output_dir>` and write no `inputs.prepared.json`")
 
     @pytest.mark.skipif(shutil.which("git") is None, reason="the reading is git's")
     def test_the_marks_and_the_anchored_entries_read_as_git_reads_them(self, tmp_path: Path) -> None:
