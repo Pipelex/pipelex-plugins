@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **The Vibe skill's README names Vibe's menus in English**: the README in `pipelex-vibe-skill.zip` and the install page gave the menus and buttons of Vibe's French interface in English instructions. They now say **Context**, **Skills**, **Import**, **Upload skill folder**, **Delete** and **Always allow for** **this chat**.
+
 ## [0.31.0] - 2026-12-21
 
 ### Added
