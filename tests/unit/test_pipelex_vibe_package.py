@@ -482,7 +482,7 @@ class TestZip:
         assert [path.name for path in release] == ["pipelex-claude-plugin.zip", "pipelex-chatgpt-plugin.zip", "pipelex-vibe-skill.zip"]
         assert sorted((tmp_path / "dist" / "release").iterdir()) == sorted(release)
         assert [path.read_bytes() for path in release] == [path.read_bytes() for path in versioned]
-        for page in ("docs/install.md", "pipelex-vibe/README.md"):
+        for page in ("docs/install-pipelex.md", "pipelex-vibe/README.md"):
             linked = re.findall(r"releases/latest/download/([\w.-]+)", (REPO_ROOT / page).read_text(encoding="utf-8"))
             assert linked and set(linked) <= {path.name for path in release}, page
 

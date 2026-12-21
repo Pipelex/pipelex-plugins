@@ -15,7 +15,7 @@ A test account imports the copy of this folder its Pipelex contact gave it inste
 ## Import the skill
 
 1. In Vibe, open **Context**, then **Skills**, then **Import**, and choose **Upload skill folder**.
-2. Choose the folder `pipelex/` itself, not the folder holding this file. Vibe reads its `SKILL.md` and keeps every file beside it, then fills in the skill's name, description and instructions. Save the skill.
+2. Choose the folder `pipelex/` itself, not the folder holding this file. Vibe reads its `SKILL.md` and keeps every file beside it, then fills in the skill's name, description and instructions. Select **Create Skill** to save it.
 
 Vibe opens the skill by itself whenever you ask for a Pipelex method, or for a web app around one, which takes a Vibe conversation whose shell can install npm packages and a Pipelex MCP that offers `{{ tools.prepare_code }}`. Its other files are sub-skills and references the skill reads when a step names them. To go from Vibe Code on the web to a method app hosted on Mistral, follow [the install page's steps](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#from-vibe-code-on-the-web-to-a-method-app-on-mistral).
 
@@ -23,7 +23,7 @@ To update the skill, delete it first: open its page and choose **Delete** in its
 
 ## Connect Pipelex
 
-The skill holds no connection. Add Pipelex on Vibe's Connectors page with the address `{{ console.url }}`, then sign in, choosing your organization. Building a method takes a member's or an admin's role in that organization; a runner's role runs methods and builds none.
+The skill holds no connection. On Vibe's Connectors page, select **Add Connector**, then the **Custom MCP Connector** tab, name it `Pipelex` and give the address `{{ console.url }}`. Then sign in, choosing your organization. Only an administrator adds a custom connector; on the Free and Pro plans, that is you. Building a method takes a member's or an admin's role in that organization; a runner's role runs methods and builds none.
 
 ## Share it with your team
 
@@ -31,7 +31,7 @@ To give the skill to your team, share it with your Vibe workspace; a workspace a
 
 ## Allow the draft tools
 
-Vibe asks for your approval before some of the Pipelex MCP's tools only, such as `{{ tools.create_method }}` and `{{ tools.file_edit }}`. Writing a method calls the draft tools many times, so when Vibe asks before one of these, allow it for the conversation with **Always allow for**, set to **this chat**: `{{ tools.create_method }}`, `{{ tools.propose_method_name }}`, `{{ tools.file_list }}`, `{{ tools.file_read }}`, `{{ tools.file_search }}`, `{{ tools.file_write }}`, `{{ tools.file_edit }}`, `{{ tools.file_delete }}`, `{{ tools.validate }}`, `{{ tools.show_flowchart }}`, `{{ tools.inputs_template }}` and `{{ tools.models }}`. **Never allow `{{ tools.publish_method }}` for the conversation**: publishing makes the draft the version every caller of the method runs, and the skill publishes only when you ask.
+Vibe asks for your approval before some of the Pipelex MCP's tools only, such as `{{ tools.create_method }}` and `{{ tools.file_edit }}`. Writing a method calls the draft tools many times, so when Vibe asks before one of these, allow it for the conversation with **Always allow for**, set to **this chat**: `{{ tools.create_method }}`, `{{ tools.propose_method_name }}`, `{{ tools.file_list }}`, `{{ tools.file_read }}`, `{{ tools.file_search }}`, `{{ tools.file_write }}`, `{{ tools.file_edit }}`, `{{ tools.file_delete }}`, `{{ tools.validate }}`, `{{ tools.show_flowchart }}`, `{{ tools.inputs_template }}` and `{{ tools.models }}`. **Never allow `{{ tools.publish_method }}` for the conversation**: publishing makes the draft the version every caller of the method's bare id runs, and the skill publishes only when you ask.
 
 Nothing is spent by writing or checking a method. A run spends inference credit when you click Run in the run form, or when Vibe's model starts one. Vibe never asks before a run, so if you want no run, and no credit spent, say so in your request.
 

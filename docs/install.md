@@ -2,6 +2,8 @@
 
 The Pipelex Code plugin gives your coding agent the skills to build AI methods, run them and put them in your code, a hook that checks every method file your agent edits, and the Pipelex tools the skills call. This page installs it in **Claude Code**, **Codex** and **Mistral Vibe**, from the terminal or from the agent's desktop app, and says how to keep it up to date.
 
+To build methods in Claude, ChatGPT or Mistral Vibe in the browser, with nothing on your computer, [install the Pipelex plugin](install-pipelex.md) instead.
+
 ## Before you start
 
 - **A Pipelex account.** Sign up at [app.pipelex.com](https://app.pipelex.com).
@@ -27,7 +29,7 @@ The Pipelex Code plugin is for coding agents working on your disk: its tools and
 | Claude Code, in the terminal, the Claude desktop app's **Code** tab, VS Code or JetBrains | The Pipelex Code plugin | [Claude Code](#claude-code) |
 | Codex, in the terminal or in the ChatGPT desktop app | The Pipelex Code plugin | [Codex](#codex) |
 | Mistral Vibe, in the terminal | The Pipelex Code plugin | [Mistral Vibe](#mistral-vibe) |
-| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex plugin, or the Pipelex MCP alone | [The Pipelex plugin](#the-pipelex-plugin-building-a-method-through-the-pipelex-mcp), [for chat apps](#the-pipelex-mcp-for-chatbots) |
+| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex plugin, or the Pipelex MCP alone | [Install the Pipelex plugin](install-pipelex.md), [the Pipelex MCP](#the-pipelex-mcp-for-chatbots) |
 | Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
@@ -311,7 +313,7 @@ The plugin also ships the tools' entry as a file, `pipelex-code-vibe/mcp/vibe-mc
 
 ## The Pipelex MCP, for chatbots
 
-A chat app takes the Pipelex MCP rather than the plugin. It lists the methods saved in your Pipelex account and runs them in the conversation. Add it in the app's settings by its address, which in Claude is **Add custom connector**, and sign in with your Pipelex account when asked. There is nothing to install and no key to paste.
+A chat app can take the Pipelex MCP alone, without a plugin. It then lists the methods saved in your Pipelex account and runs them in the conversation. Add it in the app's settings by its address, which in Claude is **Add custom connector**, and sign in with your Pipelex account when asked. There is nothing to install and no key to paste.
 
 ```
 https://mcp.pipelex.com/mcp
@@ -332,24 +334,15 @@ In Claude Code, from a session:
 /plugin install pipelex@pipelex-plugins
 ```
 
-Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. The plugin's README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai and ChatGPT, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code in the terminal, have their own sections below.
+Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. [Install the Pipelex plugin](install-pipelex.md) is the guide for Claude, ChatGPT and Mistral Vibe in the browser, with the permissions to give and the models that work best. Vibe Code in the terminal has its own section below.
 
 ### The Pipelex plugin in ChatGPT
 
-ChatGPT takes no marketplace: a workspace admin publishes the plugin's ZIP to the workspace. Download it from [`pipelex-chatgpt-plugin.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-chatgpt-plugin.zip), a link that always gives the latest release, and publish it as it is, without unzipping it. Each person in the workspace then connects Pipelex from the plugin and signs in, choosing their organization. To update, download the ZIP again and publish the new one.
+You upload the plugin's zip, then connect Pipelex: see [Install the Pipelex plugin, ChatGPT](install-pipelex.md#chatgpt).
 
 ### Mistral Vibe on the web and on the desktop
 
-Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which you download as a zip. A test account imports the copy its Pipelex contact gave it instead, which names the Pipelex MCP it was given.
-
-1. **Download the skill and unzip it.** [`pipelex-vibe-skill.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip) always gives the latest release. Unzip it, since Vibe takes no zip: it holds the folder `pipelex/`, which is the skill, and a README.
-2. **Import the folder.** In Vibe, open **Context**, then **Skills**, then **Import**, choose **Upload skill folder**, and choose the folder `pipelex/` itself, not the folder it was unzipped into. Save the skill.
-3. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
-4. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
-
-**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, with **Delete** in its page's menu, then download the zip again and import its folder, or, with a test account, the new copy from your Pipelex contact. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
-
-Which tools to allow, what a run spends and which model works best are in [`pipelex-vibe/README.md`](../pipelex-vibe/README.md).
+Vibe on the web and its desktop app take the plugin as a skill, imported from a folder, with the Pipelex MCP added beside it as a connector: see [Install the Pipelex plugin, Mistral Vibe](install-pipelex.md#mistral-vibe). A test account imports the copy of the folder its Pipelex contact gave it instead, and adds the address that copy's README names.
 
 ### From Vibe Code on the web to a method app on Mistral
 
