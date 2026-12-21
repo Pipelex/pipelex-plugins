@@ -167,4 +167,12 @@ jobs:
             echo "An earlier run stopped before publishing v$VERSION: replacing the draft it left."
             gh release delete "v$VERSION" --yes
           fi
-          gh release create "v$VERSION" dist/release/*.zip --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          # GitHub makes a newly published release the latest whatever its version, so a re-run that publishes an
+          # older version after a newer one has shipped must say it is not: the permanent links follow the latest.
+          CURRENT=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          LATEST=true
+          if [ "$(printf '%s\n' "${CURRENT:-v0.0.0}" "v$VERSION" | sort -V | tail -1)" != "v$VERSION" ]; then
+            LATEST=false
+            echo "$CURRENT is newer than v$VERSION and stays the latest release."
+          fi
+          gh release create "v$VERSION" dist/release/*.zip --latest="$LATEST" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

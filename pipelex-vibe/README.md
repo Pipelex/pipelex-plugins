@@ -13,7 +13,7 @@ A test account imports the copy of this folder its Pipelex contact gave it inste
 
 Vibe opens the skill by itself whenever you ask for a Pipelex method, or for a web app around one, which takes a Vibe conversation whose shell can install npm packages and a Pipelex MCP that offers `pipelex_prepare_code`. Its other files are sub-skills and references the skill reads when a step names them. To go from Vibe Code on the web to a method app hosted on Mistral, follow [the install page's steps](https://github.com/Pipelex/pipelex-plugins/blob/main/docs/install.md#from-vibe-code-on-the-web-to-a-method-app-on-mistral).
 
-To update the skill, delete it first: open its page, then **Gérer**, then **Supprimer**. Then download [the latest release's zip](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip), unzip it and import its folder `pipelex/` as above. Vibe offers no update, and refuses a second import of a skill with the same name ("Un skill portant ce nom existe déjà.").
+To update the skill, delete it first: open its page, then **Gérer**, then **Supprimer**. Then download [the latest release's zip](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip), unzip it and import its folder `pipelex/` as above; with a test account, ask your Pipelex contact for the new copy instead. Vibe offers no update, and refuses a second import of a skill with the same name ("Un skill portant ce nom existe déjà.").
 
 ## Connect Pipelex
 

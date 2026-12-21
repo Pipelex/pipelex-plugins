@@ -347,7 +347,7 @@ Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pip
 3. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
 4. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
 
-**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then download the zip again and import its folder. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
+**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then download the zip again and import its folder, or, with a test account, the new copy from your Pipelex contact. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
 
 Which tools to allow, what a run spends and which model works best are in [`pipelex-vibe/README.md`](../pipelex-vibe/README.md).
 
