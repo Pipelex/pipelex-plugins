@@ -30,7 +30,7 @@ The Pipelex Code plugin is for coding agents working on your disk: its tools and
 | Codex, in the terminal or in the ChatGPT desktop app | The Pipelex Code plugin | [Codex](#codex) |
 | Mistral Vibe, in the terminal | The Pipelex Code plugin | [Mistral Vibe](#mistral-vibe) |
 | Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex plugin, or the Pipelex MCP alone | [Install the Pipelex plugin](install-pipelex.md), [the Pipelex MCP](#the-pipelex-mcp-for-chatbots) |
-| Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill | [Install the Pipelex plugin](install-pipelex.md#mistral-vibe) |
+| Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
 
@@ -289,7 +289,7 @@ Each Vibe session runs from its own copy of the plugin, taken when the session s
 
 ### Vibe's desktop app and VS Code extension
 
-Mistral Vibe also comes as a desktop app and a VS Code extension, which share the CLI's configuration. Mistral does not yet document whether they load plugins, and we have tested the Pipelex Code plugin in the Vibe CLI only. The desktop app imports skills as Vibe on the web does, which is how it takes the Pipelex plugin: see [its guide](install-pipelex.md#mistral-vibe).
+Mistral Vibe also comes as a desktop app and a VS Code extension, which share the CLI's configuration. Mistral does not yet document whether they load plugins, and we have tested the Pipelex Code plugin in the Vibe CLI only. The desktop app imports skills as Vibe on the web does, which is how it takes the Pipelex plugin: see [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop).
 
 ### Removing it, in Vibe
 
@@ -348,7 +348,7 @@ Vibe on the web and its desktop app take the plugin as a skill, imported from a 
 
 Vibe Code on the web can take a method all the way to a method app, the web app that runs it, hosted on Mistral, without you leaving the browser. Its agent makes the project and deploys it in its own cloud environment, where the Mistral CLI is already signed in. You enter the method app's Pipelex key yourself, in Mistral Studio.
 
-1. **Set Vibe up and open Vibe Code.** Import the skill and add the Pipelex connector, as [the Pipelex plugin's guide](install-pipelex.md#mistral-vibe) says. Then start a session in Vibe Code on the web, which is a separate place from Vibe's Work chat. The Work chat's shell refuses to install packages, so the project cannot be made there. To deploy, your Mistral organization needs [a plan that includes Apps](https://docs.mistral.ai/studio/apps): the Free plan does not, nor do Pro and Team without pay-as-you-go.
+1. **Set Vibe up and open Vibe Code.** Import the skill and add the Pipelex connector, as [the section above](#mistral-vibe-on-the-web-and-on-the-desktop) says. Then start a session in Vibe Code on the web, which is a separate place from Vibe's Work chat. The Work chat's shell refuses to install packages, so the project cannot be made there. To deploy, your Mistral organization needs [a plan that includes Apps](https://docs.mistral.ai/studio/apps): the Free plan does not, nor do Pro and Team without pay-as-you-go.
 2. **Ask for the method, then for its web app.** Describe the method you want, or name one you already have. Try it in its run form, ask the agent to publish it, then ask for a web app around it. The agent runs one command, which makes the project and needs no Pipelex key. The project calls the version you published and stays on it when you publish a later one.
 3. **Ask the agent to deploy the project with the Mistral CLI.** In a session with no GitHub repository, the command is `mistral deploy --from-disk`, which Mistral marks experimental: it uploads the project's folder, leaving out its `.env` files.
 4. **Give the method app its Pipelex key.** In the Pipelex Studio, create an API key in the organization that holds the method. In Mistral Studio, open the deployed method app's **Secrets** tab and add the key as `PIPELEX_API_KEY`, with the type **Secret**: the form's default type, "Config", leaves the value readable afterwards. Never paste the key in the chat. When the method is not on Pipelex's production API, as can happen with a test account, also add `PIPELEX_BASE_URL` with the address of the API that holds it, which is not a secret and which the agent can give you. Without it, the method app calls the production API, where the method does not exist.
@@ -360,7 +360,7 @@ The project's template documents the deployment in full, from a GitHub repositor
 
 ### Mistral Vibe Code
 
-This section is for Vibe Code in the terminal; on the web, Vibe Code uses [the imported skill](install-pipelex.md#mistral-vibe). Vibe Code in the terminal reads plugins in Claude's format, so it takes the Pipelex plugin's Claude package, the folder `pipelex/`. The Agent Plugins package, `pipelex-agent/`, is for ChatGPT: its server entry carries the sign-in extension ChatGPT needs, which Vibe Code refuses. Install the Pipelex plugin or [the Pipelex Code plugin](#mistral-vibe) in Vibe Code, never both.
+This section is for Vibe Code in the terminal; on the web, Vibe Code uses [the imported skill](#mistral-vibe-on-the-web-and-on-the-desktop). Vibe Code in the terminal reads plugins in Claude's format, so it takes the Pipelex plugin's Claude package, the folder `pipelex/`. The Agent Plugins package, `pipelex-agent/`, is for ChatGPT: its server entry carries the sign-in extension ChatGPT needs, which Vibe Code refuses. Install the Pipelex plugin or [the Pipelex Code plugin](#mistral-vibe) in Vibe Code, never both.
 
 > **Not working yet.** Today the sign-in in step 3 fails with an "Authorization server metadata issuer mismatch" error, so Vibe Code cannot use the Pipelex MCP yet: it loads the plugin's skills with no Pipelex tools behind them.
 

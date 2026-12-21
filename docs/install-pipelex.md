@@ -141,13 +141,13 @@ The plugin works best with these models:
 
 ## Approvals and spending
 
-**Approvals.** Your app may ask before it uses a Pipelex tool, and writing one method uses several of them many times. You can allow the tools that create, read, write and check a draft: those whose names start with `pipelex_draft_`, and `pipelex_create_method`, `pipelex_propose_method_name`, `pipelex_show_flowchart` and `pipelex_list_models`.
+**Approvals.** Your app may ask before it uses a Pipelex tool, and writing one method uses several of them many times. You can allow the tools that create, read, write and check a draft, and delete files in it: those whose names start with `pipelex_draft_`, and `pipelex_create_method`, `pipelex_propose_method_name`, `pipelex_show_flowchart` and `pipelex_list_models`.
 
 - **Claude:** choose **Always allow** when it asks, or set each tool under **Tool permissions** on the connector's page.
 - **ChatGPT:** it can remember your answer for the conversation.
 - **Mistral Vibe:** choose **Always allow for**, set to **this chat**.
 
-**Keep `pipelex_publish_method` asking.** Publishing makes a draft the version that everything calling the method runs. The plugin publishes only when you ask it to.
+**Keep `pipelex_publish_method` asking.** Publishing makes the draft the version that runs wherever the method is called without a version number. A web app made around the method stays on the version it was made with. The plugin publishes only when you ask it to.
 
 **Spending.** Building and checking a method spends no Pipelex credit. A run does. Your app normally leaves the run to you, in the form. Mistral Vibe never asks before a run its model starts, so if you want no run, say so in your request.
 
