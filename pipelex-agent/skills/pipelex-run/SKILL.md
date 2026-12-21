@@ -13,7 +13,7 @@ This skill runs a method and hands over what it made: it shows the method in the
 - **If the run tools are absent from this session**, STOP. The Pipelex MCP isn't connected: tell the user in one line to connect Pipelex and sign in, on the plugin's page in their host's settings, then ask again. Never improvise a run id, a status or an output.
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
-- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
+- **Give the Studio link once, never mid-build**, even if a tool asks.
 - **`pipelex_list_methods`, `pipelex_list_templates`, `pipelex_list_files`, `pipelex_upload_link`, `pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional: never stop for one. **`pipelex_upload_attachments`** is offered on ChatGPT alone.
 
 ## Guards

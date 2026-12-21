@@ -100,10 +100,12 @@ class TestPipelexTarget:
 
     @pytest.mark.parametrize("old_name", ["Pipelex connector", "Pipelex console", "console's", "this chat", "the chat", "chat's settings"])
     def test_what_the_plugin_tells_names_the_pipelex_mcp(self, old_name: str) -> None:
-        """The plugin calls its server the Pipelex MCP and names no host: "connector" is left to the host's own button."""
+        """The plugin calls its server the Pipelex MCP and names no host: "connector" is left to the host's own button,
+        and so is "this chat", a choice of Vibe's approval prompt that the Vibe README quotes in bold."""
         for rel, text in _rendered().items():
             if rel.endswith(".md") or rel.endswith(".json"):
-                assert old_name not in text, f"{rel} says {old_name!r}"
+                prose = text.replace("**Always allow for**, set to **this chat**", "") if rel == "pipelex-vibe/README.md" else text
+                assert old_name not in prose, f"{rel} says {old_name!r}"
 
     def test_the_entry_skill_opens_with_the_model_recommendation(self) -> None:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
@@ -136,6 +138,23 @@ class TestPipelexTarget:
         # A requested publish, and requested code, survive the hand-off's stop: the turn ends only once they are made.
         assert "send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it" in text
         assert "send the user to the form, and stop there" not in text
+
+    def test_the_studio_link_comes_at_the_end_of_a_build(self) -> None:
+        """The method's Studio link is given with the closing show, after the meaning pass, and nowhere earlier (L-261221-98da49)."""
+        files = _rendered()
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
+            text = files[f"pipelex/skills/{skill}/SKILL.md"]
+            link = "**Only now give the method's Studio link**, `editor_url`."
+            assert text.count(link) == 1
+            assert text.index("show the draft now") < text.index(link)
+        build = files["pipelex/skills/pipelex-build/SKILL.md"]
+        assert "**Only now give the method's Studio link**" in build[build.index("### 3. Try it") : build.index("### 4. Publish")]
+        assert "Studio link" not in build[build.index("### 1. Open the method") : build.index("### 3. Try it")]
+        # Organize has no closing show: on its own it gives the link in its report, and inside a design it gives none.
+        organize = files["pipelex/skills/pipelex-organize/SKILL.md"]
+        assert organize.index("**When invoked on its own") < organize.index("**Then give the method's Studio link**, `editor_url`.")
+        for rel, text in files.items():
+            assert "the user can follow the method there" not in text, rel
 
     @pytest.mark.parametrize(
         "rel",
