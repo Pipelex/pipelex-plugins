@@ -150,6 +150,9 @@ class TestPipelexTarget:
         build = files["pipelex/skills/pipelex-build/SKILL.md"]
         assert "**Only now give the method's Studio link**" in build[build.index("### 3. Try it") : build.index("### 4. Publish")]
         assert "Studio link" not in build[build.index("### 1. Open the method") : build.index("### 3. Try it")]
+        # Organize has no closing show: on its own it gives the link in its report, and inside a design it gives none.
+        organize = files["pipelex/skills/pipelex-organize/SKILL.md"]
+        assert organize.index("**When invoked on its own") < organize.index("**Then give the method's Studio link**, `editor_url`.")
         for rel, text in files.items():
             assert "the user can follow the method there" not in text, rel
 

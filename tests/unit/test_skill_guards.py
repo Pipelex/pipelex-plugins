@@ -457,7 +457,7 @@ _PIPELEX_PLUGIN_WRITE_GUARD = (
 )
 _PIPELEX_PLUGIN_SESSION_GUARDS = (
     "**Never mix these tools with the Pipelex Code plugin's tools**",
-    "**Give no Studio link before a build ends**",
+    "**Give the Studio link once, never mid-build**",
 )
 # How a method the Pipelex plugin created is named (L-261212-f6219b), from `shared/propose-name.md.j2`: once, where a new
 # method's purpose is settled, which is the entry skill's opening step or design's contract, each method of a conversation

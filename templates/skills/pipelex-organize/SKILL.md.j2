@@ -73,7 +73,7 @@ One short summary: the layout, one line per file saying what it holds, and the p
 
 **When invoked on its own rather than by `{{ skill_prefix }}pipelex-design`** (whose delivery step carries {% if files == "workspace" %}the notice{% else %}both notices{% endif %}), end with {% if files == "workspace" %}it{% else %}them{% endif %}, since an identical verdict still rewrote every file:
 
-{% if files == "workspace" %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% else %}1. {% include "skills/shared/stale-types-notice.md.j2" %}
+{% if files == "workspace" %}{% include "skills/shared/saved-copy-notice.md.j2" %}{% if platform == "hosted-mcp" %} **Then give the method's Studio link**, `editor_url`.{% endif %}{% else %}1. {% include "skills/shared/stale-types-notice.md.j2" %}
 2. {% include "skills/shared/saved-copy-notice.md.j2" %}{% endif %}
 
 ## Stops
