@@ -100,10 +100,12 @@ class TestPipelexTarget:
 
     @pytest.mark.parametrize("old_name", ["Pipelex connector", "Pipelex console", "console's", "this chat", "the chat", "chat's settings"])
     def test_what_the_plugin_tells_names_the_pipelex_mcp(self, old_name: str) -> None:
-        """The plugin calls its server the Pipelex MCP and names no host: "connector" is left to the host's own button."""
+        """The plugin calls its server the Pipelex MCP and names no host: "connector" is left to the host's own button,
+        and so is "this chat", a choice of Vibe's approval prompt that the Vibe README quotes in bold."""
         for rel, text in _rendered().items():
             if rel.endswith(".md") or rel.endswith(".json"):
-                assert old_name not in text, f"{rel} says {old_name!r}"
+                prose = text.replace("**Always allow for**, set to **this chat**", "") if rel == "pipelex-vibe/README.md" else text
+                assert old_name not in prose, f"{rel} says {old_name!r}"
 
     def test_the_entry_skill_opens_with_the_model_recommendation(self) -> None:
         text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
