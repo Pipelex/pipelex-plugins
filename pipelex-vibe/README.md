@@ -4,7 +4,7 @@ Build AI methods with Pipelex in Mistral Vibe, on the web and on the desktop, wh
 
 Vibe Code on the web uses the imported skill too. In the terminal, Vibe Code loads plugins rather than imported skills, and takes the Pipelex plugin's Claude package, `pipelex/` in the pipelex-plugins repository, instead.
 
-While the skill is tested, import the copy of this folder your Pipelex contact gave you, which names the Pipelex MCP you were given.
+A test account imports the copy of this folder its Pipelex contact gave it instead, which names the Pipelex MCP it was given.
 
 ## Import the skill
 
