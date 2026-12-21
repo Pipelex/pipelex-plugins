@@ -19,7 +19,7 @@ UV_MIN_VERSION = $(shell grep -m1 'required-version' pyproject.toml | sed -E 's/
 
 .PHONY: \
 	help env check-uv install lock li \
-	gen-skill-docs build zips render-outside-smoke vendor-hook check-hook-fresh check check-shared check-claude check-codex agent-check \
+	gen-skill-docs build zips release-zips render-outside-smoke vendor-hook check-hook-fresh check check-shared check-claude check-codex agent-check \
 	format lint ruff-format ruff-lint pyright mypy fix-unused-imports fui \
 	test agent-test test-cross-os test-recipes check-outside-smoke tp \
 	cleanderived cleanenv cleanall reinstall ri \
@@ -214,6 +214,11 @@ build: install ## Build all targets (claude + codex + mistral + pipelex)
 # (docs/build-targets.md, "The Pipelex plugin").
 zips: install ## Zip the Pipelex plugin for claude.ai, ChatGPT and Mistral Vibe into dist/ (VARIANT=dev for the dev server)
 	@$(VENV_PYTHON) -m scripts.package_zips $(if $(VARIANT),--variant $(VARIANT),)
+
+# The same zips under the names a GitHub Release carries them by, into dist/release/. The release workflow runs it
+# (.github/workflows/release-tag.yml); by hand, it shows what a release would attach.
+release-zips: install ## Zip the Pipelex plugin as a GitHub Release's assets, into dist/release/
+	@$(VENV_PYTHON) -m scripts.package_zips --release
 
 # The outside-target smoke fixture, whose rendering is committed beside its source. The render refuses an
 # output inside this repository, so the fixture is rendered in a scratch copy and the result copied back.

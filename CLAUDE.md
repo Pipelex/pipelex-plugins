@@ -123,7 +123,7 @@ scripts/
 ├── outside_render.py          # Renders the skills for an outside target: a target file and templates kept in another repository
 ├── reference_split.py         # Splits a rendered reference by topic for a target's [split], and rewrites the links into it
 ├── single_skill.py            # The Pipelex target's one-skill package: reads [single_skill], lays the skills out as one, corrects their paths and checks the folder
-├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/
+├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/; `make release-zips` writes them under the permanent names a GitHub Release carries
 ├── skill_links.py             # The link check both renderers hold their output to, with no dependency beyond the standard library
 ├── check_hook_fresh.py        # Release gate: the vendored check.mjs against npm's latest engine and a rebuild in ../pipelex-sdk/js
 ├── hook_bundle.py             # Reads the hook bundle's provenance banner and compares bundles below it
@@ -149,6 +149,7 @@ Another repository renders these skills from a target file and templates of its 
 ```bash
 make build           # Build all targets (claude + codex + mistral + pipelex)
 make zips            # Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev Pipelex MCP)
+make release-zips    # The same zips under the permanent names a GitHub Release attaches, into dist/release/
 make check-shared    # Shared checks + template freshness + lint/type checks
 make check-claude    # Claude marketplace consistency checks
 make check-codex     # Codex packaging consistency checks
@@ -177,7 +178,7 @@ make codex-local-mcp   # The same for Codex, overriding only its pipelex-code se
 
 **Every skill is written to the read-before-act rule, and fits under the compaction ceiling.** Of each sentence ask what happens if the model never reads it: a **guard** (skipping it loses something unrecoverable, sends something off the machine, spends credit, or is silently wrong) stays in `SKILL.md` once, at its step, and is registered in `tests/unit/test_skill_guards.py`; a **branch** moves to `skills/<skill>/references/` behind a pointer placed at its condition, read before acting; a **stop** is one row of the stop table; **rationale** goes to `docs/decisions.md` and ships nowhere. A procedure whose text is its correctness ships as a script under `skills/<skill>/scripts/`. `make check` fails every rendered `SKILL.md` over 13,000 characters — what Claude Code keeps of a skill after a compaction — and a link that resolves to nothing or a shipped reference, script or shared file nothing names. The shape and the checks that hold it are in `docs/build-targets.md`, "The size of a skill"; the campaign that set them is `L-260923-a9bdfe` in the workspace ledger.
 
-CI repeats the read-only half of that loop on every pull request — `make check` and `make agent-test` — with the branch-flow guard and the release-only version and changelog gates beside them, and the merge of a release to `main` tags it `vX.Y.Z` (`release-tag.yml`), the ref an outside target pins. `docs/ci.md` says which workflow runs when, what each check means, and which of them is not reporting yet.
+CI repeats the read-only half of that loop on every pull request — `make check` and `make agent-test` — with the branch-flow guard and the release-only version and changelog gates beside them, and the merge of a release to `main` tags it `vX.Y.Z` (`release-tag.yml`), the ref an outside target pins, and publishes the GitHub Release of that tag with the Pipelex plugin's zips. `docs/ci.md` says which workflow runs when, what each check means, and which of them is not reporting yet.
 
 ### Template variables (trimmed set)
 

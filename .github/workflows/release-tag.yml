@@ -1,12 +1,13 @@
 # Tags a release when its merge lands on `main`: the annotated tag `vX.Y.Z`, read from
-# `targets/claude.toml`'s `[plugin].version`, on the merge commit. The marketplace still serves
+# `targets/claude.toml`'s `[plugin].version`, on the merge commit. It then publishes the GitHub
+# Release of that tag, which carries the Pipelex plugin's zips under names that never change, so
+# `releases/latest/download/<name>` is a permanent link to the latest release's. The marketplace still serves
 # `main` itself; the tag is the pin an outside target renders the skills at
 # (`uvx --from git+https://github.com/Pipelex/pipelex-plugins@vX.Y.Z pipelex-plugins-render`),
 # and the release skill's "What ships" section names this workflow and the tag, which
 # `/ledger-land` reads to verify a release.
 #
-# Follows the workspace meta-repo's github-release.yml, with four departures. It creates no
-# GitHub Release, since nothing but the tag is published. It runs on the push to `main` alone,
+# Follows the workspace meta-repo's github-release.yml, with three departures. It runs on the push to `main` alone,
 # with no `workflow_dispatch`, so it can never tag another branch's commit; a failed run is
 # re-run from the Actions page, which repeats the same push. It validates the version as an
 # `X.Y.Z` before it reaches a pattern or a tag name, as `changelog-check.yml` does. And a missing
@@ -23,7 +24,10 @@
 # green over a release it did not tag. A re-run executes the workflow as the release's commit
 # holds it, so it cures a transient failure and not a defect in this file: the release skill
 # names the tag cut by hand at the merge commit for that, and for a run past GitHub's re-run
-# window. There is no
+# window. The GitHub Release follows the tag: a second job publishes it when this push raised the
+# version and the tag stands on this push's commit, whether this run or a hand cut it, and does
+# nothing when the release already exists, so a re-run publishes the one a failed run left out.
+# There is no
 # concurrency group, since GitHub cancels a pending run that a newer one supersedes in a group,
 # which could cancel the release's run.
 name: Release tag
@@ -44,6 +48,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: write # the organization's default token is read-only, and pushing a tag needs write
+    outputs:
+      version: ${{ steps.released.outputs.version }}
 
     steps:
       - uses: actions/checkout@v5
@@ -76,6 +82,7 @@ jobs:
             fi
             exit 0
           fi
+          echo "RAISED=1" >> "$GITHUB_ENV"
           if [ "$TAGGED_AT" = "$(git rev-parse HEAD)" ]; then
             echo "v$VERSION is already on this push's commit: nothing to tag."
             exit 0
@@ -99,3 +106,73 @@ jobs:
           git tag -a "v$VERSION" -m "v$VERSION"
           git push origin "v$VERSION"
           echo "Tagged $(git rev-parse --short HEAD) as v$VERSION"
+
+      # Reached only once the tag stands on this push's commit: every other outcome has failed above.
+      - name: Hand the released version to the GitHub Release
+        id: released
+        if: env.RAISED == '1'
+        run: echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  github-release:
+    name: GitHub Release
+    needs: release-tag
+    if: needs.release-tag.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # publishing a GitHub Release needs write; only the last step is given the token
+    env:
+      VERSION: ${{ needs.release-tag.outputs.version }}
+      VIRTUAL_ENV: ${{ github.workspace }}/.venv
+      UV_LOCKED: "1"
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      # From the committed packages, which it refuses when they are not what the build renders.
+      - name: Zip the Pipelex plugin
+        run: make release-zips
+
+      - name: Read the release notes from the changelog
+        run: |
+          # The entry's body: what stands between its heading and the next version's.
+          awk -v heading="## [$VERSION] - " 'index($0, "## [") == 1 { inside = (index($0, heading) == 1); next } inside' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::warning::CHANGELOG.md has no entry for $VERSION; the GitHub Release says so instead."
+            echo "CHANGELOG.md has no entry for this version." > "$RUNNER_TEMP/notes.md"
+          fi
+
+      # `gh release create` uploads the assets to a draft and publishes it last, so the permanent links never
+      # meet a latest release without its zips. `--verify-tag` keeps `gh` from cutting a tag of its own.
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          DRAFT=$(gh release view "v$VERSION" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$DRAFT" = "false" ]; then
+            echo "The GitHub Release v$VERSION is already published: nothing to do."
+            exit 0
+          fi
+          if [ "$DRAFT" = "true" ]; then
+            echo "An earlier run stopped before publishing v$VERSION: replacing the draft it left."
+            gh release delete "v$VERSION" --yes
+          fi
+          # GitHub makes a newly published release the latest whatever its version, so a re-run that publishes an
+          # older version after a newer one has shipped must say it is not: the permanent links follow the latest.
+          CURRENT=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          LATEST=true
+          if [ "$(printf '%s\n' "${CURRENT:-v0.0.0}" "v$VERSION" | sort -V | tail -1)" != "v$VERSION" ]; then
+            LATEST=false
+            echo "$CURRENT is newer than v$VERSION and stays the latest release."
+          fi
+          gh release create "v$VERSION" dist/release/*.zip --latest="$LATEST" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"

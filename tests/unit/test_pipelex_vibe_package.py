@@ -4,6 +4,7 @@ imports as a folder (docs/build-targets.md, "The one-skill package")."""
 from __future__ import annotations
 
 import dataclasses
+import re
 import shutil
 import subprocess
 import zipfile
@@ -472,6 +473,22 @@ class TestZip:
         assert "README.md" in names and "pipelex/SKILL.md" in names
         assert {name.split("/", 1)[0] for name in names if "/" in name} == {"pipelex"}
         assert {name for name in names if "/" not in name} == {"README.md"}
+
+    def test_a_release_takes_the_same_zips_under_permanent_names(self, tmp_path: Path) -> None:
+        """The names are published in `releases/latest/download/` links, so they carry no version, and the pages link no other."""
+        for name in PACKAGED:
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        versioned, release = package(tmp_path), package(tmp_path, release=True)
+        assert [path.name for path in release] == ["pipelex-claude-plugin.zip", "pipelex-chatgpt-plugin.zip", "pipelex-vibe-skill.zip"]
+        assert sorted((tmp_path / "dist" / "release").iterdir()) == sorted(release)
+        assert [path.read_bytes() for path in release] == [path.read_bytes() for path in versioned]
+        for page in ("docs/install.md", "pipelex-vibe/README.md"):
+            linked = re.findall(r"releases/latest/download/([\w.-]+)", (REPO_ROOT / page).read_text(encoding="utf-8"))
+            assert linked and set(linked) <= {path.name for path in release}, page
+
+    def test_a_release_takes_no_variant(self, tmp_path: Path) -> None:
+        with pytest.raises(SystemExit, match="takes no variant"):
+            package(tmp_path, variant="dev", release=True)
 
     def test_the_dev_zip_differs_only_in_its_readme(self, tmp_path: Path) -> None:
         for name in PACKAGED:
