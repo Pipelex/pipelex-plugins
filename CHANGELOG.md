@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The Pipelex plugin gives the Pipelex Studio link when a build ends**: the agent now gives a method's Studio link once, with the finished draft it shows after the meaning pass, instead of as soon as the method was created, when the draft was still empty.
+
 ### Fixed
 
 - **The Vibe skill's README names Vibe's menus in English**: the README in `pipelex-vibe-skill.zip` and the install page gave the menus and buttons of Vibe's French interface in English instructions. They now say **Context**, **Skills**, **Import**, **Upload skill folder**, **Delete** and **Always allow for** **this chat**.

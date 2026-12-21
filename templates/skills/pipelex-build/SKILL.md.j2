@@ -66,7 +66,7 @@ This skill opens the work, tries the method, publishes it and gets code made aro
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**, to show, change or run: call `{{ tools.list_methods }}`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `{{ tools.create_method }}` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `{{ tools.create_method }}` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id.
 - **Only code around a method that exists**, such as a web app, with no change to the method: find its id as above, then go straight to step 5. When the request also changes the method, make the change first, through steps 2 and 3.
 
 {% include "skills/shared/propose-name.md.j2" %}
@@ -89,7 +89,7 @@ Read the verdict each write returns and fix the method before going on; `{{ tool
 
 ### 3. Try it
 
-Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
+Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `{{ tools.show_method }}` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and {{ workspace.run_form }}, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run. **Only now give the method's Studio link**, the `editor_url` its tools returned.
 
 {% if hosted.form_always_drawn -%}
 This host draws the form on every show, so never show the draft again to get it. **When the user says they see no form**, point them to the method in the Pipelex Studio, which runs it too.

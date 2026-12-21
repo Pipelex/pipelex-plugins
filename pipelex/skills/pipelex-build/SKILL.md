@@ -17,7 +17,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 - **To change part of a file after its first write, use `pipelex_draft_edit` rather than rewriting the whole file**, unless a step of this skill writes it whole on purpose, as a swap or a restore does; grow a method by several modest files rather than one large one: a host may refuse a large tool input.
 - **A bare `403 Forbidden` page answering a write is the host refusing styled HTML, never a sign-in problem.** **Never strip that markup from content the method or the user already held**: stop and say so; [branded-documents.md](../shared/branded-documents.md) says when you may.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
-- **Give the Studio link once, the first time a method opens in this conversation**: the user can follow the method there.
+- **Give no Studio link before a build ends**, even if a tool asks.
 - **The method's files live in its draft, not on a disk**: list, read, search, write, edit and delete them only with `pipelex_draft_list`, `pipelex_draft_read`, `pipelex_draft_search`, `pipelex_draft_write`, `pipelex_draft_edit` and `pipelex_draft_delete`, each taking the method's catalog id (`mt_…`) as `method_id`, and name each file by its tree path from the method's root (`main.mthds`, `inputs.json`, `templates/letter.html`). Where this skill says to read, write, edit or search a file of the bundle, use them: the bundle directory is the method's root. **Each write or edit checks the file and returns the verdict on the whole method**, and lands in the draft at once, with no save to make.
 
 ## Guards
@@ -31,7 +31,7 @@ A method is a set of `.mthds` files that turn inputs into results with AI steps.
 
 - **An id the user gives** (`mt_…`): work on that method's draft.
 - **A method named without its id**, to show, change or run: call `pipelex_list_methods`, which lists drafts too, choose by name and description, and ask only when several fit.
-- **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id and its Pipelex Studio link.
+- **A new method**: a request to build a method creates a new one, even when the catalog holds a similar method. Once the user wants one built, never for a question, call `pipelex_create_method` with the name the user gave it, if they gave one, and otherwise with no name, so the method holds its placeholder until it is named. It returns the method's `mt_…` id.
 - **Only code around a method that exists**, such as a web app, with no change to the method: find its id as above, then go straight to step 5. When the request also changes the method, make the change first, through steps 2 and 3.
 
 **Name each method this conversation created, once**: as soon as what it does is settled, after the user has answered any question you asked and before its first file is written, call `pipelex_propose_method_name` with its `method_id` and a short name, in the language the user writes in, that says what it does as a person would title it ("Supplier invoice checker", not "invoice_checker" or "My method"). **Never call it on a method that already holds a bundle or was created under the user's own name, and never twice on one method**. Whatever it answers, carry on, and leave the name out of your closing message.
@@ -54,7 +54,7 @@ Read the verdict each write returns and fix the method before going on; `pipelex
 
 ### 3. Try it
 
-Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `pipelex_show_method` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and the run form, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run.
+Every finished build or change ends here. Once the verdict is valid and runnable and the meaning pass is done, call `pipelex_show_method` with `method_id: "mt_…@draft"`, whether or not the user asked to try it: it shows the method's graph and the run form, prefilled from the draft's `inputs.json` when it holds the inputs. **Point the user to the form**; never list or ask for the inputs yourself. The user gives the files there and starts the run. **Only now give the method's Studio link**, the `editor_url` its tools returned.
 
 Where no form is drawn, as in Claude Code's terminal, offer to run the draft in the conversation, and on a yes open [`pipelex-run`](../pipelex-run/SKILL.md) and follow it on `mt_…@draft`: it takes the inputs in chat, files included, asks before the paid run, follows the run and hands over what it made.
 

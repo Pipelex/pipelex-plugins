@@ -139,6 +139,20 @@ class TestPipelexTarget:
         assert "send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it" in text
         assert "send the user to the form, and stop there" not in text
 
+    def test_the_studio_link_comes_at_the_end_of_a_build(self) -> None:
+        """The method's Studio link is given with the closing show, after the meaning pass, and nowhere earlier (L-261221-98da49)."""
+        files = _rendered()
+        for skill in ("pipelex-design", "pipelex-edit", "pipelex-meaning"):
+            text = files[f"pipelex/skills/{skill}/SKILL.md"]
+            link = "**Only now give the method's Studio link**, `editor_url`."
+            assert text.count(link) == 1
+            assert text.index("show the draft now") < text.index(link)
+        build = files["pipelex/skills/pipelex-build/SKILL.md"]
+        assert "**Only now give the method's Studio link**" in build[build.index("### 3. Try it") : build.index("### 4. Publish")]
+        assert "Studio link" not in build[build.index("### 1. Open the method") : build.index("### 3. Try it")]
+        for rel, text in files.items():
+            assert "the user can follow the method there" not in text, rel
+
     @pytest.mark.parametrize(
         "rel",
         [
