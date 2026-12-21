@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **An install guide for the Pipelex plugin**: `docs/install-pipelex.md` installs it in Claude and ChatGPT from one zip and in Mistral Vibe from a skill folder and a connector, for one person or a team, and covers the check that it works, approvals, spending, updates, removal and what to do when the Pipelex tools are missing, as can happen in ChatGPT. It also says that a plugin added on claude.ai loads in Claude Code too, and how to turn it off beside the Pipelex Code plugin. The install page and the plugin's READMEs now link to it.
+
 ## [0.31.1] - 2026-12-21
 
 ### Changed
