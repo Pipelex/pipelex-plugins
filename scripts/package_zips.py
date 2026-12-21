@@ -10,6 +10,10 @@ and import. This script writes a zip for each of them into `dist/`, which git ig
   production console. It refuses a package the build would change, so a zip is always what is committed.
 - With `--variant dev`, the target rendered with its `[variants.dev.vars]` laid over its variables, in
   memory and never written to the repository: the same skills, naming the dev console.
+- With `--release`, the committed packages again, into `dist/release/` under names that carry no version:
+  the assets of the GitHub Release that `.github/workflows/release-tag.yml` publishes. Their names are
+  half of the permanent links `releases/latest/download/<name>` that the install page and the website give,
+  so renaming one breaks a published link.
 
 A zip holds exactly the files the build renders for its package, read from the rendering rather than from
 the directory, so a stray file in a package directory, an ignored `.DS_Store` or an orphan the build has
@@ -39,6 +43,8 @@ from scripts.gen_skill_docs import (
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PIPELEX_TARGET = "pipelex"
 DIST_DIR_NAME = "dist"
+# Where `--release` writes, alone in its directory so that the release workflow attaches the directory's zips.
+RELEASE_DIR_NAME = "release"
 # The earliest time a zip entry can carry, so that an entry's bytes never depend on when it was written.
 ZIP_EPOCH = (1980, 1, 1, 0, 0, 0)
 ZIP_FILE_MODE = 0o644
@@ -52,6 +58,14 @@ class PipelexZips(NamedTuple):
     claude: Path
     agent: Path
     vibe: Path
+
+
+# The GitHub Release's assets, whose names are published in permanent download links: never rename one.
+RELEASE_ZIP_NAMES = PipelexZips(
+    claude=Path("pipelex-claude-plugin.zip"),
+    agent=Path("pipelex-chatgpt-plugin.zip"),
+    vibe=Path("pipelex-vibe-skill.zip"),
+)
 
 
 def zip_package(files: Mapping[Path, str], package_dir: Path, zip_path: Path) -> None:
@@ -94,8 +108,21 @@ def _rendering(base_dir: Path, config: TargetConfig, *, variant: str | None) -> 
     return variant_config, build_target(base_dir, variant_config, dry_run=True).files
 
 
-def package(base_dir: Path, *, variant: str | None = None) -> PipelexZips:
-    """Write the Pipelex target's claude.ai zip, ChatGPT ZIP and Vibe zip into `dist/`, for production or for `variant`."""
+def _zip_paths(base_dir: Path, config: TargetConfig, *, variant: str | None, release: bool) -> PipelexZips:
+    """Where the zips go: under a versioned name in `dist/`, or a GitHub Release's permanent names in `dist/release/`."""
+    dist_dir = base_dir / DIST_DIR_NAME
+    if release:
+        return PipelexZips(*(dist_dir / RELEASE_DIR_NAME / name for name in RELEASE_ZIP_NAMES))
+    suffix = "" if variant is None else f"-{variant}"
+    stem = f"{config.plugin_name}-{config.plugin_version}{suffix}"
+    return PipelexZips(claude=dist_dir / f"{stem}-claude.zip", agent=dist_dir / f"{stem}-chatgpt.zip", vibe=dist_dir / f"{stem}-vibe.zip")
+
+
+def package(base_dir: Path, *, variant: str | None = None, release: bool = False) -> PipelexZips:
+    """Write the Pipelex target's claude.ai zip, ChatGPT ZIP and Vibe zip into `dist/`, for production, for `variant` or for a GitHub Release."""
+    if release and variant is not None:
+        msg = "a GitHub Release carries the production packages alone: it takes no variant"
+        raise SystemExit(msg)
     config = load_target_config(base_dir / TARGETS_DIR_NAME, PIPELEX_TARGET)
     packaged, files = _rendering(base_dir, config, variant=variant)
     if packaged.agent_source is None:
@@ -104,10 +131,7 @@ def package(base_dir: Path, *, variant: str | None = None) -> PipelexZips:
     if packaged.single_skill is None:
         msg = f"targets/{PIPELEX_TARGET}.toml has no [single_skill]"
         raise SystemExit(msg)
-    suffix = "" if variant is None else f"-{variant}"
-    stem = f"{config.plugin_name}-{config.plugin_version}{suffix}"
-    dist_dir = base_dir / DIST_DIR_NAME
-    zips = PipelexZips(claude=dist_dir / f"{stem}-claude.zip", agent=dist_dir / f"{stem}-chatgpt.zip", vibe=dist_dir / f"{stem}-vibe.zip")
+    zips = _zip_paths(base_dir, config, variant=variant, release=release)
     zip_package(files, resolve_output_dir(base_dir, packaged.source), zips.claude)
     zip_package(files, resolve_output_dir(base_dir, packaged.agent_source), zips.agent)
     zip_package(files, resolve_output_dir(base_dir, packaged.single_skill.source), zips.vibe)
@@ -117,8 +141,9 @@ def package(base_dir: Path, *, variant: str | None = None) -> PipelexZips:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Package the Pipelex plugin's packages as the zips claude.ai, ChatGPT and Mistral Vibe take.")
     parser.add_argument("--variant", default=None, help="a [variants.<name>] of the Pipelex target, such as dev; production when left out")
+    parser.add_argument("--release", action="store_true", help="write a GitHub Release's assets, under their permanent names, into dist/release/")
     args = parser.parse_args(argv)
-    zips = package(REPO_ROOT, variant=args.variant)
+    zips = package(REPO_ROOT, variant=args.variant, release=args.release)
     print(f"claude.ai zip: {zips.claude}")
     print(f"ChatGPT ZIP:   {zips.agent}")
     print(f"Vibe zip:      {zips.vibe}")
