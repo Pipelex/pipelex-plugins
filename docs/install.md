@@ -343,11 +343,11 @@ ChatGPT takes no marketplace: a workspace admin publishes the plugin's ZIP to th
 Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which you download as a zip. A test account imports the copy its Pipelex contact gave it instead, which names the Pipelex MCP it was given.
 
 1. **Download the skill and unzip it.** [`pipelex-vibe-skill.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip) always gives the latest release. Unzip it, since Vibe takes no zip: it holds the folder `pipelex/`, which is the skill, and a README.
-2. **Import the folder.** In Vibe, open **Contexte**, then **Skills**, then **Importer**, choose **Importer un dossier de skill**, and choose the folder `pipelex/` itself, not the folder it was unzipped into. Save the skill.
+2. **Import the folder.** In Vibe, open **Context**, then **Skills**, then **Import**, choose **Upload skill folder**, and choose the folder `pipelex/` itself, not the folder it was unzipped into. Save the skill.
 3. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
 4. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
 
-**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then download the zip again and import its folder, or, with a test account, the new copy from your Pipelex contact. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
+**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, with **Delete** in its page's menu, then download the zip again and import its folder, or, with a test account, the new copy from your Pipelex contact. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
 
 Which tools to allow, what a run spends and which model works best are in [`pipelex-vibe/README.md`](../pipelex-vibe/README.md).
 
