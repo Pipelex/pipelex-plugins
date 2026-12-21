@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.31.0] - 2026-12-21
+
+### Added
+
+- **The Pipelex plugin is in the public marketplace**: `.claude-plugin/marketplace.json` lists `pipelex` beside `pipelex-code`, so Claude Code installs it with `/plugin marketplace add Pipelex/pipelex-plugins` and `/plugin install pipelex@pipelex-plugins`, and claude.ai adds the marketplace `Pipelex/pipelex-plugins` under Customize, then Plugins. The plugin's README and the install page now give those steps instead of a zip upload or the test marketplace; ChatGPT, which takes no marketplace, keeps the ZIP, and the test marketplace, `pipelex-test`, keeps serving the plugin from `dev` to test accounts. `make check` now requires the Pipelex plugin in the public marketplace, by its Claude package `./pipelex`, where it refused it. Anyone who still has the Pipelex Code plugin under its name before 0.29.0, `pipelex@pipelex-plugins`, gets the Pipelex plugin on their next update: uninstall it and install `pipelex-code@pipelex-plugins`, as the install page says.
+- **Each release publishes the Pipelex plugin's zips for download**: the release workflow now publishes a GitHub Release for each version, with its changelog entry and the zips `pipelex-vibe-skill.zip`, `pipelex-chatgpt-plugin.zip` and `pipelex-claude-plugin.zip`. Their names carry no version, so a link such as `https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip` always gives the latest release. The install page links to them, where importing the skill into Mistral Vibe or publishing the plugin to a ChatGPT workspace took a clone of the repository. `make release-zips` writes the same files into `dist/release/`.
+- **The Pipelex plugin shows a method's flowchart while it is still being built**: in every package, `pipelex-design` now calls the Pipelex MCP's `pipelex_show_flowchart` once as soon as a new or restructured method can run, then goes on to the meaning pass in the same turn, where you saw only a text description before the end. The build still ends with `pipelex_show_method`, which draws the finished flowchart and the run form. Where the tool is missing or draws nothing, the skill gives the flow as text, as before. The packages' READMEs list the tool among those to allow always, and the Pipelex Code plugin renders as before.
+
+### Changed
+
+- **`pipelex-run` and `pipelex-inputs` in the Pipelex plugin work on a method's main pipe alone**: neither passes a `pipe_ref` to `pipelex_show_method`, `pipelex_run` or `pipelex_draft_inputs_template` any more, nor offers a choice of pipe, since the Pipelex MCP now runs a method from its main pipe only and the inputs saved for a draft prefill the run form, which runs that pipe. A user who names another pipe is told so, and that making another pipe the main one is a change to the method; where the inputs are given in the conversation, the main pipe then runs only on a yes of its own, and a method with no single main pipe is sent to `pipelex-design`. The Pipelex Code plugin's skills are unchanged.
+- **The `.mthds` hook is rebuilt from `pipelex-sdk` 0.90.1**: the `check.mjs` bundle every target of the Pipelex Code plugin runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `c67183b`, the commit its header names, now embedding `@pipelex/sdk` 0.90.1 and still `@pipelex/tools-wasm` 0.8.0. The hook's own code is unchanged, so it lints, formats and validates a method as before; its `User-Agent` now names `pipelex-sdk-js/0.90.1`.
+- **The MTHDS Test Corpus copy follows pipelex v0.143.0**: `tests/data/mthds-corpus` gains the valid entries `controller_condition_contract_pages`, `controller_condition_delivery_stops` and `controller_sequence_single_recipe`, in which a condition or a sequence declaring a list ends on a single item, which becomes a list of one, so the edit hook's corpus sweep checks them too.
+
 ## [0.30.1] - 2026-12-18
 
 ### Fixed

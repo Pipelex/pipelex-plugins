@@ -1,0 +1,22 @@
+{#- pipelex-design's first delivery item on the Pipelex plugin (`files =
+   "workspace"` with the `method_id` selector, the only form that includes it):
+   the method's flowchart, shown as soon as the gate passes, so the user sees
+   the flow while the agent goes on to the meaning pass, which takes minutes
+   (L-261219-8b54bf; docs/decisions.md, "A chat build shows its flowchart as
+   soon as it is runnable").
+
+   The tool draws the draft's flowchart alone, with no form and no Run button,
+   and its result tells the model to go on in the same turn. It is not offered
+   on a host that renders no views, and an older installation lacks it, so
+   without it the flow is given as text, as before. The line to the user waits
+   for the result, which says whether they see a card: Claude Code's terminal
+   draws none. `show_method` is refused here by name because it is the tool the
+   model already knows for showing a draft: it would draw a Run button on an
+   unfinished method and tell the model to stop. Every call draws one more card
+   that nothing takes back, hence once, and never on a scaffold, whose shape
+   still changes.
+
+   Strips its own trailing newline (the closing comment below), so the
+   including template supplies the line break. -#}
+**Show the flow now**, for a new method or a structural change, never for a small edit or a scaffold with pending signatures: call `{{ tools.show_flowchart }}` with the method's id, once per build and on its own. When its result says the user sees it, add one line, such as "Here is the flow; I am now polishing the wording and the form." If the tool is missing, the draft is a scaffold or no flowchart is drawn, give the flow as concise text instead. **Never call `{{ tools.show_method }}` here**: it draws a Run button on an unfinished draft and tells you to stop. **This step does not end your turn**: go on with this list.
+{#- -#}

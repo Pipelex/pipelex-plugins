@@ -284,6 +284,8 @@ GUARDS: dict[str, tuple[str, ...]] = {
         "**never under the token the refusal names**",
         "**Never tell this directory it is unlinked**",
         "Always use the **written arm**",
+        # A catalog name is unvalidated free text: spelled into `methods/<name>/` verbatim, `../../src` resolves inside the
+        # workshop root, where the containment check still passes.
         "**A name never contributes a path**",
         "If nothing usable survives, ask the user for the directory name.",
         "**On a method app, ask first**",
@@ -488,6 +490,14 @@ _PIPELEX_PLUGIN_WRITE_GUARDS = (_PIPELEX_PLUGIN_WRITE_GUARD, _PIPELEX_PLUGIN_FOR
 # Where a finished build or change hands the user the run form (`shared/show-draft.md.j2`), a publish or code
 # the same request asked for is made before the turn stops, so a request for more than a build never ends at the form.
 _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD = "then publish or make the code if asked to, and only then stop"
+# Design's delivery shows the flowchart alone before the meaning pass (L-261219-8b54bf). The full show there would put a Run
+# button, so a paid run, on an unfinished draft and end the build before its meaning pass; each call draws a card nothing
+# takes back, so it is made once; and a turn that ended at the card would leave the method without its meaning.
+_PIPELEX_PLUGIN_EARLY_FLOWCHART_GUARDS = (
+    "once per build and on its own",
+    "**Never call `pipelex_show_method` here**: it draws a Run button on an unfinished draft and tells you to stop.",
+    "**This step does not end your turn**: go on with this list.",
+)
 # Code around a method (L-261215-022653): the command comes complete from `pipelex_prepare_code`, so it is run as given, and
 # the version the project calls is the user's choice, never reached by a publish or a draft nobody asked for. A shell that
 # refuses the packages or the network ends the step, with nothing improvised in the project's place (L-261216-bc7587).
@@ -500,24 +510,57 @@ _PIPELEX_PLUGIN_CODE_GUARDS = (
     "**Never publish on your own to get the code, and never prepare the draft unless the user chose it.**",
     "**When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**",
 )
+# The entry skill's own guards: a publish reaches every caller of the bare id, so it waits for the user's word and for the
+# draft they saw, and a run spends credit, so where the run form is drawn the user starts it there.
+_PIPELEX_PLUGIN_ENTRY_GUARDS = (
+    "**Never publish on your own**",
+    "**Never start a run where the run form is shown**",
+    "**Point the user to the form**; never list or ask for the inputs yourself.",
+    "**A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: "
+    "show it again, and publish only on the user's word again.**",
+)
+# The branding guard of the workspace forms (`shared/branding-pointer.md.j2`), stated before a `PipeDocGen` step's layout
+# is chosen or its template built or restyled. The Pipelex plugin renders it in both packages, parked on plain HTML while
+# its host refuses styled HTML (L-261212-dd4381): it reads the shared branded-documents.md, which now holds the branding
+# tool's call, and states the plain template, a styled look being the Studio's. The Pipelex Code plugin's workshop serves
+# no branding tool, so none of its skills states it and none of its packages ships the reference.
+BRANDING_GUARDS = (
+    "read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**",
+    "a styled or branded look is the Pipelex Studio's to build",
+)
+# The guard as the other workspace forms word it, the outside target's: while the Pipelex plugin is parked, its packages
+# must not carry it, or a skill would promise a branded document the host refuses to write.
+STYLED_BRANDING_GUARD = "**your closing message says in one plain line when a document wears the team's brand**"
+# The moment the guard fires at, in each skill's words: when the document's layout is chosen, not only when a template is
+# written, since a step that lays its inputs out by itself takes no template and would otherwise never reach the check.
+BRANDING_GUARD_MOMENTS = {
+    "pipelex-design": "**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**",
+    "pipelex-edit": "**Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**",
+}
 PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
     "pipelex-build": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
         *_PIPELEX_PLUGIN_SESSION_GUARDS,
         _PIPELEX_PLUGIN_NAMING_GUARD,
         *_PIPELEX_PLUGIN_CODE_GUARDS,
+        *_PIPELEX_PLUGIN_ENTRY_GUARDS,
     ),
     "pipelex-design": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
         *_PIPELEX_PLUGIN_SESSION_GUARDS,
         _PIPELEX_PLUGIN_NAMING_GUARD,
+        *_PIPELEX_PLUGIN_EARLY_FLOWCHART_GUARDS,
         _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
+        BRANDING_GUARD_MOMENTS["pipelex-design"],
+        *BRANDING_GUARDS,
     ),
     "pipelex-edit": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
         *_PIPELEX_PLUGIN_SESSION_GUARDS,
         _PIPELEX_PLUGIN_SHOW_DRAFT_PUBLISH_GUARD,
         _STALE_MANIFEST_GUARD,
+        BRANDING_GUARD_MOMENTS["pipelex-edit"],
+        *BRANDING_GUARDS,
     ),
     "pipelex-meaning": (
         *_PIPELEX_PLUGIN_WRITE_GUARDS,
@@ -526,7 +569,11 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         _ROLE_RECHECK_GUARD,
     ),
     "pipelex-organize": (*_PIPELEX_PLUGIN_WRITE_GUARDS, _PIPELEX_PLUGIN_ORGANIZE_FORBIDDEN_GUARD, *_PIPELEX_PLUGIN_SESSION_GUARDS),
-    "pipelex-inputs": (*_PIPELEX_PLUGIN_WRITE_GUARDS, *_PIPELEX_PLUGIN_SESSION_GUARDS),
+    "pipelex-inputs": (
+        *_PIPELEX_PLUGIN_WRITE_GUARDS,
+        *_PIPELEX_PLUGIN_SESSION_GUARDS,
+        "**naming no pipe: the template is the main pipe's, the only one the run form and the Pipelex MCP run, so never offer a choice of pipe.**",
+    ),
     "pipelex-explain": _PIPELEX_PLUGIN_SESSION_GUARDS,
     # The run skill's hosted form writes nothing in a draft, so it takes the session guards alone, as explain does.
     "pipelex-run": (
@@ -536,10 +583,15 @@ PIPELEX_PLUGIN_GUARDS: dict[str, tuple[str, ...]] = {
         "**Never call `pipelex_run` while the run form may be in use**: the user's click on Run there is the approval",
         "never start one yourself, and never list or ask for the inputs",
         "**When two targets are in hand, ask which one is meant; never pick one yourself**",
+        (
+            "**A method runs from its main pipe, and from no other: never pass a `pipe_ref` to `pipelex_show_method` or `pipelex_run`, "
+            "and never offer a choice of pipe.**"
+        ),
         "**Carry the `method_id` it returns into every later call**",
         "**A file input takes an `http(s)` URL or a `pipelex-storage://` address, never a path, a `data:` URL or the file's bytes.**",
         "**Call `pipelex_run` only on the user's go-ahead in this conversation**",
         "**A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**",
+        "**When the user asked for a pipe other than the main one, the main pipe runs only on a yes of its own**",
         "**Report the run id the moment it returns**",
         "**A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**",
         "**Never call `pipelex_run_status` before them**",
@@ -607,11 +659,6 @@ def test_a_guard_never_moves_to_a_file_read_on_demand(target: str, skill: str, g
             )
 
 
-def test_the_registry_names_shipped_skills() -> None:
-    shipped = {path.parent.name for path in (REPO_ROOT / "templates" / "skills").glob("*/SKILL.md.j2")}
-    assert set(GUARDS) <= shipped, f"the registry names skills that do not exist: {sorted(set(GUARDS) - shipped)}"
-
-
 def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
         shipped = _shipped_skills(target)
@@ -627,46 +674,8 @@ def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:
                 assert guard not in text, f"{skill_md.relative_to(REPO_ROOT)} states the Pipelex plugin's guard {guard!r}"
 
 
-# The branding guard of the workspace forms (`shared/branding-pointer.md.j2`), stated before a `PipeDocGen` step's layout
-# is chosen or its template built or restyled. The Pipelex plugin renders it in both packages, parked on plain HTML while
-# its host refuses styled HTML (L-261212-dd4381): it reads the shared branded-documents.md, which now holds the branding
-# tool's call, and states the plain template, a styled look being the Studio's. The Pipelex Code plugin's workshop serves
-# no branding tool, so none of its skills states it and none of its packages ships the reference.
-BRANDING_GUARDS = (
-    "read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**",
-    "a styled or branded look is the Pipelex Studio's to build",
-)
-# The guard as the other workspace forms word it, the outside target's: while the Pipelex plugin is parked, its packages
-# must not carry it, or a skill would promise a branded document the host refuses to write.
-STYLED_BRANDING_GUARD = "**your closing message says in one plain line when a document wears the team's brand**"
-# The moment the guard fires at, in each skill's words: when the document's layout is chosen, not only when a template is
-# written, since a step that lays its inputs out by itself takes no template and would otherwise never reach the check.
-BRANDING_GUARD_MOMENTS = {
-    "pipelex-design": "**When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**",
-    "pipelex-edit": "**Before you add a `PipeDocGen` step, change its `format`, or build or restyle its template**",
-}
-BRANDING_GUARD_SKILLS = tuple(BRANDING_GUARD_MOMENTS)
-BRANDING_CASES = [
-    (target, skill, guard)
-    for target in PIPELEX_PLUGIN_OUTPUTS
-    for skill in BRANDING_GUARD_SKILLS
-    for guard in (BRANDING_GUARD_MOMENTS[skill], *BRANDING_GUARDS)
-]
-
-
-@pytest.mark.parametrize(("target", "skill", "guard"), BRANDING_CASES)
-def test_the_branding_guard_is_stated_once_and_never_on_demand(target: str, skill: str, guard: str) -> None:
-    skill_md = _skill_dir(target, skill) / "SKILL.md"
-    count = skill_md.read_text(encoding="utf-8").count(guard)
-    assert count == 1, f"{skill_md.relative_to(REPO_ROOT)} states the guard {guard!r} {count} times; a guard lives in SKILL.md exactly once"
-    for path in _on_demand_files(target, skill):
-        if path.suffix == ".md":
-            assert guard not in path.read_text(encoding="utf-8"), f"{path.relative_to(REPO_ROOT)} carries the guard {guard!r}"
-
-
 def test_the_branding_reference_ships_only_where_the_branding_tool_is_served() -> None:
-    for target in PIPELEX_PLUGIN_OUTPUTS:
-        assert (SKILLS_DIRS[target] / "shared" / "branded-documents.md").is_file()
+    """What the Pipelex plugin's packages ship of it is `PARKED_REFERENCE_RULES`' to hold; here, the packages with no such tool."""
     for target in TARGET_OUTPUTS:
         assert not (SKILLS_DIRS[target] / "shared" / "branded-documents.md").exists()
         for skill_md in SKILLS_DIRS[target].glob("*/SKILL.md"):

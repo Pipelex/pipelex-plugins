@@ -170,7 +170,9 @@ This skill runs a method and hands over what it made: it shows the method in {{ 
 - **A published address**, `github.com/<owner>/<repo>[/<selector>][@<tag>]`, as `method_ref` and alone in every call, only when the user gives it. Without a tag it floats to the default branch's head: say so in one line, recommend a tag, and go on.
 - **A method named without its id**: `{{ tools.list_methods }}` with a word of its name as `query`; choose by name and description, and ask when several fit. **When none fits, or the user wants a ready-made method**: `{{ tools.list_templates }}`, choosing by description. A template runs by its `method_id` like a published method, in the user's organization and on its credit, and takes a member's role: a runner is refused it.
 
-**When two targets are in hand, ask which one is meant; never pick one yourself**: a run is paid. The pipe is the entry pipe unless the user named another: pass its qualified `pipe_ref` (`domain.pipe_code`) in every call.
+**When two targets are in hand, ask which one is meant; never pick one yourself**: a run is paid.
+
+**A method runs from its main pipe, and from no other: never pass a `pipe_ref` to `{{ tools.show_method }}` or `{{ tools.run }}`, and never offer a choice of pipe.** When the user names another pipe, say that the Pipelex MCP runs the method from its main pipe, and that making another pipe the main one changes the method's contract, a change to a draft that [`pipelex-design`](../pipelex-design/SKILL.md) makes.
 
 ### 2. Show it
 
@@ -194,13 +196,13 @@ Fill the template the show returned (`inputs`) in place, keeping its `{concept, 
 
 ### 4. Ask before the paid run
 
-Say in one line the method and which version or address, the pipe, the inputs and where each file comes from, and that the run spends inference credit. **Call `{{ tools.run }}` only on the user's go-ahead in this conversation**: a request to run it that gave every input is one; inputs gathered over several turns end on that line and a question, and the run waits for the yes. **A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.**
+Say in one line the method and which version or address, the inputs and where each file comes from, and that the run spends inference credit. **Call `{{ tools.run }}` only on the user's go-ahead in this conversation**: a request to run it that gave every input is one; inputs gathered over several turns end on that line and a question, and the run waits for the yes. **A version other than the one the user asked for, such as the latest in place of a missing `mt_…@<n>`, runs only on a yes of its own.** **When the user asked for a pipe other than the main one, the main pipe runs only on a yes of its own**, and the line names it.
 
 > Running version 3 of `mt_abc123` on `nda.pdf`, which you uploaded, in French. This spends inference credit. Shall I start it?
 
 ### 5. Run it
 
-Call `{{ tools.run }}` with the `method_id` the show returned, or the `method_ref`, the `pipe_ref` if one was named, and the filled template as `inputs`. **Report the run id the moment it returns**, with the version it runs (`method_version`) or, for an address, its `method_provenance`: the address, its tag and the resolved commit. Give the run's page in the Pipelex Studio when the summary names it.
+Call `{{ tools.run }}` with the `method_id` the show returned, or the `method_ref`, and the filled template as `inputs`. **Report the run id the moment it returns**, with the version it runs (`method_version`) or, for an address, its `method_provenance`: the address, its tag and the resolved commit. Give the run's page in the Pipelex Studio when the summary names it.
 
 A start refused before it ran spent nothing: fix what the problem names with the user, and call again. **A problem whose `retry` is `outcome_unknown` may have started the run: never start it again before reading it**, with `{{ tools.run_status }}` on the `pipeline_run_id` the problem carries; with none, tell the user a run may have started and ask before another.
 
@@ -246,7 +248,6 @@ Report an unknown run id in the tool's own words.
 | `pipelex.catalog.not_published` on a bare id | say no version is published; a builder may run `mt_…@draft`, so ask |
 | a draft, an address or a template refused for the user's role (`auth.forbidden`) | relay the problem: their role runs the organization's own published versions only |
 | `mt_…@<n>` not found | one the show pinned from a bare id: show it again by the bare id, as `next_step` says. One the user named: say so and offer the latest, which step 4 asks about |
-| `request.pipe_not_found` or `request.pipe_ambiguous` | pass a `pipe_ref` the problem names |
 
 ## References
 

@@ -214,6 +214,19 @@ class TestFilesForms:
         )
         assert "what item 1 read back" not in rollback
 
+    @pytest.mark.parametrize("files", ["disk", "workspace"])
+    def test_the_early_flowchart_is_the_method_id_form_s_alone(self, files: str) -> None:
+        """Only the Pipelex MCP serves the flowchart tool, so the disk form and the build assistant's keep the flow as text
+        in its place in the delivery, and the index of references the `method_id` form leaves out."""
+        body = _render(files, ["pipelex-design"], "method_dir")[Path("skills/pipelex-design/SKILL.md")]
+        assert "pipelex_show_flowchart" not in body
+        assert "**Show the flow now**" not in body
+        assert "\n1. **Organize only when the layout needs it.**" in body
+        assert "\n2. **Project the input schema**" in body
+        assert "\n3. **Present the flow** as concise text." in body
+        assert "\n## References\n\n- [" in body
+        assert "\n1. **Show the flow now**" in _skill("pipelex-design", "method_id")
+
     @pytest.mark.parametrize("selector", SELECTORS)
     def test_a_template_write_rechecks_its_step(self, selector: str) -> None:
         """Every write here returns the verdict on the whole method with the written file in place, a text template's
@@ -295,7 +308,6 @@ class TestFilesForms:
         ):
             assert leftover not in body, leftover
         assert "**A file input holds an `http(s)` URL or a `pipelex-storage://` address, never a path**" in body
-        assert "### 4. A file input takes its address" in body
         assert "**Upload the exact file that was selected, generated or referenced for an input — never a derived one**" in body
         assert (
             "**Offer the run, never start it**: it spends inference credit, so the user's yes buys it, and the user starts it from the Preview form."
@@ -439,12 +451,10 @@ class TestFilesForms:
 
     def test_the_synthetic_hand_back_names_no_prepare_in_the_workspace(self) -> None:
         """The workspace form of `pipelex-inputs` has no prepare step, so the factory's hand-back says the host's
-        upload gives the file's address; the disk form keeps the workshop's prepare."""
+        upload gives the file's address. The disk form's hand-back is pinned in `test_pipelex_synthetic_inputs_skill.py`."""
         workspace = _skill("pipelex-synthetic-inputs", "method_dir")
-        disk = _render("disk", ["pipelex-synthetic-inputs"])[Path("skills/pipelex-synthetic-inputs/SKILL.md")]
         assert "mthds_prepare_inputs" not in workspace
         assert (
             "that skill has the file uploaded through the host's upload, writes the address it returns into `inputs.json`, and offers the run"
             in workspace
         )
-        assert "uploads the file with `mthds_prepare_inputs` as the method's test file, and offers the run" in disk

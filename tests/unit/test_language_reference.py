@@ -535,11 +535,8 @@ class TestLanguageReference:
         names = re.findall(r"^### (Pipe[A-Za-z]+) — ", pipe_types, flags=re.MULTILINE)
         controllers = {"PipeSequence", "PipeBatch", "PipeParallel", "PipeCondition", "PipeSignature"}
         operators = [name for name in names if name not in controllers]
-        assert {"PipeLLM", "PipeExtract", "PipeCompose", "PipeFunc"} <= set(operators), f"section 6 reads as {names}"
+        assert {"PipeLLM", "PipeExtract", "PipeCompose", "PipeFunc", "PipeDocGen"} <= set(operators), f"section 6 reads as {names}"
         return operators
-
-    def test_the_operators_include_pipedocgen(self) -> None:
-        assert "PipeDocGen" in self.operators()
 
     def test_the_signature_leaf_list_names_every_operator(self) -> None:
         reference = rendered_shared("claude", "writing-mthds.md")

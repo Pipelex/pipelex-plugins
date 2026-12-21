@@ -15,7 +15,7 @@ The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, th
 ```
 .claude-plugin/
 ├── plugin-base.json           # Shared plugin fields (author, repo, license)
-└── marketplace.json           # Marketplace listing (marketplace: pipelex-plugins)
+└── marketplace.json           # Marketplace listing (marketplace: pipelex-plugins): the Pipelex Code plugin and the Pipelex plugin
 .codex-plugin/
 └── plugin-base.json           # Shared Codex plugin manifest fields
 .vibe-plugin/
@@ -26,7 +26,7 @@ The **plugins** are Pipelex's product surface: marketplace `pipelex-plugins`, th
 └── marketplace.json           # Codex-discoverable copy of packaging/codex-marketplace.json (generated)
 packaging/
 ├── codex-marketplace.json     # Canonical Codex marketplace packaging spec
-└── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL; the public marketplace lists the Pipelex plugin only once production serves the build tools
+└── claude-test-marketplace.json  # The Pipelex plugin's test marketplace, `pipelex-test`, added by its raw URL: the plugin from `dev`, ahead of its release in the public marketplace
 targets/
 ├── defaults.toml              # Shared template variable defaults (trimmed set)
 ├── claude.toml                # Claude Code target config (version, identity)
@@ -88,7 +88,7 @@ templates/                     # SOURCE OF TRUTH — all .j2 templates live here
 │       ├── branding-pointer.md.j2     # The workspace forms' branding guard: call the `branding` role's tool before a `PipeDocGen` step's layout is chosen or its template built or restyled, read the shared branded-documents.md, say so in the closing message — design and edit (include-only)
 │       ├── show-draft.md.j2           # The Pipelex plugin's end of a finished build or change: show `mt_…@draft`, which draws the graph and the run form, unasked, and stop, or where no form is drawn offer the run through `pipelex-run`: design's hand-off, edit's report and a meaning pass neither invoked (include-only)
 │       ├── run-form-handoff.md.j2     # The Pipelex plugin's hand-off to a drawn run form, never a run beside it: show-draft and pipelex-run's hosted form (include-only)
-│       └── graph-page.md.j2           # The method graph page's path, before the text flow: explain, design's delivery and run's dry run (include-only)
+│       └── graph-page.md.j2           # The method graph page's path, before the text flow: explain, design's delivery, except on the Pipelex plugin, which shows the flowchart there (`pipelex-design/parts/early-flowchart.md.j2`), and run's dry run (include-only)
 ├── ai.mistral.vibe/
 │   └── hooks.toml.j2                # Mistral Vibe post_tool hook, the plugin's own hooks file (Vibe 3.0.4+), rendered at the same path: `bash "${PLUGIN_ROOT}"/hooks/check-mthds-vibe.sh --plugin-hook`
 ├── hooks/
@@ -123,7 +123,7 @@ scripts/
 ├── outside_render.py          # Renders the skills for an outside target: a target file and templates kept in another repository
 ├── reference_split.py         # Splits a rendered reference by topic for a target's [split], and rewrites the links into it
 ├── single_skill.py            # The Pipelex target's one-skill package: reads [single_skill], lays the skills out as one, corrects their paths and checks the folder
-├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/
+├── package_zips.py            # `make zips`: the Pipelex plugin's claude.ai zip, ChatGPT ZIP and Vibe zip, into the ignored dist/; `make release-zips` writes them under the permanent names a GitHub Release carries
 ├── skill_links.py             # The link check both renderers hold their output to, with no dependency beyond the standard library
 ├── check_hook_fresh.py        # Release gate: the vendored check.mjs against npm's latest engine and a rebuild in ../pipelex-sdk/js
 ├── hook_bundle.py             # Reads the hook bundle's provenance banner and compares bundles below it
@@ -149,6 +149,7 @@ Another repository renders these skills from a target file and templates of its 
 ```bash
 make build           # Build all targets (claude + codex + mistral + pipelex)
 make zips            # Zip the Pipelex plugin for claude.ai and ChatGPT into dist/ (VARIANT=dev for the dev Pipelex MCP)
+make release-zips    # The same zips under the permanent names a GitHub Release attaches, into dist/release/
 make check-shared    # Shared checks + template freshness + lint/type checks
 make check-claude    # Claude marketplace consistency checks
 make check-codex     # Codex packaging consistency checks
@@ -177,7 +178,7 @@ make codex-local-mcp   # The same for Codex, overriding only its pipelex-code se
 
 **Every skill is written to the read-before-act rule, and fits under the compaction ceiling.** Of each sentence ask what happens if the model never reads it: a **guard** (skipping it loses something unrecoverable, sends something off the machine, spends credit, or is silently wrong) stays in `SKILL.md` once, at its step, and is registered in `tests/unit/test_skill_guards.py`; a **branch** moves to `skills/<skill>/references/` behind a pointer placed at its condition, read before acting; a **stop** is one row of the stop table; **rationale** goes to `docs/decisions.md` and ships nowhere. A procedure whose text is its correctness ships as a script under `skills/<skill>/scripts/`. `make check` fails every rendered `SKILL.md` over 13,000 characters — what Claude Code keeps of a skill after a compaction — and a link that resolves to nothing or a shipped reference, script or shared file nothing names. The shape and the checks that hold it are in `docs/build-targets.md`, "The size of a skill"; the campaign that set them is `L-260923-a9bdfe` in the workspace ledger.
 
-CI repeats the read-only half of that loop on every pull request — `make check` and `make agent-test` — with the branch-flow guard and the release-only version and changelog gates beside them, and the merge of a release to `main` tags it `vX.Y.Z` (`release-tag.yml`), the ref an outside target pins. `docs/ci.md` says which workflow runs when, what each check means, and which of them is not reporting yet.
+CI repeats the read-only half of that loop on every pull request — `make check` and `make agent-test` — with the branch-flow guard and the release-only version and changelog gates beside them, and the merge of a release to `main` tags it `vX.Y.Z` (`release-tag.yml`), the ref an outside target pins, and publishes the GitHub Release of that tag with the Pipelex plugin's zips. `docs/ci.md` says which workflow runs when, what each check means, and which of them is not reporting yet.
 
 ### Template variables (trimmed set)
 
@@ -217,7 +218,7 @@ To dogfood local changes instead of the published GitHub plugin, point the `pipe
 /reload-plugins
 ```
 
-The marketplace serves the `claude` target's output (`pipelex-code-claude/`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
+The marketplace serves the `claude` target's output (`pipelex-code-claude/`) and the Pipelex plugin's Claude package (`pipelex/`, installed instead as `pipelex@pipelex-plugins`). Iteration loop after editing any `.j2` template or `targets/*.toml`: `make build`, then `/reload-plugins`.
 
 Session-only alternative that leaves global config untouched: `claude --plugin-dir /absolute/path/to/pipelex-plugins/pipelex-code-claude`.
 

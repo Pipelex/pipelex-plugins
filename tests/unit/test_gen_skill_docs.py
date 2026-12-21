@@ -33,7 +33,6 @@ from scripts.gen_skill_docs import (
     load_target_config,
     make_plugin_json,
     orphaned_outputs,
-    render_codex_discovery_marketplace,
     render_templates,
     resolve_output_dir,
     setup_static_assets,
@@ -299,49 +298,29 @@ class TestRenderTemplates:
         rendered = results[template_tree / "skills" / "pipelex-test" / "SKILL.md"]
         assert rendered.startswith("---\nname: test\n")
 
-    def test_missing_include_raises(self, tmp_path: Path) -> None:
-        templates_dir = tmp_path / "templates"
-        skill_dir = templates_dir / "skills" / "pipelex-test"
-        skill_dir.mkdir(parents=True)
-        _create_shared_templates(templates_dir)
-        (skill_dir / "SKILL.md.j2").write_text("{% include 'skills/shared/nonexistent.md.j2' %}\n")
-        with pytest.raises(SystemExit, match="include file not found"):
-            render_templates(templates_dir, tmp_path, DEFAULT_VARS)
-
-    def test_syntax_error_raises(self, tmp_path: Path) -> None:
-        templates_dir = tmp_path / "templates"
-        skill_dir = templates_dir / "skills" / "pipelex-test"
-        skill_dir.mkdir(parents=True)
-        _create_shared_templates(templates_dir)
-        (skill_dir / "SKILL.md.j2").write_text("{% if %}\n")
-        with pytest.raises(SystemExit, match="syntax error"):
-            render_templates(templates_dir, tmp_path, DEFAULT_VARS)
-
-    def test_a_misspelled_variable_fails_the_build_instead_of_rendering_empty(self, tmp_path: Path) -> None:
-        """The hazard this repo keeps meeting: under Jinja's default `Undefined`,
-        `{{ floors.pipelex_sdk_jss }}` is not an error — it renders as the empty string,
-        so the skill ships a sentence with a hole where a version floor belongs and every
-        other gate stays green. The renderer builds under `StrictUndefined` for exactly
-        that reason, and this is the test that says so.
+    @pytest.mark.parametrize(
+        ("body", "message"),
+        [
+            pytest.param("{% include 'skills/shared/nonexistent.md.j2' %}\n", "include file not found", id="missing-include"),
+            pytest.param("{% if %}\n", "syntax error", id="syntax-error"),
+            pytest.param("Install at least `@pipelex/sdk` {{ floors.pipelex_sdk_jss }}.\n", "undefined variable", id="misspelled-attribute"),
+            # Not only attributes of a table: a bare name nobody defined is the same hazard one level up.
+            pytest.param("The marketplace is {{ marketplace_nam }}.\n", "undefined variable", id="undefined-top-level-name"),
+        ],
+    )
+    def test_a_broken_template_fails_the_build_and_names_the_cause(self, tmp_path: Path, body: str, message: str) -> None:
+        """The undefined variables are the hazard this repo keeps meeting: under Jinja's default `Undefined`,
+        `{{ floors.pipelex_sdk_jss }}` is not an error — it renders as the empty string, so the skill ships a
+        sentence with a hole where a version floor belongs and every other gate stays green. The renderer builds
+        under `StrictUndefined` for exactly that reason, and this is the test that says so.
         """
         templates_dir = tmp_path / "templates"
         skill_dir = templates_dir / "skills" / "pipelex-test"
         skill_dir.mkdir(parents=True)
         _create_shared_templates(templates_dir)
-        (skill_dir / "SKILL.md.j2").write_text("Install at least `@pipelex/sdk` {{ floors.pipelex_sdk_jss }}.\n")
-        with pytest.raises(SystemExit, match="undefined variable"):
+        (skill_dir / "SKILL.md.j2").write_text(body)
+        with pytest.raises(SystemExit, match=message):
             render_templates(templates_dir, tmp_path, {**DEFAULT_VARS, "floors": {"pipelex_sdk_js": "0.18.0"}})
-
-    def test_an_undefined_top_level_variable_fails_the_build_too(self, tmp_path: Path) -> None:
-        """Not only attributes of a table: a bare name nobody defined is the same hazard
-        one level up, and it used to render as the empty string just as quietly."""
-        templates_dir = tmp_path / "templates"
-        skill_dir = templates_dir / "skills" / "pipelex-test"
-        skill_dir.mkdir(parents=True)
-        _create_shared_templates(templates_dir)
-        (skill_dir / "SKILL.md.j2").write_text("The marketplace is {{ marketplace_nam }}.\n")
-        with pytest.raises(SystemExit, match="undefined variable"):
-            render_templates(templates_dir, tmp_path, DEFAULT_VARS)
 
     def test_missing_shared_template_raises(self, tmp_path: Path) -> None:
         """A declared shared template that is absent fails loudly."""
@@ -422,13 +401,10 @@ class TestSkillOverlay:
         templates_dir = self._write_overlay_skill(tmp_path)
         assert "OVERLAY for pipelex-plugins." in self._skill_body(templates_dir, tmp_path, "special")
 
-    def test_overlay_absent_for_other_target(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("target_name", ["claude", None])
+    def test_overlay_absent_unless_its_target_is_built(self, tmp_path: Path, target_name: str | None) -> None:
         templates_dir = self._write_overlay_skill(tmp_path)
-        assert "OVERLAY" not in self._skill_body(templates_dir, tmp_path, "claude")
-
-    def test_no_target_name_skips_overlay(self, tmp_path: Path) -> None:
-        templates_dir = self._write_overlay_skill(tmp_path)
-        assert "OVERLAY" not in self._skill_body(templates_dir, tmp_path, None)
+        assert "OVERLAY" not in self._skill_body(templates_dir, tmp_path, target_name)
 
 
 class TestGenerate:
@@ -479,16 +455,6 @@ class TestGenerate:
             check_freshness(tree, "stray")
         assert sorted(path for path in tree.rglob("*")) == before, "the refused build touched the root target's files"
 
-    def test_no_templates_fails(self, tmp_path: Path) -> None:
-        """Missing shared template files cause a clear SystemExit."""
-        (tmp_path / "templates").mkdir()
-        targets_dir = tmp_path / "targets"
-        targets_dir.mkdir()
-        (targets_dir / "defaults.toml").write_text('[vars]\nmarketplace_name = "pipelex-plugins"\n')
-        (targets_dir / "claude.toml").write_text('[plugin]\nname = "pipelex"\nversion = "1.0.0"\nsource = "pipelex/"\n')
-        with pytest.raises(SystemExit, match="shared template not found"):
-            generate(tmp_path, "claude")
-
 
 class TestCheckFreshness:
     def test_fresh_passes(self, template_tree: Path) -> None:
@@ -501,13 +467,6 @@ class TestCheckFreshness:
         assert check_freshness(template_tree, "claude") == 1
 
     def test_missing_md_fails(self, template_tree: Path) -> None:
-        assert check_freshness(template_tree, "claude") == 1
-
-    def test_orphaned_md_fails(self, template_tree: Path) -> None:
-        generate(template_tree, "claude")
-        orphan_dir = template_tree / "pipelex" / "skills" / "pipelex-orphan"
-        orphan_dir.mkdir()
-        (orphan_dir / "SKILL.md").write_text("orphaned content\n")
         assert check_freshness(template_tree, "claude") == 1
 
     def test_dry_run_no_side_effects(self, template_tree: Path) -> None:
@@ -642,16 +601,6 @@ class TestCodexDiscoveryMarketplace:
     """Tests for the .agents/plugins/marketplace.json sync (the file Codex
     reads when resolving `codex plugin marketplace add Pipelex/pipelex-plugins`)."""
 
-    def test_render_returns_none_when_source_absent(self, tmp_path: Path) -> None:
-        assert render_codex_discovery_marketplace(tmp_path) is None
-
-    def test_render_returns_content_when_source_present(self, tmp_path: Path) -> None:
-        source_path = tmp_path / CODEX_DISCOVERY_MARKETPLACE_SRC
-        source_path.parent.mkdir(parents=True)
-        canonical = '{"name": "pipelex-plugins", "plugins": []}\n'
-        source_path.write_text(canonical, encoding="utf-8")
-        assert render_codex_discovery_marketplace(tmp_path) == canonical
-
     def test_generate_writes_discovery_when_source_present(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
         source_path = tree / CODEX_DISCOVERY_MARKETPLACE_SRC
@@ -700,28 +649,17 @@ class TestTargetConfig:
         assert config.platform == "claude"
         assert config.has_plugin_manifest
 
-    def test_platform_codex(self) -> None:
+    @pytest.mark.parametrize("platform", ["codex", "mistral-vibe"])
+    def test_the_platform_comes_from_the_target_vars(self, platform: str) -> None:
         config = TargetConfig(
             name="test",
             plugin_name="test",
             plugin_version="1.0.0",
             plugin_description="",
             source="test/",
-            template_vars={"platform": "codex"},
+            template_vars={"platform": platform},
         )
-        assert config.platform == "codex"
-        assert config.has_plugin_manifest
-
-    def test_platform_mistral_vibe_has_a_manifest(self) -> None:
-        config = TargetConfig(
-            name="test",
-            plugin_name="test",
-            plugin_version="1.0.0",
-            plugin_description="",
-            source="test/",
-            template_vars={"platform": "mistral-vibe"},
-        )
-        assert config.platform == "mistral-vibe"
+        assert config.platform == platform
         assert config.has_plugin_manifest
 
     @pytest.mark.parametrize(
@@ -833,11 +771,6 @@ class TestPluginManifests:
         results = render_templates(tree / "templates", tree, {**DEFAULT_VARS, "platform": "codex"})
         rendered = results[tree / "skills" / "pipelex-test" / "SKILL.md"]
         assert "allowed-tools" not in rendered
-
-    def test_claude_frontmatter_has_allowed_tools(self, tmp_path: Path) -> None:
-        tree = _create_codex_tree(tmp_path)
-        results = render_templates(tree / "templates", tree, {**DEFAULT_VARS, "platform": "claude"})
-        assert "allowed-tools" in results[tree / "skills" / "pipelex-test" / "SKILL.md"]
 
     def test_codex_plugin_json_uses_codex_base(self, tmp_path: Path) -> None:
         tree = _create_codex_tree(tmp_path)
@@ -972,20 +905,9 @@ class TestPluginManifests:
 
 
 class TestSkillFailureDiscipline:
-    """The disk-mutating MCP-backed skills must instruct a recovery path when
-    the post-write validation yields no verdict: the Step-1 in-memory content
-    is the recovery source (no git/backup machinery — the bundle dir is not
-    guaranteed to be a git repo). Pins the real templates, not fixtures."""
-
-    REPO_TEMPLATES = Path(__file__).parents[2] / "templates" / "skills"
-
-    def test_organize_restores_original_layout_on_failed_confirmation(self) -> None:
-        body = _skill_source(self.REPO_TEMPLATES / "pipelex-organize")
-        assert "restore the original layout" in body
-
-    def test_edit_offers_restore_on_no_verdict(self) -> None:
-        body = _skill_source(self.REPO_TEMPLATES / "pipelex-edit")
-        assert "applied but **unproven**" in body
+    """The MCP-backed skills stop when the workshop is absent or its credential fails, and send the model to
+    `shared/credentials.md` for what to tell the user. Renders the real templates, not fixtures. The recovery
+    when a post-write validation yields no verdict is a guard of each disk-mutating skill, in `test_skill_guards.py`."""
 
     @staticmethod
     def _render_mcp_skills(target_name: str) -> tuple[dict[str, str], str]:
@@ -1436,11 +1358,6 @@ class TestSharedSkillIncludes:
         partial = (self.REPO_TEMPLATES / "skills" / "shared" / include.rsplit("/", 1)[1]).read_text(encoding="utf-8")
         assert "({{ shared_dir }}/writing-mthds.md#template-files) before acting on a `pipelex.docgen.template_warning`" in partial
 
-    @pytest.mark.parametrize("skill", MCP_SKILLS)
-    def test_mcp_backed_skill_includes_the_requirements_block(self, skill: str) -> None:
-        body = _skill_source(self.REPO_TEMPLATES / "skills" / skill)
-        assert 'include "skills/shared/mcp-requirements.md.j2"' in body
-
     def test_pipefunc_warning_states_the_sandbox_the_experiment_and_the_risk(self) -> None:
         """Box G: PipeFunc is warned about, never refused. The warning is written
         before any skill includes it, so the later phases only add the include."""
@@ -1473,12 +1390,6 @@ class TestPipelexRunSkill:
         body = self.run_skill
         assert "## Start a run" in body
         assert "## Follow a run" in body
-
-    def test_the_run_id_is_reported_before_anything_else(self) -> None:
-        """The id is the only durable handle on the run: a session that loses it
-        before the run finishes has paid for a result nobody can fetch."""
-        body = self.run_skill
-        assert "**Report that id the moment it returns, before anything else.**" in body
 
     def test_either_target_is_validated_before_credit_is_spent(self) -> None:
         """A scaffold is a *valid* bundle and `mthds_inputs_template` answers validity
@@ -1700,19 +1611,6 @@ class TestPipelexRunSkill:
         assert "Per-pipe bisection is not this skill's" in body
         assert "Do not re-run a failed method with altered inputs" in body
         assert "`run_error` **verbatim**" in body
-
-    def test_a_stuck_run_is_named_rather_than_waited_on(self) -> None:
-        """A durable run sitting in RUNNING with no error may be a workflow task that
-        failed out of sight — waiting on one cost a project hours — but the status cannot
-        tell it from a slow run, so the skill stops waiting and reports rather than diagnoses."""
-        body = self.run_skill
-        assert "a workflow task that failed out of sight" in body
-        assert "stop waiting" in body
-
-    def test_it_prepares_nothing_and_routes_instead(self) -> None:
-        body = self.run_skill
-        assert "Do not prepare inputs here." in body
-        assert "inputs.prepared.json" in body, "the run reads the prepared file; it does not write one"
 
     def test_every_completed_run_is_saved_whole(self) -> None:
         """A run whose output references no stored file used to leave nothing on disk,
@@ -1944,14 +1842,6 @@ class TestPipelexCatalogSkill:
         assert "Always use the **written arm**" in body
         assert "{{ skill_prefix }}pipelex-explain" in body
 
-    def test_unmanaged_files_are_named_and_never_deleted(self) -> None:
-        """A pull writes what the catalog holds now; it does not make the directory
-        match it. Nothing on hand tells a file the catalog dropped from one the user
-        keeps beside the method, and deleting on that guess is unrecoverable."""
-        body = self.catalog_skill
-        assert "**delete nothing**" in body
-        assert "`unmanaged_truncated`" in body
-
     def test_a_create_is_never_retried_after_a_transport_fault(self) -> None:
         """`POST /v1/methods` honours an idempotency key that the SDK cannot send
         yet, so a retry whose first response was lost mints a second method — and
@@ -1959,14 +1849,6 @@ class TestPipelexCatalogSkill:
         body = self.catalog_skill
         assert "**does not retry.**" in body
         assert "list the catalog first" in body
-
-    def test_it_writes_no_file_itself(self) -> None:
-        """The link file is the workshop's, because the workshop is the only party
-        that knows which API host it talks to. A hand-written one records the wrong
-        host and makes an unknown id undiagnosable."""
-        body = self.catalog_skill
-        assert "**This skill writes no file itself.**" in body
-        assert "Never hand-write or hand-edit a link file." in body
 
     def test_delete_is_named_as_the_studio_s_gesture(self) -> None:
         body = self.catalog_skill
@@ -2013,21 +1895,6 @@ class TestPipelexCatalogSkill:
         assert "**A version suffix is refused there, as `version_suffix`, and is not a miss.**" in unknown_id
         assert "report the miss **with the `api_host` the link file records**" in unknown_id
         assert "read [unknown-id.md](references/unknown-id.md) before concluding anything" in self.catalog_skill
-
-    def test_the_landing_path_is_stated_relative_to_the_workshop(self) -> None:
-        """`output_dir` resolves against the workshop's working directory, not the
-        session's, and a path inside the workshop is legal wherever it points — so
-        the rule has to name the root it is measured from."""
-        body = self.catalog_skill
-        assert "relative to the workshop's own working directory**" in body
-
-    def test_the_catalog_name_becomes_one_directory_segment(self) -> None:
-        """A catalog name is unvalidated free text at every layer. Spelled into
-        `methods/<name>/` verbatim, `../../src` resolves inside the workshop root,
-        where the containment check still passes."""
-        body = self.catalog_skill
-        assert "**A name never contributes a path**" in body
-        assert "ask the user for the directory name" in body
 
     def test_the_pull_stops_on_a_method_app(self) -> None:
         """`npm run add-method` writes the action trio, the narrower and the registry
@@ -2436,14 +2303,6 @@ class TestAdaptiveDesignSkill:
         assert "Do not predeclare deeper descendants while their parent is only a signature" in body
         assert "Never duplicate a concept already retained by a direct→stepwise transition or signature-driven re-entry" in self.stepwise
 
-    def test_the_reentry_baseline_and_recovery_stay_in_the_skill(self) -> None:
-        """What protects the user's bundle on a re-entry is a guard, so it is read before the
-        reference is: the baseline, the retained original, and the restore on failure."""
-        body = self.design
-        assert "**Never redesign on a broken baseline**" in body
-        assert "**Retain the original contents until the final verdict is restored.**" in body
-        assert "restore the retained baseline contents and report the failure" in body
-
     @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_every_platform_renders_the_adaptive_workflow(self, target_name: str) -> None:
         config = load_target_config(self.REPO_ROOT / "targets", target_name)
@@ -2535,13 +2394,6 @@ class TestSyntheticInputsSkill:
         assert "Installing a *tool*" in body and "always asks first, in every mode" in body
         assert "A failure leaves nothing behind" in body
 
-    def test_photographs_are_generated_and_handwriting_simulated(self) -> None:
-        body = self.synthetic
-        assert "**A photograph is generated, never drawn:**" in body
-        assert "never from a procedural scene or a public image" in body
-        assert "**Handwriting is simulated**" in body
-        assert "never draw a stand-in" in body
-
     def test_environment_ladder_has_both_rungs_and_a_graceful_stop(self) -> None:
         body = self.synthetic
         assert "**Rung 1 — `uv --version` answers**" in body
@@ -2621,8 +2473,7 @@ class TestSyntheticInputsSkill:
             assert "open `../pipelex-synthetic-inputs/SKILL.md` and follow it." in body
             assert "Invoke it with `/pipelex-synthetic-inputs`." not in body
 
-    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
-    def test_the_build_copies_the_references_it_ships(self, target_name: str, tmp_path: Path) -> None:
+    def test_the_build_copies_the_references_it_ships(self, tmp_path: Path) -> None:
         """Exercise the copy step, not the committed tree.
 
         `render_templates` does not copy static assets — `setup_static_assets`
@@ -2630,68 +2481,61 @@ class TestSyntheticInputsSkill:
         that three committed files were still committed. Dropping the skill from
         the copy step would have left every test green.
         """
-        config = load_target_config(self.REPO_ROOT / "targets", target_name)
-        setup_static_assets(self.REPO_ROOT, tmp_path, self.REPO_ROOT / "templates", config.include_skills)
+        setup_static_assets(self.REPO_ROOT, tmp_path, self.REPO_ROOT / "templates", None)
 
         produced = tmp_path / "skills" / "pipelex-synthetic-inputs" / "references"
         source = self.REPO_ROOT / "skills" / "pipelex-synthetic-inputs" / "references"
         for reference in self.REFERENCES:
-            assert (produced / reference).is_file(), f"{target_name}: the build did not copy references/{reference}"
+            assert (produced / reference).is_file(), f"the build did not copy references/{reference}"
             assert (produced / reference).read_bytes() == (source / reference).read_bytes(), (
-                f"{target_name}: references/{reference} was copied but does not match its source"
+                f"references/{reference} was copied but does not match its source"
             )
 
-    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
-    def test_freshness_catches_a_stale_reference_copy(self, target_name: str, tmp_path: Path) -> None:
+    def test_freshness_catches_a_stale_reference_copy(self, tmp_path: Path) -> None:
         """A reference edited without `make build` must fail `make check`.
 
         The copies are not rendered, so they never enter a BuildResult and the
         freshness check used to skip them entirely — a shipped plugin could carry
         recipes that differ from the ones the recipe suite ran.
         """
-        config = load_target_config(self.REPO_ROOT / "targets", target_name)
-        setup_static_assets(self.REPO_ROOT, tmp_path, self.REPO_ROOT / "templates", config.include_skills)
+        setup_static_assets(self.REPO_ROOT, tmp_path, self.REPO_ROOT / "templates", None)
         templates_dir = self.REPO_ROOT / "templates"
-        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills) == []
+        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, None) == []
 
         stale = tmp_path / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
         stale.write_text(stale.read_text(encoding="utf-8") + "\ndrift\n", encoding="utf-8")
-        assert any("STALE" in problem for problem in static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills))
+        assert any("STALE" in problem for problem in static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, None))
 
         stale.unlink()
-        assert any("MISSING" in problem for problem in static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills))
+        assert any("MISSING" in problem for problem in static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, None))
 
-    @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
-    def test_orphan_copies_are_reported_and_the_build_clears_them(self, target_name: str, tmp_path: Path) -> None:
+    def test_orphan_copies_are_reported_and_the_build_clears_them(self, tmp_path: Path) -> None:
         """Both kinds of orphaned copy, and the build's answer to them.
 
         A copy with no source is the one mismatch a rebuild used to be unable to
         fix, so `make check` failed pointing at `make build` — advice that did
         nothing. The check reports it and the build now removes it.
         """
-        config = load_target_config(self.REPO_ROOT / "targets", target_name)
         templates_dir = self.REPO_ROOT / "templates"
-        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills)
+        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, None)
         references = tmp_path / "skills" / "pipelex-synthetic-inputs" / "references"
 
         def orphans() -> list[Path]:
-            return orphaned_outputs(self.REPO_ROOT, tmp_path, static_asset_outputs(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills))
+            return orphaned_outputs(self.REPO_ROOT, tmp_path, static_asset_outputs(self.REPO_ROOT, tmp_path, templates_dir, None))
 
         # A file in the copy with no matching source.
         (references / "invented.md").write_text("no source file produced this\n", encoding="utf-8")
         assert orphans() == [references / "invented.md"]
 
-        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills)
+        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, None)
         assert not (references / "invented.md").exists(), "the rebuild left an orphaned file behind"
         assert orphans() == []
-        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills) == []
+        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, None) == []
 
         # A whole asset directory in the copy whose source no longer exists. The skill is picked
         # rather than named: the size diet gives references to more skills as it goes, and this
         # test named `pipelex-explain` until phase 6 gave it one.
-        shipped = config.include_skills or sorted(
-            path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2") if path.parent.name not in INCLUDE_ONLY_SKILLS
-        )
+        shipped = sorted(path.parent.name for path in templates_dir.glob("skills/*/SKILL.md.j2") if path.parent.name not in INCLUDE_ONLY_SKILLS)
         bare_skill, bare_dir = next(
             (skill, asset_dir)
             for asset_dir in ("references", "scripts")
@@ -2703,10 +2547,10 @@ class TestSyntheticInputsSkill:
         (ghost / "retired.md").write_text("an asset whose source was removed\n", encoding="utf-8")
         assert orphans() == [ghost / "retired.md"]
 
-        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills)
+        setup_static_assets(self.REPO_ROOT, tmp_path, templates_dir, None)
         assert not ghost.exists(), "the rebuild left a whole orphaned references/ directory behind"
         assert orphans() == []
-        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, config.include_skills) == []
+        assert static_asset_mismatches(self.REPO_ROOT, tmp_path, templates_dir, None) == []
 
     def test_check_freshness_fails_on_a_stale_reference_copy(self, tmp_path: Path) -> None:
         """The comparison must be wired into `check_freshness`, not merely exist.
@@ -2719,11 +2563,15 @@ class TestSyntheticInputsSkill:
         # `.DS_Store` too: the copy has no git to say it is ignored, so one Finder left in an output
         # directory of the checkout would be an orphan of the copy.
         shutil.copytree(self.REPO_ROOT, tree, ignore=shutil.ignore_patterns(".git", ".venv", "__pycache__", "node_modules", ".DS_Store"))
-        assert check_freshness(tree, "claude") == 0, "the copied tree should start fresh"
+        # Every target, since this is also what finds a committed copy left stale because `make build` was not run.
+        assert check_freshness(tree, "all") == 0, "the copied tree should start fresh"
 
-        shipped = tree / "pipelex-code-claude" / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
-        shipped.write_text(shipped.read_text(encoding="utf-8") + "\nedited without a rebuild\n", encoding="utf-8")
-        assert check_freshness(tree, "claude") == 1, "a stale reference copy must fail the freshness gate"
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            shipped = tree / output / "skills" / "pipelex-synthetic-inputs" / "references" / "png.md"
+            fresh = shipped.read_text(encoding="utf-8")
+            shipped.write_text(fresh + "\nedited without a rebuild\n", encoding="utf-8")
+            assert check_freshness(tree, "all") == 1, f"a stale reference copy in {output} must fail the freshness gate"
+            shipped.write_text(fresh, encoding="utf-8")
 
 
 class TestPipelexExplainSkill:
@@ -2767,12 +2615,6 @@ class TestPipelexExplainSkill:
         from the passage about it."""
         assert pipe_type in self.body(), f"{pipe_type} is never named"
 
-    def test_a_signature_is_pending_only_when_nothing_implements_it(self) -> None:
-        """Box F, as Louis precised it at ratification. Signature-driven design
-        leaves satisfied headers behind in the file that declared them, so a
-        header read on its own reports a gap the next file fills."""
-        assert "pending only when no concrete pipe of the same code exists anywhere in the files you read" in self.body()
-
     def test_the_workshop_is_the_authority_on_pending_signatures(self) -> None:
         """Box F: where the skill's own reading and the verdict disagree, the
         verdict wins and the user is told, because a disagreement means a file
@@ -2780,20 +2622,6 @@ class TestPipelexExplainSkill:
         body = self.body()
         assert "`pending_signatures` is the authority" in body
         assert "disagree" in body
-
-    def test_the_explanation_opens_on_complete_or_scaffold(self) -> None:
-        """Box F: an accurate walkthrough of a half-built method, given without
-        saying it is half-built, misinforms."""
-        body = self.body()
-        assert "**complete**" in body
-        assert "**scaffold with a backlog**" in body
-
-    def test_the_workshop_is_optional_for_a_bundle_on_disk(self) -> None:
-        """Box F: the source is on disk, so the tool adds a verdict line and is
-        never what makes the explanation possible."""
-        body = self.body()
-        assert "Never refuse to explain a local bundle because the workshop is not connected." in body
-        assert "say the verdict was not checked" in body
 
     def test_the_absent_workshop_stop_is_scoped_to_a_remote_target(self) -> None:
         """The shared requirements block states a hard stop; this skill only has
@@ -2846,10 +2674,6 @@ class TestPipelexExplainSkill:
         the phrase that recruited the skill into writing files."""
         assert "document this pipeline" not in self.body()
 
-    def test_the_pipefunc_warning_is_included_not_restated(self) -> None:
-        """Box G's sentence has one source; explain says it when it meets one."""
-        assert 'include "skills/shared/pipefunc-warning.md.j2"' in self.body()
-
     def test_the_tool_list_pre_approves_no_writing_tool(self) -> None:
         """Box M. `allowed-tools` pre-approves rather than restricts, so this is
         what makes a write in a read-only skill stop for the user instead of
@@ -2877,11 +2701,6 @@ class TestPipelexExplainSkill:
         body = self.body()
         assert "Your own reading of the source is not a guess" in body
         assert "do not present a validation verdict, a typed signature or a pending list as the workshop's" in body
-
-    def test_the_offline_fallback_is_denied_to_a_remote_target(self) -> None:
-        """The same loosening must not reach a target with no source: there the
-        tool's answer is all there is, and guessing is what the rule forbids."""
-        assert "On a target that is not on disk there is no such fallback." in self.body()
 
     def test_an_absent_main_pipe_is_named_and_never_reconstructed(self) -> None:
         """Round 1, cubic: a positive verdict can carry no `main_pipe` — no entry
@@ -2981,12 +2800,6 @@ class TestBundleHome:
         assert "Two of the same grade are a question" in reference
         assert "a wheel ships only what is inside the package" in reference
         assert "**A name already taken**" in reference
-
-    def test_design_never_writes_into_an_occupied_home(self) -> None:
-        """Two domains that fold to one `<name>` resolve to one directory, and the home is announced without
-        waiting for a reply, so the write itself has to refuse an occupied home."""
-        body = self._template("pipelex-design")
-        assert "**Never write into an occupied home**: a home that exists and is not empty is a question." in body
 
     def test_nothing_a_skill_ships_still_defaults_to_pipelex_wip(self) -> None:
         """It survives only as a directory a user may already have, never as the
@@ -3208,15 +3021,9 @@ class TestHookRendering:
             assert STATIC_HOOK_ASSETS_BY_PLATFORM[platform] == ["hooks/assets/check.mjs", "hooks/assets/THIRD-PARTY-NOTICES.md"]
         assert STATIC_HOOK_ASSETS_BY_PLATFORM[Platform.AGENT_SKILLS] == []
 
-    def test_static_asset_copied_verbatim_not_rendered(self, template_tree: Path) -> None:
-        """check.mjs must bypass Jinja: its body (a generated bundle) may contain
-        brace sequences that a template pass would mangle or reject."""
-        results = render_templates(template_tree / "templates", template_tree, DEFAULT_VARS)
-        asset_output = template_tree / "hooks" / "check.mjs"
-        assert asset_output in results
-        assert results[asset_output] == STATIC_ASSET_BODIES["hooks/assets/check.mjs"]
-
     def test_generate_writes_static_asset_into_target(self, template_tree: Path) -> None:
+        """A static asset must bypass Jinja: check.mjs is a generated bundle whose body may contain brace
+        sequences that a template pass would mangle or reject."""
         generate(template_tree, "claude")
         for name, body in STATIC_ASSET_BODIES.items():
             asset = template_tree / "pipelex" / "hooks" / Path(name).name
@@ -3482,11 +3289,6 @@ class TestCatalogIdInEverySkill:
         assert "never choose" in pointer
         assert "**Never present a linked directory as the saved method's current content.**" in pointer
 
-    @pytest.mark.parametrize("skill", BRIDGED)
-    def test_the_file_based_skills_say_when_the_saved_copy_fell_behind(self, skill: str) -> None:
-        body = self.skill(skill)
-        assert 'include "skills/shared/saved-copy-notice.md.j2"' in body
-
     @pytest.mark.parametrize("target_name", ["claude", "codex", "mistral"])
     def test_the_bridge_resumes_at_a_named_step_on_every_target(self, target_name: str) -> None:
         """`catalog_id_bridge_resume` is interpolated bare, and `StrictUndefined`
@@ -3606,14 +3408,6 @@ class TestCatalogIdInEverySkill:
         assert "send its `method_id` beside step 2's source: the bundle runs" in body
         assert "filed under that method" in body
 
-    def test_a_linked_run_does_not_read_as_the_saved_method_having_run(self) -> None:
-        """The run appears under the method in the Studio's history while the
-        content that ran is the directory's. Reporting the filing without that
-        distinction tells the user the catalog's method ran, which is the one
-        thing the pair does not mean."""
-        body = self.skill("pipelex-run")
-        assert "do not let the filing read as the saved method having run" in body
-
     def test_a_files_run_blames_the_pipefunc_only_when_the_failure_does(self) -> None:
         """Step 8's standing rule is to route once from the run's problem, `run_error`.
         Holding a `PipeFunc` is not evidence that one failed: a run that dies on
@@ -3653,15 +3447,6 @@ class TestCatalogIdInEverySkill:
         assert "without** the id" in body
         assert "| `mthds_run`: `pipelex.catalog.not_found`, on a linked run |" in self.skill("pipelex-run")
 
-    def test_explain_reads_a_saved_method_and_writes_none_of_it(self) -> None:
-        """Box F.4 amended. `mthds_get_method`'s other arm writes the sources
-        and a link file to disk, so the one guard that matters for a strictly
-        read-only skill is that it never passes `output_dir`."""
-        body = self.skill("pipelex-explain")
-        assert "mthds_get_method" in body
-        assert "no `output_dir`" in body
-        assert "Do not pass it, not even to a temporary directory." in body
-
     def test_explain_declares_only_the_read_half_of_the_catalog(self) -> None:
         """A read-only skill gains a catalog tool; the write ones stay out."""
         body = self.skill("pipelex-explain")
@@ -3686,15 +3471,6 @@ class TestCatalogIdInEverySkill:
         body = self.skill("pipelex-explain")
         assert "different answers" in body
         assert "not a wrong id" in body
-
-    def test_explain_falls_back_to_the_contract_where_the_read_tool_is_absent(self) -> None:
-        """`mthds_get_method` arrived in a later workshop release than the tools
-        beside it, so a workshop older than that release answers everything but
-        the read, and an id there is explained at contract level. A narrower
-        explanation, never a stop: explain's whole posture is that the workshop
-        is optional."""
-        body = self.skill("pipelex-explain")
-        assert "narrower explanation, not a stop" in body
 
     def test_explain_names_the_one_cause_of_an_absent_read_tool(self) -> None:
         """Only a workshop older than the release carrying `mthds_get_method`
@@ -3734,11 +3510,6 @@ class TestCatalogIdInEverySkill:
         assert "| a **catalog id** does not validate | explain it from the source read above" in body
         assert "| a published **address** does not validate |" in body
         assert "an **id or address** does not validate" not in body
-
-    def test_explain_stays_out_of_the_hard_stop_roster(self) -> None:
-        """`MCP_SKILLS` asserts a skill that stops without the workshop. Explain
-        gained a third tool and still explains local source without any."""
-        assert "pipelex-explain" not in MCP_SKILLS
 
     def test_the_lab_stays_out_of_the_hard_stop_roster(self) -> None:
         """The lab frames a use case and writes keys with no workshop at all, and

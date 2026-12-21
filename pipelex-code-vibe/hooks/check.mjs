@@ -1,6 +1,6 @@
 // check.mjs — .mthds PostToolUse hook (lint/format local via WASM, validate via Pipelex API)
 // GENERATED FILE — do not edit. Rebuild with `npm run build:hook` in the js/ directory of Pipelex/pipelex-sdk.
-// Provenance: @pipelex/sdk 0.89.1 (8b50527) + @pipelex/tools-wasm 0.8.0 (npm)
+// Provenance: @pipelex/sdk 0.90.1 (c67183b) + @pipelex/tools-wasm 0.8.0 (npm)
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -60,7 +60,7 @@ var init_exceptions = __esm({
 var MTHDS_ERROR_REGISTRY_VERSION, CORE_ERROR_BASE_URL, EXTENSION_PREFIXES, ERROR_FAMILIES, ERROR_CODES, CORE_REGISTRY;
 var init_registry_generated = __esm({
   "node_modules/mthds/dist/problems/registry.generated.js"() {
-    MTHDS_ERROR_REGISTRY_VERSION = "11.1.0";
+    MTHDS_ERROR_REGISTRY_VERSION = "12.0.0";
     CORE_ERROR_BASE_URL = "https://mthds.ai/errors";
     EXTENSION_PREFIXES = [
       { prefix: "pipelex", owner: "Pipelex", base_url: "https://docs.pipelex.com/errors" }
@@ -1618,11 +1618,11 @@ var init_registry_generated = __esm({
         steps: {
           actor: {
             kind: "change_method",
-            detail: "Guard '{input}' where it is used, or declare the receiving side optional, then validate the method again."
+            detail: "Guard '{input}' where it is used, declare the receiving side optional, or make '{input}' itself no longer optional, then validate the method again."
           },
           other: {
             kind: "contact_owner",
-            detail: "Ask the method's owner to guard the optional '{input}' in pipe '{pipe}'."
+            detail: "Ask the method's owner to handle the optional '{input}' in pipe '{pipe}': guard it where it is used, declare the receiving side optional, or make '{input}' itself no longer optional."
           }
         },
         params: {
@@ -1630,7 +1630,14 @@ var init_registry_generated = __esm({
           input: { type: "identifier" },
           site: {
             type: "enum",
-            values: ["sequence_step", "condition", "condition_output", "template", "parallel_branch"]
+            values: [
+              "sequence_step",
+              "condition",
+              "condition_output",
+              "template",
+              "parallel_branch",
+              "construct_field"
+            ]
           }
         }
       },
@@ -1866,7 +1873,15 @@ var init_registry_generated = __esm({
               "inapplicable_role",
               "unknown_part",
               "inapplicable_part",
-              "duplicate_part"
+              "duplicate_part",
+              "unknown_stage",
+              "inapplicable_stage",
+              "unknown_task",
+              "inapplicable_task",
+              "unknown_focus",
+              "inapplicable_focus",
+              "unknown_stakes",
+              "inapplicable_stakes"
             ]
           },
           hint: { type: "caller_text" }
@@ -3292,7 +3307,7 @@ var init_registry_generated = __esm({
 var MTHDS_ERROR_REGISTRY_TARGET_VERSION;
 var init_registry_target = __esm({
   "node_modules/mthds/dist/problems/registry-target.js"() {
-    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "11.1.0";
+    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "12.0.0";
   }
 });
 
@@ -4079,6 +4094,12 @@ function isOneOf2(vocabulary, word) {
 function isHintKey(key) {
   return isOneOf2(HINT_KEYS, key);
 }
+function isValueHintKey(key) {
+  return isOneOf2(VALUE_HINT_KEYS, key);
+}
+function isPipeHintKey(key) {
+  return isOneOf2(PIPE_HINT_KEYS, key);
+}
 function isIntentWord(word) {
   return isOneOf2(INTENT_WORDS, word);
 }
@@ -4091,10 +4112,24 @@ function isRoleWord(word) {
 function isPartWord(word) {
   return isOneOf2(PART_WORDS, word);
 }
-var HINT_KEYS, INTENT_WORDS, INTENT_SITE_CLASSES, INTENT_WORD_SITES, ROLE_WORDS, PART_WORDS;
+function isStageWord(word) {
+  return isOneOf2(STAGE_WORDS, word);
+}
+function isTaskWord(word) {
+  return isOneOf2(TASK_WORDS, word);
+}
+function isFocusWord(word) {
+  return isOneOf2(FOCUS_WORDS, word);
+}
+function isStakesWord(word) {
+  return isOneOf2(STAKES_WORDS, word);
+}
+var HINT_KEYS, VALUE_HINT_KEYS, PIPE_HINT_KEYS, INTENT_WORDS, INTENT_SITE_CLASSES, INTENT_WORD_SITES, ROLE_WORDS, PART_WORDS, STAGE_WORDS, TASK_WORDS, FOCUS_WORDS, STAKES_WORDS;
 var init_intent_hints = __esm({
   "node_modules/mthds/dist/protocol/intent_hints.js"() {
-    HINT_KEYS = ["intent", "role", "part"];
+    HINT_KEYS = ["intent", "role", "part", "stage", "task", "focus", "stakes"];
+    VALUE_HINT_KEYS = ["intent", "role", "part"];
+    PIPE_HINT_KEYS = ["stage", "task", "focus", "stakes"];
     INTENT_WORDS = [
       "prose",
       "label",
@@ -4132,6 +4167,117 @@ var init_intent_hints = __esm({
       "evidence",
       "detail"
     ];
+    STAGE_WORDS = [
+      "intake",
+      "research",
+      "analysis",
+      "judgment",
+      "drafting",
+      "delivery",
+      "review",
+      "support"
+    ];
+    TASK_WORDS = [
+      "extraction",
+      "classification",
+      "scoring",
+      "comparison",
+      "decision",
+      "summarization",
+      "writing",
+      "translation",
+      "transformation",
+      "consolidation",
+      "planning",
+      "verification",
+      "ranking",
+      "calculation",
+      "inspection"
+    ];
+    FOCUS_WORDS = ["key", "standard", "minor"];
+    STAKES_WORDS = ["high"];
+  }
+});
+
+// node_modules/mthds/dist/protocol/file_formats.js
+function isFileFormat(token) {
+  return FILE_FORMATS.includes(token);
+}
+function fileFormatOfMediaType(mediaType) {
+  if (mediaType === null || mediaType === void 0)
+    return void 0;
+  const essence = mediaType.split(";", 1)[0].trim().toLowerCase();
+  return FORMAT_BY_MEDIA_TYPE.get(essence);
+}
+function fileClassTakesFormat(token, fileClass) {
+  return isFileFormat(token) && FILE_CLASS_TAKES[fileClass].includes(FILE_FORMAT_CLASSES[token]);
+}
+var DOCUMENT_FILE_FORMATS, IMAGE_FILE_FORMATS, AUDIO_FILE_FORMATS, FILE_FORMATS, FILE_CLASSES, FILE_FORMAT_CLASSES, FILE_CLASS_TAKES, FILE_FORMAT_MEDIA_TYPES, UNKNOWN_MEDIA_TYPE, FORMAT_BY_MEDIA_TYPE;
+var init_file_formats = __esm({
+  "node_modules/mthds/dist/protocol/file_formats.js"() {
+    DOCUMENT_FILE_FORMATS = [
+      "pdf",
+      "docx",
+      "xlsx",
+      "pptx",
+      "csv",
+      "txt",
+      "md",
+      "html"
+    ];
+    IMAGE_FILE_FORMATS = ["png", "jpeg", "webp", "gif", "svg"];
+    AUDIO_FILE_FORMATS = ["mp3", "wav", "m4a", "ogg"];
+    FILE_FORMATS = [
+      ...DOCUMENT_FILE_FORMATS,
+      ...IMAGE_FILE_FORMATS,
+      ...AUDIO_FILE_FORMATS
+    ];
+    FILE_CLASSES = ["document", "image", "audio"];
+    FILE_FORMAT_CLASSES = {
+      pdf: "document",
+      docx: "document",
+      xlsx: "document",
+      pptx: "document",
+      csv: "document",
+      txt: "document",
+      md: "document",
+      html: "document",
+      png: "image",
+      jpeg: "image",
+      webp: "image",
+      gif: "image",
+      svg: "image",
+      mp3: "audio",
+      wav: "audio",
+      m4a: "audio",
+      ogg: "audio"
+    };
+    FILE_CLASS_TAKES = {
+      document: ["document", "image"],
+      image: ["image"],
+      audio: ["audio"]
+    };
+    FILE_FORMAT_MEDIA_TYPES = {
+      pdf: ["application/pdf"],
+      docx: ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+      xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+      pptx: ["application/vnd.openxmlformats-officedocument.presentationml.presentation"],
+      csv: ["text/csv"],
+      txt: ["text/plain"],
+      md: ["text/markdown"],
+      html: ["text/html"],
+      png: ["image/png"],
+      jpeg: ["image/jpeg", "image/jpg"],
+      webp: ["image/webp"],
+      gif: ["image/gif"],
+      svg: ["image/svg+xml"],
+      mp3: ["audio/mpeg", "audio/mp3"],
+      wav: ["audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"],
+      m4a: ["audio/mp4", "audio/x-m4a", "audio/m4a"],
+      ogg: ["audio/ogg", "application/ogg"]
+    };
+    UNKNOWN_MEDIA_TYPE = "application/octet-stream";
+    FORMAT_BY_MEDIA_TYPE = new Map(FILE_FORMATS.flatMap((format) => FILE_FORMAT_MEDIA_TYPES[format].map((mediaType) => [mediaType, format])));
   }
 });
 
@@ -4326,27 +4472,27 @@ function renderInputsTemplate(descriptor, options) {
   }
 }
 function projectInputsTemplate(descriptor, options) {
-  return Object.fromEntries(descriptor.fields.map((field) => [
-    field.name,
+  return Object.fromEntries(descriptor.fields.map((field2) => [
+    field2.name,
     options.explicit ? {
-      [ENVELOPE_CONCEPT_KEY]: field.concept_ref ?? null,
-      [ENVELOPE_CONTENT_KEY]: slotContent(field, field.name)
-    } : compactSlot(field)
+      [ENVELOPE_CONCEPT_KEY]: field2.concept_ref ?? null,
+      [ENVELOPE_CONTENT_KEY]: slotContent(field2, field2.name)
+    } : compactSlot(field2)
   ]));
 }
 function projectConceptComments(descriptor) {
-  return Object.fromEntries(descriptor.fields.map((field) => [
-    field.name,
-    `${CONCEPT_COMMENT_PREFIX}${formatSlotSignature(field)}`
+  return Object.fromEntries(descriptor.fields.map((field2) => [
+    field2.name,
+    `${CONCEPT_COMMENT_PREFIX}${formatSlotSignature(field2)}`
   ]));
 }
-function formatSlotSignature(field) {
-  return `${field.concept_ref ?? ""}${multiplicitySuffix(field)}${presenceSymbol(field.presence)}`;
+function formatSlotSignature(field2) {
+  return `${field2.concept_ref ?? ""}${multiplicitySuffix(field2)}${presenceSymbol(field2.presence)}`;
 }
-function multiplicitySuffix(field) {
-  switch (field.kind) {
+function multiplicitySuffix(field2) {
+  switch (field2.kind) {
     case "list":
-      return field.item_count === void 0 ? "[]" : `[${field.item_count}]`;
+      return field2.item_count === void 0 ? "[]" : `[${field2.item_count}]`;
     case "text":
     case "prose":
     case "date":
@@ -4515,22 +4661,22 @@ function compactValue(node, name) {
 }
 function jsonObject(node) {
   if (node.kind === "object") {
-    const member = node.fields.find((field) => field.name === JSON_CONTENT_KEY);
+    const member = node.fields.find((field2) => field2.name === JSON_CONTENT_KEY);
     if (member !== void 0)
       return projectValue(member, JSON_CONTENT_KEY);
   }
   throw new InputsTemplateError(`A '${NATIVE_PREFIX}${NATIVE_JSON}' node must be an object carrying a '${JSON_CONTENT_KEY}' field, got a '${node.kind}' node`);
 }
-function compactSlot(field) {
-  if (keepsEnvelope(field)) {
+function compactSlot(field2) {
+  if (keepsEnvelope(field2)) {
     return {
-      [ENVELOPE_CONCEPT_KEY]: field.concept_ref ?? null,
-      [ENVELOPE_CONTENT_KEY]: slotContent(field, field.name)
+      [ENVELOPE_CONCEPT_KEY]: field2.concept_ref ?? null,
+      [ENVELOPE_CONTENT_KEY]: slotContent(field2, field2.name)
     };
   }
-  switch (field.kind) {
+  switch (field2.kind) {
     case "list":
-      return repeatElements(field.item_count, () => compactValue(field.item, `${field.name}_item`));
+      return repeatElements(field2.item_count, () => compactValue(field2.item, `${field2.name}_item`));
     case "object":
     case "unknown":
     case "text":
@@ -4542,7 +4688,7 @@ function compactSlot(field) {
     case "image":
     case "audio":
     case "document":
-      return compactValue(field, field.name);
+      return compactValue(field2, field2.name);
   }
 }
 function renderJsonTemplate(template) {
@@ -4632,6 +4778,7 @@ var init_protocol = __esm({
     init_models();
     init_input_form();
     init_intent_hints();
+    init_file_formats();
     init_inputs_template();
     init_toml_emitter();
     init_concept();
@@ -4667,7 +4814,7 @@ function bodyExcerpt(body) {
     return void 0;
   return flat.length > BODY_EXCERPT_LENGTH ? `${flat.slice(0, BODY_EXCERPT_LENGTH)}\u2026` : flat;
 }
-var BODY_EXCERPT_LENGTH, URL_IN_TEXT, URL_USERINFO, ApiResponseError2, RunStillRunningError2, ApiTransportError, BlobUploadError, MalformedBlobsAnswerError;
+var BODY_EXCERPT_LENGTH, URL_IN_TEXT, URL_USERINFO, ApiResponseError2, RunStillRunningError2, RunFailedError2, ApiTransportError, BlobUploadError, MalformedBlobsAnswerError;
 var init_exceptions2 = __esm({
   "node_modules/mthds/dist/runners/api/exceptions.js"() {
     init_exceptions();
@@ -4733,6 +4880,17 @@ Next step: ${step}` : "");
         this.runId = facts.runId;
         this.retryAfterSeconds = facts.retryAfterSeconds;
         this.location = facts.location;
+      }
+    };
+    RunFailedError2 = class extends ProblemError {
+      runId;
+      /** The status the run ended with, such as `FAILED` or `CANCELLED`. */
+      runStatus;
+      constructor(problem, facts) {
+        super(problem);
+        this.name = "RunFailedError";
+        this.runId = facts.runId;
+        this.runStatus = facts.runStatus;
       }
     };
     ApiTransportError = class extends ProblemError {
@@ -5270,10 +5428,10 @@ function parseNumber(ctx, startPtr, startChr, sign, endChr) {
   }
   if (!(state & 1))
     TomlError.x("unfinished numeric value", ctx, startPtr);
-  let str = ctx.s.slice(startPtr, ctx.p);
+  let str2 = ctx.s.slice(startPtr, ctx.p);
   if (hasUnderscores)
-    str = str.replaceAll("_", "");
-  return state > 1 ? parseFloat(str) : parseInteger(ctx, str, 10, startPtr);
+    str2 = str2.replaceAll("_", "");
+  return state > 1 ? parseFloat(str2) : parseInteger(ctx, str2, 10, startPtr);
 }
 function parseIntegerBaseN(ctx, startPtr, base, endChr) {
   let c, underscore = 1;
@@ -5289,15 +5447,15 @@ function parseIntegerBaseN(ctx, startPtr, base, endChr) {
   }
   if (underscore & 1)
     TomlError.x("unfinished numeric value", ctx);
-  let str = ctx.s.slice(startPtr + 2, ctx.p);
+  let str2 = ctx.s.slice(startPtr + 2, ctx.p);
   if (underscore)
-    str = str.replaceAll("_", "");
-  return parseInteger(ctx, str, base, startPtr);
+    str2 = str2.replaceAll("_", "");
+  return parseInteger(ctx, str2, base, startPtr);
 }
-function parseInteger(ctx, str, base, startPtr) {
+function parseInteger(ctx, str2, base, startPtr) {
   if (ctx.bi !== true)
     int: {
-      let val = parseInt(str, base);
+      let val = parseInt(str2, base);
       if (!Number.isSafeInteger(val)) {
         if (ctx.bi)
           break int;
@@ -5305,7 +5463,7 @@ function parseInteger(ctx, str, base, startPtr) {
       }
       return val;
     }
-  return base === 10 ? BigInt(str) : BigInt((base === 2 ? "0b" : base === 8 ? "0o" : "0x") + str);
+  return base === 10 ? BigInt(str2) : BigInt((base === 2 ? "0b" : base === 8 ? "0o" : "0x") + str2);
 }
 function parseDate(ctx, c, endChr) {
   let startPtr = ctx.p++, unsafeSeparator;
@@ -5352,25 +5510,25 @@ function parseTime(ctx, c, endChr) {
   let t = ctx.s.slice(start, ctx.p);
   return readDate(ctx, t, 4, false, start);
 }
-function readDate(ctx, str, type, unsafeDelim, errPtr, temporalSuffix) {
+function readDate(ctx, str2, type, unsafeDelim, errPtr, temporalSuffix) {
   if (ctx.ld) {
-    let date = new TomlDate(str, type, unsafeDelim);
+    let date = new TomlDate(str2, type, unsafeDelim);
     if (!date.isValid())
       TomlError.x("invalid date", ctx, errPtr);
     return date;
   }
   try {
     if (temporalSuffix)
-      str += temporalSuffix;
+      str2 += temporalSuffix;
     switch (type) {
       case 1:
-        return Temporal.ZonedDateTime.from(str);
+        return Temporal.ZonedDateTime.from(str2);
       case 2:
-        return Temporal.PlainDateTime.from(str);
+        return Temporal.PlainDateTime.from(str2);
       case 3:
-        return Temporal.PlainDate.from(str);
+        return Temporal.PlainDate.from(str2);
       case 4:
-        return Temporal.PlainTime.from(str);
+        return Temporal.PlainTime.from(str2);
     }
   } catch (e) {
     TomlError.x(e instanceof Error ? e.message : "" + e, ctx, errPtr);
@@ -5754,7 +5912,7 @@ var init_config = __esm({
     init_environment();
     init_state();
     init_switches();
-    DEFAULT_BASE_URL = "https://api.pipelex.com";
+    DEFAULT_BASE_URL = "http://localhost:8081";
     DEFAULTS = {
       runner: Runners.PIPELEX,
       baseUrl: DEFAULT_BASE_URL,
@@ -5790,7 +5948,7 @@ var init_secrets = __esm({
 var MTHDS_JS_VERSION;
 var init_version = __esm({
   "node_modules/mthds/dist/version.js"() {
-    MTHDS_JS_VERSION = "0.40.0";
+    MTHDS_JS_VERSION = "0.48.1";
   }
 });
 
@@ -6104,6 +6262,54 @@ function isVerdict(value) {
     return true;
   return Array.isArray(value.errors) && value.errors.every(isProblemItem);
 }
+function isRunStatusRead(value) {
+  return isObject(value) && typeof value.status === "string" && value.status !== "";
+}
+function declinesCapability(err, capability) {
+  return err instanceof ApiResponseError2 && err.status === 501 && err.code === "runtime.unsupported" && err.problem.params?.capability === capability;
+}
+function waitableFailure(err) {
+  if (err instanceof ApiTransportError || err instanceof ArtifactLinkError)
+    return 0;
+  if (!(err instanceof ApiResponseError2))
+    return void 0;
+  const passes = err.retry === "yes" || [502, 503, 504].includes(err.status) || err.status === 429 && (err.retry !== "no" || err.code === UNREADABLE_ANSWER_CODE);
+  return passes ? (err.retryAfter ?? 0) * 1e3 : void 0;
+}
+function resultsAdvice(runId) {
+  return `Its results stay on the runtime under that id: read them from GET /v1/runs/${runId}/results rather than run the method again.`;
+}
+function statusAdvice(runId) {
+  return `Read GET /v1/runs/${runId}/status to see where it stands, and its results once it has ended, rather than run the method again.`;
+}
+function stoppedFollowing(runId, ended, err, windowSeconds) {
+  if (err instanceof ProblemError && err.code === "client.follow_failed")
+    return err;
+  const said = (err instanceof ProblemError ? problemSentence(err.problem) : err instanceof Error ? err.message : String(err)).replace(/[.\s]+$/, "");
+  const why = windowSeconds === void 0 ? said : `reads of it kept failing for ${windowSeconds} seconds, the last with: ${said}`;
+  let message;
+  if (ended === "COMPLETED") {
+    message = `Run ${runId} completed, but its output could not be read: ${why}. ${resultsAdvice(runId)}`;
+  } else if (ended !== void 0) {
+    message = `Run ${runId} ended with status ${ended}, but why could not be read: ${why}. Read GET /v1/runs/${runId}/status for its problem rather than run the method again.`;
+  } else {
+    message = `Stopped following run ${runId}: ${why}. The run may still be going on the runtime. ` + statusAdvice(runId);
+  }
+  return followFailed(runId, message, err);
+}
+function followFailed(runId, message, cause) {
+  return new ProblemError(buildProblem("client.follow_failed", { pipeline_run_id: runId }, { pipeline_run_id: runId, extra: { message } }), cause === void 0 ? void 0 : { cause });
+}
+function runFailedError(runId, readStatus, problem) {
+  const named2 = problem.params?.run_status;
+  const runStatus = typeof named2 === "string" && named2 !== "" ? named2 : readStatus;
+  const nested = problem.run_error;
+  const base = isProblem(nested) ? nested : problem;
+  return new RunFailedError2({ ...base, pipeline_run_id: base.pipeline_run_id ?? runId }, { runId, runStatus });
+}
+function sleep(ms) {
+  return new Promise((resolve4) => setTimeout(resolve4, ms));
+}
 function isModelDeck(value) {
   return isObject(value) && Array.isArray(value.models);
 }
@@ -6198,7 +6404,7 @@ function withValidateMarkdownRender(render) {
   formats.add(VALIDATE_MARKDOWN_RENDER_FORMAT);
   return [...formats];
 }
-var DEFAULT_API_BASE_URL, API_PREFIX, SENDABLE_API_KEY, DEFAULT_REQUEST_TIMEOUT_MS, POLL_REQUEST_TIMEOUT_MS, METHOD_REF_FETCH_TIMEOUT_MS, VALIDATE_MARKDOWN_RENDER_FORMAT, BLOB_UPLOAD_TIMEOUT_MS, BLOB_UPLOAD_CONCURRENCY, SHA256_HEX, HANDSHAKE_TTL_MS, PACKAGE_INVALID_CODE, BLOBS_MISSING_CODE, METHOD_TREE_TOO_LARGE_CODE, METHOD_TREE_TOO_LARGE_ERROR_TYPE, MthdsApiClient, RESERVED_REQUEST_KEYS;
+var DEFAULT_API_BASE_URL, NO_BASE_URL_FOR_KEY_MESSAGE, API_PREFIX, SENDABLE_API_KEY, DEFAULT_REQUEST_TIMEOUT_MS, POLL_REQUEST_TIMEOUT_MS, METHOD_REF_FETCH_TIMEOUT_MS, VALIDATE_MARKDOWN_RENDER_FORMAT, BLOB_UPLOAD_TIMEOUT_MS, BLOB_UPLOAD_CONCURRENCY, SHA256_HEX, HOSTED_IMPLEMENTATION, SYNCHRONOUS_EXECUTION_CAPABILITY, RUN_POLL_INTERVAL_MS, RUN_POLL_MAX_INTERVAL_MS, FOLLOW_FAILURE_WINDOW_MS, MAX_INCOMPLETE_READS, TERMINAL_RUN_STATUSES, RUN_FAILED_CODE, RUN_NOT_FINISHED_CODE, ArtifactLinkError, HANDSHAKE_TTL_MS, PACKAGE_INVALID_CODE, BLOBS_MISSING_CODE, METHOD_TREE_TOO_LARGE_CODE, METHOD_TREE_TOO_LARGE_ERROR_TYPE, MthdsApiClient, UNREADABLE_ANSWER_CODE, RESERVED_REQUEST_KEYS;
 var init_client = __esm({
   "node_modules/mthds/dist/runners/api/client.js"() {
     init_types();
@@ -6213,7 +6419,8 @@ var init_client = __esm({
     init_options();
     init_user_agent();
     init_tree_sending();
-    DEFAULT_API_BASE_URL = "https://api.pipelex.com";
+    DEFAULT_API_BASE_URL = DEFAULT_BASE_URL;
+    NO_BASE_URL_FOR_KEY_MESSAGE = `An API key is set but no base URL is, and the key is not sent to the default (${DEFAULT_API_BASE_URL}). Set MTHDS_BASE_URL (or baseUrl) to the runner the key belongs to, for example https://api.pipelex.com, or http://localhost:8081 for a local runner.`;
     API_PREFIX = "v1";
     SENDABLE_API_KEY = /^[!-~]+$/;
     DEFAULT_REQUEST_TIMEOUT_MS = 12e5;
@@ -6223,6 +6430,27 @@ var init_client = __esm({
     BLOB_UPLOAD_TIMEOUT_MS = 3e5;
     BLOB_UPLOAD_CONCURRENCY = 4;
     SHA256_HEX = /^[0-9a-f]{64}$/;
+    HOSTED_IMPLEMENTATION = "pipelex-hosted";
+    SYNCHRONOUS_EXECUTION_CAPABILITY = "synchronous execution";
+    RUN_POLL_INTERVAL_MS = 2e3;
+    RUN_POLL_MAX_INTERVAL_MS = 3e4;
+    FOLLOW_FAILURE_WINDOW_MS = 12e4;
+    MAX_INCOMPLETE_READS = 3;
+    TERMINAL_RUN_STATUSES = /* @__PURE__ */ new Set([
+      "COMPLETED",
+      "FAILED",
+      "CANCELLED",
+      "TERMINATED",
+      "TIMED_OUT"
+    ]);
+    RUN_FAILED_CODE = "run.failed";
+    RUN_NOT_FINISHED_CODE = "run.not_finished";
+    ArtifactLinkError = class extends Error {
+      constructor(message) {
+        super(message);
+        this.name = "ArtifactLinkError";
+      }
+    };
     HANDSHAKE_TTL_MS = 5 * 6e4;
     PACKAGE_INVALID_CODE = "method.package_invalid";
     BLOBS_MISSING_CODE = "request.blobs_missing";
@@ -6249,7 +6477,11 @@ var init_client = __esm({
             message: "The API key holds a character an HTTP header cannot carry, such as a line break or a space at its end. Set it to the key alone."
           });
         }
-        const normalizedBaseUrl = (options.baseUrl ?? process.env.MTHDS_BASE_URL ?? DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+        const chosenBaseUrl = options.baseUrl ?? process.env.MTHDS_BASE_URL;
+        if (this.apiKey && chosenBaseUrl == null) {
+          throw problemError("client.not_configured", { setting: "base_url" }, { message: NO_BASE_URL_FOR_KEY_MESSAGE });
+        }
+        const normalizedBaseUrl = (chosenBaseUrl ?? DEFAULT_API_BASE_URL).replace(/\/+$/, "");
         if (!isValidBaseUrl(normalizedBaseUrl)) {
           throw problemError("client.not_configured", { setting: "base_url" }, {
             message: `Invalid API base URL "${maskUrlCredentials(normalizedBaseUrl)}": must be host-only (http/https, no path, query, fragment, or credentials). Endpoints compose as {base}/v1/{endpoint}.`
@@ -6470,6 +6702,229 @@ var init_client = __esm({
         const route = this.route("POST", "start", POLL_REQUEST_TIMEOUT_MS, true);
         const res = await this.postMethodRequest(route, options, (files) => runRequestBody(options, files, extensions));
         return this.readResult(route, res, isRunResultStart);
+      }
+      // ── Running and waiting, on any runner ─────────────────────────────
+      /**
+       * Run a method and wait for its result, on whichever runner the client is configured with, and
+       * return it in the shape `execute` returns:
+       *
+       * - **The Pipelex Hosted API** (the `/v1/version` handshake names `pipelex-hosted`): the run is
+       *   started with `POST /v1/start`, `wait.onStarted` is told its id, its status is read
+       *   (`GET /v1/runs/{id}/status`) until it ends, and its results (`GET /v1/runs/{id}/results`) are
+       *   read into `pipe_output`. The blocking execute is never tried there: the hosted API declines
+       *   it, and its gateway cuts a blocking call at about 30 seconds.
+       * - **Any other runner**: the blocking `POST /v1/execute`. When the runner declines it with a
+       *   `501` `runtime.unsupported` naming `synchronous execution`, which it answers before any run
+       *   exists, the run is started and followed as on the hosted API.
+       *
+       * A start declined with a `501` `runtime.unsupported` naming `asynchronous execution`, as an open
+       * runner on direct orchestration answers, is thrown as it is. A run that ends without a result
+       * throws `RunFailedError` carrying the run's own problem. Once the run is started, every other
+       * failure throws `client.follow_failed` naming the run, its cause the original error: a wait that
+       * outlasts `wait.timeoutMs`, reads that kept failing for `FOLLOW_FAILURE_WINDOW_MS`, a refusal
+       * that will not pass, and a completed run whose output cannot be read. A run is never started a
+       * second time. A handshake that got no answer is thrown and no run is sent;
+       * one that answered no usable version reads as a runner that is not the hosted API.
+       */
+      async runAndWait(options, wait = {}) {
+        assertOneMethodSource(options);
+        assertRunnable(options, buildExtensions(options.extra), "runAndWait");
+        if (await this.isHostedTarget())
+          return this.startAndFollow(options, wait);
+        try {
+          return await this.execute(options);
+        } catch (err) {
+          if (!declinesCapability(err, SYNCHRONOUS_EXECUTION_CAPABILITY))
+            throw err;
+          return this.startAndFollow(options, wait);
+        }
+      }
+      /**
+       * Whether the handshake names the Pipelex Hosted API. A handshake that got no answer is thrown,
+       * since a run sent to a host that did not answer would wait a second time for the same silence;
+       * any answer that is no usable version reads as another runner.
+       */
+      async isHostedTarget() {
+        let version;
+        try {
+          version = await this.handshake();
+        } catch (err) {
+          if (err instanceof ApiTransportError)
+            throw err;
+          return false;
+        }
+        return version.implementation === HOSTED_IMPLEMENTATION;
+      }
+      /** Start the run, tell the caller its id, and follow it until it ends. */
+      async startAndFollow(options, wait) {
+        const { pipeline_run_id: runId } = await this.start(options);
+        wait.onStarted?.(runId);
+        return this.followRun(runId, wait);
+      }
+      /**
+       * Read a started run's status until it ends, then its results, until they are read. Once a
+       * terminal status is seen, only the results are read, so a status read can no longer hide a
+       * results read that keeps failing. A failed read whose fault may pass (`waitableFailure`) is
+       * waited out at the pace its answer's `Retry-After` asks for, capped at
+       * `RUN_POLL_MAX_INTERVAL_MS`, for up to `FOLLOW_FAILURE_WINDOW_MS` in a row; any other failure,
+       * and one that outlasts that window or the wait's deadline, throws `client.follow_failed` naming
+       * the run (`stoppedFollowing`). A completed run whose results hold no working memory is read
+       * again up to `MAX_INCOMPLETE_READS` times before it is reported missing.
+       */
+      async followRun(runId, wait) {
+        const intervalMs = wait.pollIntervalMs ?? RUN_POLL_INTERVAL_MS;
+        const timeoutMs = wait.timeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
+        const deadline = Date.now() + timeoutMs;
+        const paceOf = (retryAfterMs) => Math.max(intervalMs, Math.min(retryAfterMs, RUN_POLL_MAX_INTERVAL_MS));
+        let lastStatus;
+        let ended;
+        let failingSince;
+        let lastFailure;
+        let incompleteReads = 0;
+        for (; ; ) {
+          let pauseMs = intervalMs;
+          try {
+            if (ended === void 0) {
+              const read = await this.readRunStatus(runId);
+              failingSince = void 0;
+              lastFailure = void 0;
+              pauseMs = paceOf(read.retryAfterMs);
+              if (read.status !== lastStatus) {
+                lastStatus = read.status;
+                wait.onStatus?.(read.status);
+              }
+              if (TERMINAL_RUN_STATUSES.has(read.status))
+                ended = read.status;
+            }
+            if (ended !== void 0) {
+              const results = await this.readRunResults(runId, ended);
+              failingSince = void 0;
+              lastFailure = void 0;
+              if (results.state === "completed")
+                return results.result;
+              if (results.state === "incomplete") {
+                if (incompleteReads >= MAX_INCOMPLETE_READS) {
+                  throw followFailed(runId, `Run ${runId} completed, but its working memory was not found in its results, so it has no output to print. ${resultsAdvice(runId)}`);
+                }
+                incompleteReads += 1;
+              }
+            }
+          } catch (err) {
+            if (err instanceof RunFailedError2)
+              throw err;
+            const retryAfterMs = waitableFailure(err);
+            if (retryAfterMs === void 0)
+              throw stoppedFollowing(runId, ended, err);
+            failingSince ??= Date.now();
+            lastFailure = err;
+            if (Date.now() - failingSince >= FOLLOW_FAILURE_WINDOW_MS) {
+              throw stoppedFollowing(runId, ended, err, FOLLOW_FAILURE_WINDOW_MS / 1e3);
+            }
+            pauseMs = paceOf(retryAfterMs);
+          }
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) {
+            if (lastFailure !== void 0)
+              throw stoppedFollowing(runId, ended, lastFailure);
+            throw followFailed(runId, ended === void 0 ? `Stopped following run ${runId} after ${timeoutMs / 1e3} seconds: it has not ended, and it may still be going on the runtime. ${statusAdvice(runId)}` : `Run ${runId} ended with status ${ended}, but its results were not ready within ${timeoutMs / 1e3} seconds. ${resultsAdvice(runId)}`);
+          }
+          await sleep(Math.min(pauseMs, remaining));
+        }
+      }
+      /**
+       * A run's status — `GET /v1/runs/{id}/status`, a hosted run route — and the wait its
+       * `Retry-After` asks for, in milliseconds, `0` when it asks for none.
+       */
+      async readRunStatus(runId) {
+        const route = this.route("GET", `runs/${encodeURIComponent(runId)}/status`, POLL_REQUEST_TIMEOUT_MS);
+        const res = await this.send(route);
+        const run = this.readResult(route, res, isRunStatusRead);
+        return { status: run.status, retryAfterMs: (retryAfterSeconds(res.headers) ?? 0) * 1e3 };
+      }
+      /**
+       * A run's results — `GET /v1/runs/{id}/results`, a hosted run route. A `202` and a
+       * `409 run.not_finished` read as a run still going; a `409 run.failed` throws `RunFailedError`;
+       * a `200` is the result; any other answer, a `503` included, is a refused read.
+       */
+      async readRunResults(runId, runStatus) {
+        const route = this.route("GET", `runs/${encodeURIComponent(runId)}/results`, POLL_REQUEST_TIMEOUT_MS);
+        const res = await this.send(route);
+        if (res.status === 202)
+          return { state: "running" };
+        if (res.status === 409) {
+          const problem = readProblemBody(res.body);
+          if (problem?.code === RUN_NOT_FINISHED_CODE)
+            return { state: "running" };
+          if (problem?.code === RUN_FAILED_CODE)
+            throw runFailedError(runId, runStatus, problem);
+        }
+        const body = this.readResult(route, res, isObject);
+        return this.completedRunResult(runId, body);
+      }
+      /**
+       * A completed run's results in the shape `execute` returns: the working memory as `pipe_output`,
+       * beside the run's id, and every other artifact of the results, the main stuff, the graph and
+       * the usage among them, as the result's extension fields. A working memory the read handed back
+       * by reference, because inline it would have taken the body past the gateway's limit, is fetched
+       * from its signed link. A read that found no working memory at all is `incomplete`.
+       */
+      async completedRunResult(runId, body) {
+        const { working_memory: inlineMemory, artifact_links: rawLinks, ...artifacts } = body;
+        delete artifacts.pipeline_run_id;
+        delete artifacts.pipe_output;
+        const links = isObject(rawLinks) ? { ...rawLinks } : void 0;
+        let workingMemory = inlineMemory ?? null;
+        const memoryLink = links?.working_memory;
+        if (workingMemory === null && isObject(memoryLink) && typeof memoryLink.url === "string") {
+          workingMemory = await this.fetchArtifactLink(runId, "working memory", memoryLink.url);
+          delete links.working_memory;
+        }
+        if (workingMemory === null)
+          return { state: "incomplete" };
+        const result = {
+          ...artifacts,
+          ...links !== void 0 && Object.keys(links).length > 0 ? { artifact_links: links } : {},
+          pipeline_run_id: runId,
+          pipe_output: {
+            working_memory: workingMemory,
+            pipeline_run_id: runId
+          }
+        };
+        return { state: "completed", result };
+      }
+      /**
+       * One result artifact fetched from the signed link a results read handed back: a plain `GET`
+       * with no credential, since the link authorizes itself and points at an object store rather than
+       * the API. Every fault throws `ArtifactLinkError`, which a follow waits out, since the next
+       * results read signs a fresh link. No error quotes the link, a bearer capability; only its host.
+       */
+      async fetchArtifactLink(runId, artifact, url) {
+        let host;
+        try {
+          host = new URL(url).host;
+        } catch {
+          throw new ArtifactLinkError(`the link to run ${runId}'s ${artifact} is not a URL`);
+        }
+        const failed = (why) => new ArtifactLinkError(`run ${runId}'s ${artifact}, handed back by a signed link, could not be downloaded from ${host} (${why})`);
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), BLOB_UPLOAD_TIMEOUT_MS);
+        let status;
+        let text;
+        try {
+          const response = await fetch(url, { method: "GET", signal: controller.signal });
+          status = response.status;
+          text = await response.text();
+        } catch (err) {
+          throw failed(controller.signal.aborted ? "timed out" : networkErrorCode(err) ?? "network error");
+        } finally {
+          clearTimeout(timer);
+        }
+        if (status < 200 || status >= 300)
+          throw failed(`it answered ${status}`);
+        const reading = parseResultBody(text);
+        if (!reading.ok)
+          throw failed("its body is not JSON");
+        return reading.value;
       }
       /**
        * Parse, validate, and dry-run a method — `POST /v1/validate`.
@@ -6794,7 +7249,8 @@ var init_client = __esm({
        * method that does not load comes back as `is_valid: false` with its `errors`, problem items,
        * never as a throw. Only a no-verdict condition throws an `ApiResponseError`: a malformed
        * selector, a tree the runner refuses and a refused pipe selection are `422`s (a selection
-       * refusal is coded by one of `PIPE_SELECTION_CODES`), a registry-form `method_ref` is a `501`,
+       * refusal is coded by one of `PIPE_SELECTION_CODES`, and a manifest's `main_pipe` that gives no
+       * single pipe by a `method.*` code), a registry-form `method_ref` is a `501`,
        * and an artifact that cannot be derived is a `500`.
        *
        * The selector XOR between the tree, `method_ref` and `method_id` is the server's
@@ -6817,6 +7273,7 @@ var init_client = __esm({
         return this.readResult(route, res, isVerdict);
       }
     };
+    UNREADABLE_ANSWER_CODE = "client.response_unreadable";
     RESERVED_REQUEST_KEYS = /* @__PURE__ */ new Set([
       "pipe_code",
       "files",
@@ -10360,10 +10817,2216 @@ var init_method_tree = __esm({
   }
 });
 
+// node_modules/mthds/dist/readings/outcome-order.js
+function stringEnd(content, start) {
+  const quote = content[start];
+  const multiline = content.startsWith(quote.repeat(3), start);
+  const closing = multiline ? quote.repeat(3) : quote;
+  let at = start + closing.length;
+  while (at < content.length && !content.startsWith(closing, at)) {
+    at += quote === '"' && content[at] === "\\" ? 2 : 1;
+  }
+  at += closing.length;
+  for (let own = 0; multiline && own < 2 && content[at] === quote; own += 1)
+    at += 1;
+  return Math.min(at, content.length);
+}
+function spelledName(part) {
+  if (part[0] !== '"' && part[0] !== "'")
+    return part;
+  if (part[0] === "'" || !part.includes("\\"))
+    return part.slice(1, -1);
+  return String(parse(`name = ${part}`).name);
+}
+function keyParts(content) {
+  const parts = [];
+  const open2 = [];
+  let inKey = true;
+  let at = 0;
+  while (at < content.length) {
+    const char = content[at];
+    if (char === "#") {
+      const newline = content.indexOf("\n", at);
+      at = newline === -1 ? content.length : newline;
+      continue;
+    }
+    if (char === '"' || char === "'" || !DELIMITERS.has(char)) {
+      const start = at;
+      if (char === '"' || char === "'")
+        at = stringEnd(content, at);
+      else
+        while (at < content.length && !DELIMITERS.has(content[at]))
+          at += 1;
+      if (inKey)
+        parts.push({ start, end: at, name: spelledName(content.slice(start, at)) });
+      continue;
+    }
+    if (char === "=")
+      inKey = false;
+    else if (char === "\n" && open2.length === 0)
+      inKey = true;
+    else if (char === "{") {
+      open2.push(char);
+      inKey = true;
+    } else if (char === "[") {
+      if (!inKey)
+        open2.push(char);
+    } else if (char === "}" || char === "]") {
+      if (open2.length > 0) {
+        open2.pop();
+        inKey = false;
+      }
+    } else if (char === ",")
+      inKey = open2.at(-1) === "{";
+    at += 1;
+  }
+  return parts;
+}
+function withIndexKeysRenamed(content) {
+  const parts = keyParts(content);
+  const taken = new Set(parts.map(({ name }) => RENAMED_LIKE.exec(name)?.[1]));
+  let free = 0;
+  while (taken.has(String(free)))
+    free += 1;
+  const prefix = `index${free}_`;
+  const pieces = [];
+  let copied = 0;
+  for (const { start, end, name } of parts) {
+    if (!INDEX_LIKE.test(name))
+      continue;
+    pieces.push(content.slice(copied, start), prefix, name);
+    copied = end;
+  }
+  pieces.push(content.slice(copied));
+  return { text: pieces.join(""), prefix };
+}
+function tableIn(parent, key) {
+  if (typeof parent !== "object" || parent === null || !Object.hasOwn(parent, key)) {
+    return void 0;
+  }
+  const value = parent[key];
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? value : void 0;
+}
+function outcomeOrderReader(content) {
+  let renamed;
+  const read = () => {
+    try {
+      const { text, prefix } = withIndexKeysRenamed(content);
+      return { pipes: tableIn(parse(text), "pipe"), prefix };
+    } catch {
+      return { pipes: void 0, prefix: "" };
+    }
+  };
+  return (pipeCode, keys) => {
+    if (keys.length < 2 || !keys.some((key) => INDEX_LIKE.test(key)))
+      return [...keys];
+    renamed ??= read();
+    const { pipes, prefix } = renamed;
+    const code = INDEX_LIKE.test(pipeCode) ? `${prefix}${pipeCode}` : pipeCode;
+    const outcomes = tableIn(tableIn(pipes, code), "outcomes");
+    if (outcomes === void 0)
+      return [...keys];
+    const given = new Set(keys);
+    const declared = Object.keys(outcomes).map((key) => key.startsWith(prefix) ? key.slice(prefix.length) : key).filter((key) => given.has(key));
+    return [.../* @__PURE__ */ new Set([...declared, ...keys])];
+  };
+}
+var INDEX_LIKE, RENAMED_LIKE, DELIMITERS;
+var init_outcome_order = __esm({
+  "node_modules/mthds/dist/readings/outcome-order.js"() {
+    init_dist();
+    INDEX_LIKE = /^(?:0|[1-9][0-9]{0,9})$/;
+    RENAMED_LIKE = /^index([0-9]+)_/;
+    DELIMITERS = new Set(`\uFEFF 	\r
+.=,#"'[]{}`);
+  }
+});
+
+// node_modules/mthds/dist/readings/bundles.js
+function isNativeCode(code) {
+  return NATIVE_CODES.has(code);
+}
+function isPlainObject2(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function str(value) {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+function readHints(raw) {
+  const hints = {};
+  if (!isPlainObject2(raw))
+    return hints;
+  for (const [key, word] of Object.entries(raw)) {
+    if (typeof word === "string")
+      hints[key] = word;
+  }
+  return hints;
+}
+function parseConceptRef(raw) {
+  if (typeof raw !== "string")
+    return null;
+  const match = CONCEPT_REF.exec(raw.trim());
+  if (!match)
+    return null;
+  const [, alias, domain, code, multiplicity] = match;
+  return {
+    alias: alias ?? null,
+    domain: domain ?? null,
+    code,
+    multiplicity: multiplicity === void 0 ? null : multiplicity === "" ? true : Number.parseInt(multiplicity, 10)
+  };
+}
+function resolveConcept(parts, domain, declared) {
+  if (parts.alias !== null) {
+    return `${parts.alias}->${parts.domain === null ? "" : `${parts.domain}.`}${parts.code}`;
+  }
+  if (parts.domain !== null)
+    return `${parts.domain}.${parts.code}`;
+  if (!declared.has(parts.code) && isNativeCode(parts.code))
+    return `${NATIVE_DOMAIN}.${parts.code}`;
+  return `${domain}.${parts.code}`;
+}
+function readSlot(raw, domain, declared) {
+  const table = isPlainObject2(raw) ? raw : null;
+  const parts = parseConceptRef(table ? table.concept : raw);
+  if (parts === null)
+    return null;
+  return {
+    concept: resolveConcept(parts, domain, declared),
+    multiplicity: parts.multiplicity,
+    hints: table ? readHints(table.hints) : {}
+  };
+}
+function readConcepts(raw, domain, diagnostics) {
+  const concepts = /* @__PURE__ */ new Map();
+  if (raw === void 0)
+    return concepts;
+  if (!isPlainObject2(raw)) {
+    diagnostics.push({
+      severity: "warning",
+      code: "invalid-bundle-shape",
+      message: "the concept section is not a table",
+      path: "concept"
+    });
+    return concepts;
+  }
+  const declared = new Set(Object.keys(raw));
+  for (const [code, entry] of Object.entries(raw)) {
+    if (typeof entry === "string") {
+      concepts.set(code, {
+        domain,
+        code,
+        refines: null,
+        structure: null,
+        declaresStructure: false,
+        hints: {}
+      });
+      continue;
+    }
+    if (!isPlainObject2(entry)) {
+      diagnostics.push({
+        severity: "warning",
+        code: "invalid-concept-entry",
+        message: `concept "${code}" is neither a table nor a description`,
+        path: `concept.${code}`
+      });
+      continue;
+    }
+    const refinesParts = parseConceptRef(entry.refines);
+    const structure = isPlainObject2(entry.structure) ? Object.entries(entry.structure).flatMap(([name, spec]) => {
+      if (typeof spec === "string") {
+        return [
+          {
+            name,
+            type: "text",
+            conceptRef: null,
+            itemType: null,
+            hasChoices: false,
+            hints: {}
+          }
+        ];
+      }
+      if (!isPlainObject2(spec))
+        return [];
+      const type = str(spec.type);
+      const refParts = parseConceptRef(type === "list" ? spec.item_concept_ref : spec.concept_ref);
+      return [
+        {
+          name,
+          type,
+          conceptRef: refParts ? resolveConcept(refParts, domain, declared) : null,
+          itemType: str(spec.item_type),
+          hasChoices: Array.isArray(spec.choices),
+          hints: readHints(spec.hints)
+        }
+      ];
+    }) : null;
+    concepts.set(code, {
+      domain,
+      code,
+      refines: refinesParts ? resolveConcept(refinesParts, domain, declared) : null,
+      structure,
+      declaresStructure: entry.structure !== void 0,
+      hints: readHints(entry.hints)
+    });
+  }
+  return concepts;
+}
+function readSubPipe(raw, index, path2, diagnostics) {
+  const pipe = str(raw.pipe);
+  if (pipe === null)
+    return null;
+  const over = str(raw.batch_over);
+  const as = str(raw.batch_as);
+  if (over === null !== (as === null)) {
+    diagnostics.push({
+      severity: "warning",
+      code: "invalid-batch-step",
+      message: `${path2} states ${over === null ? "batch_as without batch_over" : "batch_over without batch_as"}; it is read as a step that does not batch`,
+      path: path2
+    });
+  }
+  return {
+    index,
+    pipe,
+    result: str(raw.result),
+    batch: over !== null && as !== null ? { over, as } : null
+  };
+}
+function readSteps(raw, pipePath, diagnostics) {
+  if (!Array.isArray(raw))
+    return [];
+  const steps = [];
+  const dropped = (index, why) => diagnostics.push({
+    severity: "warning",
+    code: "invalid-step",
+    message: `${pipePath}.steps[${index}] ${why}; it has no site, and the steps after it keep their numbers`,
+    path: `${pipePath}.steps[${index}]`
+  });
+  for (const [index, entry] of raw.entries()) {
+    if (!isPlainObject2(entry)) {
+      dropped(index, "is not a table");
+      continue;
+    }
+    if (entry.from !== void 0) {
+      const from = str(entry.from);
+      const result = str(entry.result);
+      if (entry.pipe === void 0 && from !== null && BINDING_PATH.test(from) && result !== null && PLAIN_NAME.test(result)) {
+        steps.push({ kind: "binding", index, from, result });
+      } else {
+        dropped(index, "is a binding step that is not valid");
+      }
+      continue;
+    }
+    const step = readSubPipe(entry, index, `${pipePath}.steps[${index}]`, diagnostics);
+    if (step !== null)
+      steps.push({ kind: "pipe", ...step });
+    else
+      dropped(index, "names no pipe");
+  }
+  return steps;
+}
+function readBranches(raw, pipePath, diagnostics) {
+  if (!Array.isArray(raw))
+    return [];
+  const branches = [];
+  for (const [index, entry] of raw.entries()) {
+    const path2 = `${pipePath}.branches[${index}]`;
+    const branch = isPlainObject2(entry) && entry.from === void 0 ? readSubPipe(entry, index, path2, diagnostics) : null;
+    if (branch !== null)
+      branches.push(branch);
+    else
+      diagnostics.push({
+        severity: "warning",
+        code: "invalid-step",
+        message: `${path2} is not a pipe step; it has no site, and the branches after it keep their numbers`,
+        path: path2
+      });
+  }
+  return branches;
+}
+function readPipe(code, raw, domain, declared, diagnostics, outcomeOrder) {
+  let type = str(raw.type);
+  if (type === null) {
+    if (raw.output === void 0 || !Object.keys(raw).every((key) => SIGNATURE_KEYS.has(key))) {
+      diagnostics.push({
+        severity: "warning",
+        code: "unknown-pipe-type",
+        message: `pipe "${code}" states no type`,
+        path: `pipe.${code}`
+      });
+      return null;
+    }
+    type = "PipeSignature";
+  }
+  const inputs = [];
+  if (isPlainObject2(raw.inputs)) {
+    for (const [name, slotRaw] of Object.entries(raw.inputs)) {
+      const slot = readSlot(slotRaw, domain, declared);
+      if (slot !== null)
+        inputs.push([name, slot]);
+      else
+        diagnostics.push({
+          severity: "warning",
+          code: "invalid-concept-ref",
+          message: `pipe "${code}": input "${name}" names no concept that can be read`,
+          path: `pipe.${code}.inputs.${name}`
+        });
+    }
+  }
+  const outcomes = [];
+  if (isPlainObject2(raw.outcomes)) {
+    const table = raw.outcomes;
+    for (const key of outcomeOrder(code, Object.keys(table))) {
+      const value = table[key];
+      const target = isPlainObject2(value) ? str(value.pipe) : str(value);
+      if (target !== null)
+        outcomes.push([key, target]);
+    }
+  }
+  const defaultOutcome = isPlainObject2(raw.default_outcome) ? str(raw.default_outcome.pipe) : str(raw.default_outcome);
+  const expression = str(raw.expression);
+  const template = str(raw.expression_template);
+  return {
+    domain,
+    code,
+    type,
+    inputs,
+    output: readSlot(raw.output, domain, declared),
+    hints: readHints(raw.hints),
+    steps: type === "PipeSequence" ? readSteps(raw.steps, `pipe.${code}`, diagnostics) : [],
+    branches: type === "PipeParallel" ? readBranches(raw.branches, `pipe.${code}`, diagnostics) : [],
+    addEachOutput: raw.add_each_output === true,
+    outcomes,
+    defaultOutcome,
+    expression: expression ?? template ?? "",
+    expressionField: expression === null && template !== null ? "expression_template" : "expression",
+    aliasFromExpression: str(raw.add_alias_from_expression_to),
+    branchPipe: str(raw.branch_pipe_code),
+    listName: str(raw.input_list_name),
+    itemName: str(raw.input_item_name)
+  };
+}
+function bundleName(text, index) {
+  return typeof text === "string" ? `bundle ${index + 1}` : text.name;
+}
+function tomlErrorSummary(error) {
+  if (!(error instanceof TomlError))
+    return "it is not valid TOML";
+  const summary = error.message.split(/\r?\n/, 1)[0].trim();
+  return `${summary} (line ${error.line}, column ${error.column})`;
+}
+function readMethodDecls(bundles, diagnostics) {
+  const domains = /* @__PURE__ */ new Map();
+  let firstDomain = null;
+  const mainPipeDeclarations = [];
+  const read = [];
+  bundles.forEach((text, index) => {
+    const name = bundleName(text, index);
+    let root;
+    try {
+      root = parse(typeof text === "string" ? text : text.content);
+    } catch (error) {
+      diagnostics.push({
+        severity: "error",
+        code: "toml-parse-error",
+        message: `${name}: ${tomlErrorSummary(error)}`
+      });
+      return;
+    }
+    const domain = str(root.domain);
+    if (domain === null) {
+      diagnostics.push({
+        severity: "warning",
+        code: "missing-domain",
+        message: `${name} declares no domain; it is skipped`
+      });
+      return;
+    }
+    if (root.pipe !== void 0 && !isPlainObject2(root.pipe)) {
+      diagnostics.push({
+        severity: "warning",
+        code: "invalid-bundle-shape",
+        message: `${name}: the pipe section is not a table; it is skipped`,
+        path: "pipe"
+      });
+      return;
+    }
+    firstDomain ??= domain;
+    read.push({ domain, pipeCodes: new Set(Object.keys(root.pipe ?? {})) });
+    const declaredPipe = str(root.main_pipe);
+    if (declaredPipe !== null)
+      mainPipeDeclarations.push({ ref: declaredPipe, domain });
+    const decls = domains.get(domain) ?? { domain, concepts: /* @__PURE__ */ new Map(), pipes: /* @__PURE__ */ new Map() };
+    domains.set(domain, decls);
+    const concepts = readConcepts(root.concept, domain, diagnostics);
+    const declared = new Set(concepts.keys());
+    for (const [code, concept] of concepts) {
+      if (decls.concepts.has(code)) {
+        diagnostics.push({
+          severity: "warning",
+          code: "duplicate-concept",
+          message: `concept "${domain}.${code}" is declared more than once; the first declaration is read`,
+          path: `concept.${code}`
+        });
+      } else {
+        decls.concepts.set(code, concept);
+      }
+    }
+    const outcomeOrder = outcomeOrderReader(typeof text === "string" ? text : text.content);
+    for (const [code, entry] of Object.entries(root.pipe ?? {})) {
+      if (!isPlainObject2(entry))
+        continue;
+      const pipe = readPipe(code, entry, domain, declared, diagnostics, outcomeOrder);
+      if (pipe === null)
+        continue;
+      const existing = decls.pipes.get(code);
+      if (existing === void 0) {
+        decls.pipes.set(code, pipe);
+      } else if (existing.type === "PipeSignature" && pipe.type !== "PipeSignature") {
+        decls.pipes.set(code, pipe);
+      } else if (existing.type === pipe.type || pipe.type !== "PipeSignature") {
+        diagnostics.push({
+          severity: "warning",
+          code: "duplicate-pipe",
+          message: `pipe "${domain}.${code}" is declared more than once; the first declaration is read`,
+          path: `pipe.${code}`
+        });
+      }
+    }
+  });
+  return { domains, firstDomain, mainPipeDeclarations, bundles: read };
+}
+var NATIVE_DOMAIN, NATIVE_CODES, CONCEPT_REF, BINDING_PATH, PLAIN_NAME, SIGNATURE_KEYS;
+var init_bundles = __esm({
+  "node_modules/mthds/dist/readings/bundles.js"() {
+    init_dist();
+    init_outcome_order();
+    NATIVE_DOMAIN = "native";
+    NATIVE_CODES = /* @__PURE__ */ new Set([
+      "Dynamic",
+      "Text",
+      "Image",
+      "Document",
+      "Audio",
+      "Transcript",
+      "TranscriptSegment",
+      "Html",
+      "TextAndImages",
+      "Number",
+      "YesNo",
+      "Choice",
+      "Rating",
+      "Date",
+      "Time",
+      "Page",
+      "JSON",
+      "SearchResult",
+      "Anything",
+      "Composite"
+    ]);
+    CONCEPT_REF = /^(?:([a-z][a-z0-9_]*)->)?(?:([A-Za-z0-9_][A-Za-z0-9_.]*)\.)?([A-Za-z0-9_]+)(?:\[(\d*)\])?([?!])?$/;
+    BINDING_PATH = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
+    PLAIN_NAME = /^[a-z][a-z0-9_]*$/;
+    SIGNATURE_KEYS = /* @__PURE__ */ new Set([
+      "description",
+      "inputs",
+      "output",
+      "activity",
+      "action",
+      "hints",
+      "signature_for"
+    ]);
+  }
+});
+
+// node_modules/mthds/dist/readings/manifest.js
+function exportingDomains(exports, code) {
+  const domains = [];
+  const pending = [{ table: exports, prefix: "" }];
+  for (let next = pending.pop(); next !== void 0; next = pending.pop()) {
+    if (!isTable2(next.table))
+      continue;
+    const children = [];
+    for (const [key, value] of Object.entries(next.table)) {
+      if (!isTable2(value))
+        continue;
+      const domain = next.prefix === "" ? key : `${next.prefix}.${key}`;
+      const pipes = value["pipes"];
+      if (Array.isArray(pipes) && pipes.includes(code))
+        domains.push(domain);
+      children.push({ table: value, prefix: domain });
+    }
+    for (let index = children.length - 1; index >= 0; index -= 1)
+      pending.push(children[index]);
+  }
+  return domains;
+}
+function manifestMainPipe(manifestToml, decls) {
+  let manifest;
+  try {
+    manifest = parse(manifestToml);
+  } catch (error) {
+    return noEntry("error", "invalid-manifest", `${MANIFEST} cannot be read: ${tomlErrorSummary(error)}; the method has no main pipe`);
+  }
+  const pkg = manifest["package"];
+  if (pkg !== void 0 && !isTable2(pkg))
+    return noEntry("error", "invalid-manifest", `${MANIFEST}'s [package] is not a table; the method has no main pipe`);
+  const mainPipe = pkg?.["main_pipe"];
+  if (mainPipe === void 0)
+    return noEntry("warning", "missing-main-pipe", `${MANIFEST} declares no main_pipe, so the method has no pipe to start at; every pipe reads as the main pipe of a method of its own`);
+  if (typeof mainPipe !== "string")
+    return noEntry("error", "invalid-manifest", `${MANIFEST}'s main_pipe is not a string; the method has no main pipe`);
+  const exporting = exportingDomains(manifest["exports"], mainPipe);
+  if (exporting.length === 0)
+    return noEntry("error", "main-pipe-not-exported", `${MANIFEST} declares the main_pipe "${mainPipe}", which no domain exports under [exports]; the method has no main pipe`);
+  const definingDomains = new Set(decls.bundles.filter((bundle) => exporting.includes(bundle.domain) && bundle.pipeCodes.has(mainPipe)).map((bundle) => bundle.domain));
+  const [domain] = definingDomains;
+  if (domain === void 0)
+    return noEntry("error", "unresolved-pipe-ref", `${MANIFEST} declares the main_pipe "${mainPipe}", exported by ${exporting.join(", ")}, which no bundle defines in that domain; the method has no main pipe`);
+  if (definingDomains.size > 1)
+    return noEntry("error", "ambiguous-main-pipe", `${MANIFEST} declares the main_pipe "${mainPipe}", which bundles of several domains exporting it define (${[...definingDomains].map((defining) => `${defining}.${mainPipe}`).join(", ")}); the method has no main pipe`);
+  return { mainPipe: `${domain}.${mainPipe}`, diagnostics: [] };
+}
+function resolveManifestMainPipe(manifestToml, bundles) {
+  return manifestMainPipe(manifestToml, readMethodDecls(bundles, []));
+}
+var MANIFEST, isTable2, noEntry;
+var init_manifest = __esm({
+  "node_modules/mthds/dist/readings/manifest.js"() {
+    init_dist();
+    init_bundles();
+    MANIFEST = "METHODS.toml";
+    isTable2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    noEntry = (severity, code, message) => ({ mainPipe: null, diagnostics: [{ severity, code, message }] });
+  }
+});
+
+// node_modules/mthds/dist/readings/concepts.js
+var native, field, conceptField, listField, NATIVE_FIELDS, SINGLE_VALUE_NATIVES, FILE_NATIVES, LEAF_OF_TYPE, ConceptKnowledge;
+var init_concepts = __esm({
+  "node_modules/mthds/dist/readings/concepts.js"() {
+    init_intent_hints();
+    init_bundles();
+    native = (code) => `${NATIVE_DOMAIN}.${code}`;
+    field = (name, type = "text") => ({
+      name,
+      type,
+      conceptRef: null,
+      itemType: null,
+      hasChoices: false,
+      hints: {}
+    });
+    conceptField = (name, ref) => ({
+      ...field(name, "concept"),
+      conceptRef: native(ref)
+    });
+    listField = (name, ref) => ({
+      ...field(name, "list"),
+      conceptRef: native(ref),
+      itemType: "concept"
+    });
+    NATIVE_FIELDS = /* @__PURE__ */ new Map([
+      [
+        "Text",
+        [field("text"), field("url"), field("size", "integer"), field("mime_type"), field("preview")]
+      ],
+      [
+        "Image",
+        [
+          ...[
+            "url",
+            "public_url",
+            "source_prompt",
+            "source_negative_prompt",
+            "caption",
+            "mime_type"
+          ].map((n) => field(n)),
+          field("width", "integer"),
+          field("height", "integer"),
+          field("filename")
+        ]
+      ],
+      [
+        "Document",
+        ["url", "public_url", "mime_type", "filename", "title", "snippet"].map((n) => field(n))
+      ],
+      [
+        "Audio",
+        [
+          ...["url", "public_url", "mime_type", "filename", "title"].map((n) => field(n)),
+          field("duration_seconds", "number"),
+          field("source_text")
+        ]
+      ],
+      [
+        "Transcript",
+        [
+          field("text"),
+          listField("segments", "TranscriptSegment"),
+          field("language"),
+          field("duration_seconds", "number")
+        ]
+      ],
+      [
+        "TranscriptSegment",
+        [
+          field("text"),
+          field("speaker"),
+          field("start_seconds", "number"),
+          field("end_seconds", "number")
+        ]
+      ],
+      [
+        "Html",
+        [
+          field("inner_html"),
+          field("css_class"),
+          field("url"),
+          field("size", "integer"),
+          field("mime_type"),
+          field("preview")
+        ]
+      ],
+      [
+        "TextAndImages",
+        [conceptField("text", "Text"), listField("images", "Image"), field("raw_html")]
+      ],
+      ["Number", [field("number", "number")]],
+      ["YesNo", [field("yes_no", "boolean"), field("probability", "number")]],
+      ["Choice", [field("choice"), field("confidence", "number"), field("probabilities", "dict")]],
+      [
+        "Rating",
+        [
+          field("level", "integer"),
+          field("label"),
+          field("confidence", "number"),
+          field("probabilities", "dict"),
+          field("position", "number")
+        ]
+      ],
+      ["Date", [field("date", "date"), field("time", "time")]],
+      ["Time", [field("time", "time")]],
+      ["Page", [conceptField("text_and_images", "TextAndImages"), conceptField("page_view", "Image")]],
+      [
+        "JSON",
+        [
+          field("json_obj", "dict"),
+          field("url"),
+          field("size", "integer"),
+          field("mime_type"),
+          field("preview")
+        ]
+      ],
+      ["SearchResult", [field("answer"), listField("sources", "Document")]]
+    ]);
+    SINGLE_VALUE_NATIVES = ["Text", "Number", "Time", "JSON"];
+    FILE_NATIVES = ["Image", "Document", "Audio"];
+    LEAF_OF_TYPE = /* @__PURE__ */ new Map([
+      ["text", "Text"],
+      ["number", "Number"],
+      ["integer", "Number"],
+      ["boolean", "YesNo"],
+      ["date", "Date"],
+      ["datetime", "Date"],
+      ["time", "Time"],
+      ["dict", "JSON"]
+    ]);
+    ConceptKnowledge = class _ConceptKnowledge {
+      decls;
+      constructor(decls) {
+        this.decls = decls;
+      }
+      declared(ref) {
+        const dot = ref.lastIndexOf(".");
+        return this.decls.domains.get(ref.slice(0, dot))?.concepts.get(ref.slice(dot + 1));
+      }
+      /** The concept and the concepts it refines, nearest first, as far as the method declares them. */
+      chain(ref) {
+        const chain = [];
+        let current = ref;
+        while (current && !chain.includes(current)) {
+          chain.push(current);
+          current = this.declared(current)?.refines;
+        }
+        return chain;
+      }
+      /** Whether a concept is one of the natives named, itself. */
+      static is(ref, ...codes) {
+        return ref !== null && codes.some((code) => ref === native(code));
+      }
+      /** Whether a concept is one of the natives named, or its refinement chain reaches one. */
+      reaches(ref, ...codes) {
+        return this.chain(ref).some((link) => _ConceptKnowledge.is(link, ...codes));
+      }
+      /** Whether a concept is a native or its refinement chain reaches one. */
+      reachesAnyNative(ref) {
+        return this.chain(ref).some((link) => link.startsWith(`${NATIVE_DOMAIN}.`));
+      }
+      /** A concept's hints, a nearer declaration along its refinement chain winning key by key. */
+      hints(ref) {
+        const hints = {};
+        for (const link of this.chain(ref).reverse())
+          Object.assign(hints, this.declared(link)?.hints);
+        return hints;
+      }
+      /** The concept along a chain that states `key` nearest, for naming the source of a hint. */
+      hintSource(ref, key) {
+        return this.chain(ref).find((link) => this.declared(link)?.hints[key] !== void 0) ?? null;
+      }
+      /**
+       * A concept's effective fields: those of the structure it declares, else of the one its
+       * nearest structured base declares; for a native, and a concept refining one, its pinned
+       * definition's, which carry no hints.
+       */
+      fields(ref) {
+        for (const link of this.chain(ref)) {
+          if (link.startsWith(`${NATIVE_DOMAIN}.`))
+            return NATIVE_FIELDS.get(link.slice(NATIVE_DOMAIN.length + 1)) ?? [];
+          const structure = this.declared(link)?.structure;
+          if (structure)
+            return structure;
+        }
+        return [];
+      }
+      /**
+       * A field's effective `part` and `intent`: its own hints over those of the concept its
+       * `concept_ref` or `item_concept_ref` names, keeping only a word that applies to the field.
+       */
+      fieldHints(fieldDecl) {
+        const merged = { ...this.hints(fieldDecl.conceptRef), ...fieldDecl.hints };
+        const effective = {};
+        if (merged.part !== void 0 && this.partApplies(merged.part, fieldDecl))
+          effective.part = merged.part;
+        if (merged.intent !== void 0 && this.intentApplies(merged.intent, this.fieldClasses(fieldDecl, true))) {
+          effective.intent = merged.intent;
+        }
+        return effective;
+      }
+      /** The fields of a concept whose effective `part` or `intent` is one of `words`, in declaration order. */
+      fieldsWithHint(ref, key, ...words) {
+        if (ref === null || this.reachesAnyNative(ref))
+          return [];
+        return this.fields(ref).filter((fieldDecl) => {
+          const word = this.fieldHints(fieldDecl)[key];
+          return word !== void 0 && words.includes(word);
+        }).map((fieldDecl) => fieldDecl.name);
+      }
+      /** Whether a concept holds a `part`: one of its fields has it, effective. */
+      holdsPart(ref, ...words) {
+        return this.fieldsWithHint(ref, "part", ...words).length > 0;
+      }
+      /**
+       * Whether a concept holds an `intent`: one of its fields has it, effective, or the concept
+       * declares it, directly or along its refinement chain, and the word applies to the concept.
+       */
+      holdsIntent(ref, word) {
+        if (this.fieldsWithHint(ref, "intent", word).length > 0)
+          return true;
+        return this.hints(ref).intent === word && this.intentApplies(word, this.conceptClasses(ref));
+      }
+      /** A structure of the method's own: a concept outside the native domain that reaches no native concept and has at least one field. */
+      isStructure(ref) {
+        if (ref === null || this.reachesAnyNative(ref))
+          return false;
+        return this.fields(ref).length > 0;
+      }
+      // ─── Applicability (intent-hints.md, "The Intent Vocabulary" and "The Part Vocabulary") ───
+      /** Whether a concept declares neither a structure nor a refinement: a description-only concept, text-valued. */
+      descriptionOnly(ref) {
+        const declared = this.declared(ref);
+        return declared !== void 0 && !declared.declaresStructure && declared.refines === null;
+      }
+      /** The classes of site a concept is: text-, number-, image- or document-valued. */
+      conceptClasses(ref) {
+        const classes = /* @__PURE__ */ new Set();
+        if (ref === null)
+          return classes;
+        const chain = this.chain(ref);
+        if (chain.some((link) => link === native("Text") || this.descriptionOnly(link)))
+          classes.add("text");
+        if (this.reaches(ref, "Number"))
+          classes.add("number");
+        if (this.reaches(ref, "Image"))
+          classes.add("image");
+        if (this.reaches(ref, "Document"))
+          classes.add("document");
+        return classes;
+      }
+      /** The classes of a field; for a list field, with `asItem`, those of its item as if it stood alone. */
+      fieldClasses(fieldDecl, asItem) {
+        const type = fieldDecl.type === "list" && asItem ? fieldDecl.itemType ?? "text" : fieldDecl.type;
+        if (type === "text")
+          return /* @__PURE__ */ new Set(["text"]);
+        if (type === "integer" || type === "number")
+          return /* @__PURE__ */ new Set(["number"]);
+        if (type === "concept")
+          return this.conceptClasses(fieldDecl.conceptRef);
+        return /* @__PURE__ */ new Set();
+      }
+      intentApplies(word, classes) {
+        return [...classes].some((siteClass) => intentWordAppliesTo(word, siteClass));
+      }
+      /** Whether a `part` applies to a field, judged against the field itself, never a list field's item. */
+      partApplies(word, fieldDecl) {
+        const classes = this.fieldClasses(fieldDecl, false);
+        switch (word) {
+          case "title":
+          case "summary":
+            return classes.has("text");
+          case "metric":
+            return classes.has("number");
+          case "verdict":
+            return fieldDecl.hasChoices || fieldDecl.type === "boolean" || classes.has("number") || fieldDecl.type === "concept" && this.reaches(fieldDecl.conceptRef, "YesNo", "Choice", "Rating");
+          default:
+            return true;
+        }
+      }
+      /** Whether a concept's values are files: it reaches native.Image, native.Document or native.Audio. */
+      isFileValued(ref) {
+        return this.reaches(ref, ...FILE_NATIVES);
+      }
+      /**
+       * The concept a binding step's `from` path derives, walked from the root's concept through
+       * the declared structures (MTHDS, "The Concept of the Result"); `null` when the walk cannot
+       * follow the path.
+       */
+      walkPath(rootConcept, path2) {
+        let current = rootConcept;
+        let leaf = false;
+        for (const segment of path2.split(".").slice(1)) {
+          if (current === null || leaf || this.reaches(current, ...SINGLE_VALUE_NATIVES))
+            return null;
+          const found = this.fields(current).find((candidate) => candidate.name === segment);
+          if (found === void 0)
+            return null;
+          if ((found.type === "concept" || found.type === "list" && found.itemType === "concept") && found.conceptRef) {
+            current = found.conceptRef;
+            continue;
+          }
+          if (found.type === "list" && found.itemType === null)
+            return null;
+          const type = found.type === "list" ? found.itemType : found.hasChoices ? "text" : found.type ?? "text";
+          const leafCode = LEAF_OF_TYPE.get(type);
+          if (leafCode === void 0)
+            return null;
+          current = native(leafCode);
+          leaf = true;
+        }
+        return current;
+      }
+    };
+  }
+});
+
+// node_modules/mthds/dist/readings/rules.js
+var DEFAULT_READINGS_STANDARD_VERSION, VALUE_STANDINGS, STAGE_RULES, TASK_RULES, FOCUS_RULES, STAKES_RULES, ROLE_RULES, STANDING_RULES, THREAD_RULES, READING_RULES;
+var init_rules = __esm({
+  "node_modules/mthds/dist/readings/rules.js"() {
+    DEFAULT_READINGS_STANDARD_VERSION = "13.0.0";
+    VALUE_STANDINGS = ["deliverable", "finding", "working"];
+    STAGE_RULES = {
+      "stage.binding-step": { value: "support", when: "The site is a binding step" },
+      "stage.compose": { value: "support", when: "It runs a PipeCompose" },
+      "stage.condition-on-verdict": {
+        value: "judgment",
+        when: "It runs a PipeCondition that routes on a verdict"
+      },
+      "stage.condition": { value: null, when: "It runs any other PipeCondition" },
+      "stage.group": {
+        value: null,
+        when: "It runs a PipeSequence, a PipeParallel or a PipeBatch, or is a batch site written as a step or a branch"
+      },
+      "stage.verdict-output": {
+        value: "judgment",
+        when: "It runs any other pipe whose output concept has a verdict field"
+      },
+      "stage.doc-gen": { value: "delivery", when: "It runs a PipeDocGen" },
+      "stage.speech-gen": { value: "delivery", when: "It runs a PipeSpeechGen" },
+      "stage.search": { value: "research", when: "It runs a PipeSearch" },
+      "stage.judge": { value: "judgment", when: "It runs a PipeJudge" },
+      "stage.reads-reference": {
+        value: "support",
+        when: "It runs a PipeExtract or a PipeTranscribe that reads a method input whose role is reference or setting"
+      },
+      "stage.intake": { value: "intake", when: "It runs any other PipeExtract or PipeTranscribe" },
+      "stage.writes-main-output": {
+        value: "drafting",
+        when: "It is an AI step that makes the main output, directly or through batches and parallels alone that gather or combine the value it makes into the main output, at any depth"
+      },
+      "stage.writes-toward-deliverable": {
+        value: "drafting",
+        when: "It is an AI step whose output concept holds the part body or the intent prose, and whose output reaches a deliverable"
+      },
+      "stage.ai-analysis": { value: "analysis", when: "It is any other AI step" },
+      "stage.other": {
+        value: "analysis",
+        when: "It runs any other pipe: a PipeFunc, or a contract-only signature"
+      }
+    };
+    TASK_RULES = {
+      "task.pipe-type": { value: null, when: "It runs anything but a PipeLLM or a PipeStructure" },
+      "task.verdict-output": { value: "decision", when: "Its output concept has a verdict field" },
+      "task.choice-output": {
+        value: "classification",
+        when: "Its output concept reaches native.Choice or native.YesNo"
+      },
+      "task.reads-image": {
+        value: "inspection",
+        when: "An input its pipe declares has a concept that reaches native.Image"
+      },
+      "task.prose-output": {
+        value: "writing",
+        when: "Its output concept holds the part body or the intent prose"
+      },
+      "task.rating-output": {
+        value: "scoring",
+        when: "Its output concept reaches native.Rating, or holds the intent rating"
+      },
+      "task.summary-output": {
+        value: "summarization",
+        when: "Its output concept holds the part summary"
+      },
+      "task.text-output": { value: "writing", when: "Its output concept reaches native.Text" },
+      "task.document-to-structure": {
+        value: "extraction",
+        when: "An input its pipe declares has a concept that reaches native.Document, native.Page or native.TextAndImages, and its output concept is a structure of the method's own"
+      },
+      "task.none": { value: null, when: "Any other PipeLLM or PipeStructure" }
+    };
+    FOCUS_RULES = {
+      "focus.support": { value: "minor", when: "The site's stage is support" },
+      "focus.judgment": { value: "key", when: "The site's stage is judgment" },
+      "focus.standard": { value: "standard", when: "Its stage is anything else, or none" }
+    };
+    STAKES_RULES = {
+      "stakes.unstated": {
+        value: null,
+        when: "Its pipe's hints state no stakes: stakes are never derived"
+      }
+    };
+    ROLE_RULES = {
+      "role.first-file-input": {
+        value: "subject",
+        when: "The first file-valued input the main pipe declares"
+      },
+      "role.other-file-input": { value: "reference", when: "Another file-valued input" },
+      "role.non-file-input": {
+        value: "context",
+        when: "An input that is not file-valued, when the main pipe declares a file-valued input"
+      },
+      "role.first-input": {
+        value: "subject",
+        when: "The first input the main pipe declares, when none is file-valued"
+      },
+      "role.other-input": { value: "context", when: "Another input, when none is file-valued" },
+      "role.read-alike": {
+        value: null,
+        when: "Inputs stating no role, of one concept and one multiplicity, read by the same sites, take the role of the first of them"
+      }
+    };
+    STANDING_RULES = {
+      "standing.method-input": { value: "working", when: "A method input" },
+      "standing.main-output": { value: "deliverable", when: "The main output" },
+      "standing.taken": {
+        value: "working",
+        when: "A batch item, the result of a binding step, or the list a dotted batch_over binds: material taken from a value the method already holds"
+      },
+      "standing.working-native": {
+        value: "working",
+        when: "A value whose concept is native.Page, native.TextAndImages, native.SearchResult, native.Html or native.JSON"
+      },
+      "standing.finding-field": {
+        value: "finding",
+        when: "A value whose concept holds the part verdict, metric, evidence or summary"
+      },
+      "standing.file": { value: "deliverable", when: "A file-valued value" },
+      "standing.other": { value: "working", when: "Any other value" }
+    };
+    THREAD_RULES = {
+      "thread.subject-input": {
+        value: null,
+        when: "A method input whose role is subject, stated or derived"
+      },
+      "thread.derived": { value: null, when: "A value derived from a value on the thread" }
+    };
+    READING_RULES = {
+      stage: STAGE_RULES,
+      task: TASK_RULES,
+      focus: FOCUS_RULES,
+      stakes: STAKES_RULES,
+      role: ROLE_RULES,
+      standing: STANDING_RULES,
+      thread: THREAD_RULES
+    };
+  }
+});
+
+// node_modules/mthds/dist/readings/walk.js
+function snakeCase(code) {
+  return code.replace(/([A-Z]+)([A-Z][a-z0-9])/g, "$1_$2").replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+}
+function defaultName(concept) {
+  return concept === null ? "output" : snakeCase(concept.slice(concept.lastIndexOf(".") + 1));
+}
+function siteOfInvocation(invocationPath) {
+  return invocationPath.split("/").map((segment) => /^item_[1-9][0-9]*$/.test(segment) ? "item" : segment).join("/");
+}
+function privateBindingName(path2, taken) {
+  const base = `_bound_${path2.replaceAll(".", "_")}`;
+  let name = base;
+  for (let suffix = 2; taken.has(name); suffix += 1)
+    name = `${base}_${suffix}`;
+  taken.add(name);
+  return name;
+}
+function encodeOutcomeKey(key) {
+  let encoded = "";
+  for (const byte of new TextEncoder().encode(key)) {
+    const char = String.fromCharCode(byte);
+    encoded += /[A-Za-z0-9\-._~]/.test(char) ? char : `%${byte.toString(16).toUpperCase().padStart(2, "0")}`;
+  }
+  return encoded;
+}
+function namesRoutedOn(pipe) {
+  const read = pipe.expressionField === "expression_template" ? [...pipe.expression.matchAll(TEMPLATE_BLOCK)].map((block) => block[1] ?? block[2] ?? "").join(" ") : pipe.expression;
+  return new Set(read.replace(STRING_LITERAL, " ").match(ROOT_NAME) ?? []);
+}
+function resolvePipeRef(decls, ref, domain) {
+  if (ref.includes("->"))
+    return "dependency";
+  const dot = ref.lastIndexOf(".");
+  const pipeDomain = dot === -1 ? domain : ref.slice(0, dot);
+  return decls.domains.get(pipeDomain)?.pipes.get(dot === -1 ? ref : ref.slice(dot + 1)) ?? null;
+}
+function pipeReferences(pipe) {
+  switch (pipe.type) {
+    case "PipeSequence":
+      return pipe.steps.flatMap((step) => step.kind === "pipe" ? [step.pipe] : []);
+    case "PipeParallel":
+      return pipe.branches.map((branch) => branch.pipe);
+    case "PipeCondition":
+      return [...pipe.outcomes.map(([, ref]) => ref), pipe.defaultOutcome].filter((ref) => ref !== null && ref !== "fail" && ref !== "continue");
+    case "PipeBatch":
+      return pipe.branchPipe === null ? [] : [pipe.branchPipe];
+    default:
+      return [];
+  }
+}
+function pipesRunFrom(decls, mainPipe) {
+  const reached = /* @__PURE__ */ new Set([mainPipe]);
+  const pending = [mainPipe];
+  for (let pipe = pending.pop(); pipe !== void 0; pipe = pending.pop()) {
+    for (const ref of pipeReferences(pipe)) {
+      const target = resolvePipeRef(decls, ref, pipe.domain);
+      if (target === null || target === "dependency" || reached.has(target))
+        continue;
+      reached.add(target);
+      pending.push(target);
+    }
+  }
+  return reached;
+}
+function resolveMainPipe(decls, name, diagnostics, severity) {
+  const notFound = () => {
+    diagnostics.push({
+      severity,
+      code: "unresolved-pipe-ref",
+      message: `the main pipe "${name}" cannot be found`
+    });
+    return null;
+  };
+  if (name.includes("->"))
+    return notFound();
+  const dot = name.lastIndexOf(".");
+  if (dot !== -1)
+    return decls.domains.get(name.slice(0, dot))?.pipes.get(name.slice(dot + 1)) ?? notFound();
+  for (const declaration of decls.mainPipeDeclarations) {
+    if (declaration.ref !== name)
+      continue;
+    const pipe = decls.domains.get(declaration.domain)?.pipes.get(name);
+    if (pipe !== void 0)
+      return pipe;
+  }
+  const holders = [...decls.domains.values()].flatMap((domain) => {
+    const pipe = domain.pipes.get(name);
+    return pipe === void 0 ? [] : [pipe];
+  });
+  if (holders.length === 1)
+    return holders[0];
+  if (holders.length === 0)
+    return notFound();
+  diagnostics.push({
+    severity: "error",
+    code: "ambiguous-main-pipe",
+    message: `the main pipe "${name}" names a pipe in several domains (${holders.map((pipe) => pipe.domain).join(", ")}); name it with its domain`
+  });
+  return null;
+}
+function entryPipe(decls, named2, diagnostics) {
+  if (decls.firstDomain === null) {
+    diagnostics.push({
+      severity: "error",
+      code: "no-entry-pipe",
+      message: "no bundle could be read"
+    });
+    return null;
+  }
+  if (named2 === null) {
+    diagnostics.push({
+      severity: "warning",
+      code: "missing-main-pipe",
+      message: "no main pipe is named; every pipe reads as the main pipe of a method of its own"
+    });
+    return null;
+  }
+  if (named2 !== void 0)
+    return resolveMainPipe(decls, named2, diagnostics, "error");
+  const declarations = decls.mainPipeDeclarations;
+  if (declarations.length > 1) {
+    diagnostics.push({
+      severity: "error",
+      code: "ambiguous-main-pipe",
+      message: `several bundles declare a main_pipe (${declarations.map(({ ref, domain }) => `${domain}.${ref}`).join(", ")}); the method has no main pipe, and every pipe reads as the main pipe of a method of its own`
+    });
+    return null;
+  }
+  const declared = declarations[0];
+  if (declared !== void 0) {
+    if (declared.ref.includes(".") || declared.ref.includes("->")) {
+      diagnostics.push({
+        severity: "error",
+        code: "unresolved-pipe-ref",
+        message: `the bundle of domain "${declared.domain}" declares the main_pipe "${declared.ref}", which is not a pipe code; the method has no main pipe`
+      });
+      return null;
+    }
+    return resolveMainPipe(decls, `${declared.domain}.${declared.ref}`, diagnostics, "error");
+  }
+  diagnostics.push({
+    severity: "warning",
+    code: "missing-main-pipe",
+    message: "no bundle declares main_pipe; every pipe reads as the main pipe of a method of its own"
+  });
+  return null;
+}
+function walkFrom(decls, concepts, pipe, diagnostics, budget, rootOnly = false) {
+  const walker = new Walker(decls, concepts, diagnostics, budget, rootOnly);
+  const ref = `${pipe.domain}.${pipe.code}`;
+  try {
+    walker.walkPipe(ref, pipe.domain, ref, null, /* @__PURE__ */ new Map(), null);
+  } catch (error) {
+    if (!(error instanceof WalkLimitReached))
+      throw error;
+  }
+  return {
+    mainPipe: ref,
+    root: walker.sites.get(ref) ?? null,
+    sites: walker.sites,
+    values: walker.values,
+    links: walker.links
+  };
+}
+function walkMethod(decls, concepts, mainPipe, diagnostics, budget) {
+  const entry = entryPipe(decls, mainPipe, diagnostics);
+  if (entry === null)
+    return emptyWalk();
+  return walkFrom(decls, concepts, entry, diagnostics, budget);
+}
+function emptyWalk() {
+  return { mainPipe: null, root: null, sites: /* @__PURE__ */ new Map(), values: /* @__PURE__ */ new Map(), links: [] };
+}
+var BINDING_STEP_TYPE, SIGNATURE_TYPE, CONTROLLER_TYPES, VALUE_KINDS, READINGS_MAX_SITES, READINGS_MAX_DEPTH, SiteBudget, WalkLimitReached, STRING_LITERAL, TEMPLATE_BLOCK, ROOT_NAME, Walker;
+var init_walk = __esm({
+  "node_modules/mthds/dist/readings/walk.js"() {
+    BINDING_STEP_TYPE = "BindingStep";
+    SIGNATURE_TYPE = "PipeSignature";
+    CONTROLLER_TYPES = /* @__PURE__ */ new Set([
+      "PipeSequence",
+      "PipeParallel",
+      "PipeCondition",
+      "PipeBatch"
+    ]);
+    VALUE_KINDS = [
+      "method-input",
+      "output",
+      "binding-result",
+      "bound-list",
+      "batch-item",
+      "gathered-list",
+      "combined-value",
+      "alias"
+    ];
+    READINGS_MAX_SITES = 2e3;
+    READINGS_MAX_DEPTH = 200;
+    SiteBudget = class {
+      limit;
+      maxDepth;
+      used = 0;
+      /** The first site refused for the cap on sites. */
+      sitesRefusedAt = null;
+      /** The first site refused for the cap on depth. */
+      depthRefusedAt = null;
+      constructor(limit, maxDepth = READINGS_MAX_DEPTH) {
+        this.limit = limit;
+        this.maxDepth = maxDepth;
+      }
+      /** Whether the cap on sites is reached, so that no walk adds a site. */
+      get exhausted() {
+        return this.used >= this.limit;
+      }
+    };
+    WalkLimitReached = class extends Error {
+    };
+    STRING_LITERAL = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g;
+    TEMPLATE_BLOCK = new RegExp(String.raw`\{\{((?:${STRING_LITERAL.source}|[^"'}]|\}(?!\}))*)\}\}|\{%((?:${STRING_LITERAL.source}|[^"'%]|%(?!\}))*)%\}`, "g");
+    ROOT_NAME = /(?<![.\w])[A-Za-z_][A-Za-z0-9_]*/g;
+    Walker = class {
+      decls;
+      concepts;
+      diagnostics;
+      budget;
+      rootOnly;
+      sites = /* @__PURE__ */ new Map();
+      values = /* @__PURE__ */ new Map();
+      links = [];
+      stack = [];
+      /** Each site's depth below the root of the walk. */
+      depths = /* @__PURE__ */ new Map();
+      constructor(decls, concepts, diagnostics, budget, rootOnly = false) {
+        this.decls = decls;
+        this.concepts = concepts;
+        this.diagnostics = diagnostics;
+        this.budget = budget;
+        this.rootOnly = rootOnly;
+      }
+      resolve(ref, domain) {
+        return resolvePipeRef(this.decls, ref, domain);
+      }
+      mint(address, name, concept, maker, kind) {
+        const known = this.values.get(address);
+        if (known === void 0) {
+          this.values.set(address, { name, concept, kind, makers: maker === null ? [] : [maker] });
+        } else if (maker !== null && !known.makers.includes(maker)) {
+          known.makers.push(maker);
+        }
+        return address;
+      }
+      addSite(site) {
+        const depth = site.parent === null ? 0 : (this.depths.get(site.parent) ?? 0) + 1;
+        if (this.budget.exhausted) {
+          this.budget.sitesRefusedAt ??= site.path;
+          throw new WalkLimitReached();
+        }
+        if (depth > this.budget.maxDepth) {
+          this.budget.depthRefusedAt ??= site.path;
+          throw new WalkLimitReached();
+        }
+        this.budget.used += 1;
+        this.depths.set(site.path, depth);
+        const full = { isBatch: false, dottedRoot: null, children: [], writes: [], ...site };
+        this.sites.set(full.path, full);
+        if (full.parent !== null)
+          this.sites.get(full.parent)?.children.push(full.path);
+        return full;
+      }
+      /** The value a name holds where a site runs; a name nothing holds is a method input. */
+      lookup(scope, name, concept) {
+        const entry = scope.get(name);
+        if (entry !== void 0)
+          return entry.address;
+        const address = this.mint(`input:${name}`, name, concept, null, "method-input");
+        scope.set(name, { address });
+        return address;
+      }
+      bindInputs(pipe, scope) {
+        return pipe.inputs.map(([name, slot]) => ({
+          name,
+          address: this.lookup(scope, name, slot.concept)
+        }));
+      }
+      walkPipe(ref, domain, path2, parent, scope, resultName) {
+        const pipe = this.resolve(ref, domain);
+        if (pipe === null) {
+          this.diagnostics.push({
+            severity: "warning",
+            code: "unresolved-pipe-ref",
+            message: `pipe "${ref}" cannot be found; it has no site`,
+            path: path2
+          });
+          return null;
+        }
+        if (pipe === "dependency") {
+          this.diagnostics.push({
+            severity: "warning",
+            code: "unresolved-dependency",
+            message: `pipe "${ref}" belongs to a dependency, which is not read: its site reads and makes values of no known concept`,
+            path: path2
+          });
+          const site2 = this.addSite({ path: path2, parent, pipe: null, pipeType: SIGNATURE_TYPE, reads: [] });
+          const name = resultName ?? "output";
+          site2.writes = [this.mint(`${path2}:${name}`, name, null, path2, "output")];
+          return { output: site2.writes[0], eachOutputs: [] };
+        }
+        const qualified = `${pipe.domain}.${pipe.code}`;
+        const site = this.addSite({
+          path: path2,
+          parent,
+          pipe,
+          pipeType: pipe.type,
+          reads: this.bindInputs(pipe, scope)
+        });
+        const isController = CONTROLLER_TYPES.has(pipe.type);
+        if (isController && this.stack.includes(qualified)) {
+          this.diagnostics.push({
+            severity: "warning",
+            code: "cyclic-pipe-ref",
+            message: `pipe "${qualified}" already runs at a site above; its tree ends here`,
+            path: path2
+          });
+          return { output: null, eachOutputs: [] };
+        }
+        if (isController && this.rootOnly && parent === null)
+          return { output: null, eachOutputs: [] };
+        if (!isController) {
+          const name = resultName ?? defaultName(pipe.output?.concept ?? null);
+          site.writes = [
+            this.mint(`${path2}:${name}`, name, pipe.output?.concept ?? null, path2, "output")
+          ];
+          return { output: site.writes[0], eachOutputs: [] };
+        }
+        this.stack.push(qualified);
+        try {
+          switch (pipe.type) {
+            case "PipeSequence":
+              return this.sequence(site, pipe, scope);
+            case "PipeParallel":
+              return this.parallel(site, pipe, scope, resultName);
+            case "PipeCondition":
+              return this.condition(site, pipe, scope, resultName);
+            default:
+              site.isBatch = true;
+              return this.batch(site, pipe.domain, pipe.branchPipe, pipe.listName, pipe.itemName, pipe.output?.concept ?? null, scope, resultName, /* @__PURE__ */ new Set());
+          }
+        } finally {
+          this.stack.pop();
+        }
+      }
+      subPipe(sub, domain, path2, parent, scope, privateNames) {
+        if (sub.batch === null)
+          return this.walkPipe(sub.pipe, domain, path2, parent, scope, sub.result);
+        const resolved = this.resolve(sub.pipe, domain);
+        const batched = resolved !== null && resolved !== "dependency" ? resolved : null;
+        const site = this.addSite({
+          path: path2,
+          parent,
+          pipe: null,
+          pipeType: "PipeBatch",
+          reads: [],
+          isBatch: true
+        });
+        return this.batch(site, domain, sub.pipe, sub.batch.over, sub.batch.as, batched?.output?.concept ?? null, scope, sub.result, privateNames);
+      }
+      sequence(site, pipe, scope) {
+        let last = null;
+        const privateNames = /* @__PURE__ */ new Set();
+        pipe.steps.forEach((step) => {
+          const path2 = `${site.path}/step_${step.index + 1}`;
+          if (step.kind === "binding") {
+            const rootName = step.from.split(".")[0];
+            const root = this.lookup(scope, rootName, null);
+            const binding = this.addSite({
+              path: path2,
+              parent: site.path,
+              pipe: null,
+              pipeType: BINDING_STEP_TYPE,
+              reads: [{ name: rootName, address: root }]
+            });
+            const concept = this.concepts.walkPath(this.values.get(root)?.concept ?? null, step.from);
+            if (concept === null && step.from.includes(".")) {
+              this.diagnostics.push({
+                severity: "warning",
+                code: "binding-path-unresolved",
+                message: `the path "${step.from}" cannot be walked through the declared structures`,
+                path: path2
+              });
+            }
+            const bound = this.mint(`${path2}:${step.result}`, step.result, concept, path2, "binding-result");
+            binding.writes = [bound];
+            scope.set(step.result, { address: bound });
+            last = bound;
+            return;
+          }
+          const result = this.subPipe(step, pipe.domain, path2, site.path, scope, privateNames);
+          if (result === null)
+            return;
+          if (result.output !== null) {
+            if (step.result !== null)
+              scope.set(step.result, { address: result.output });
+            last = result.output;
+          }
+          for (const [name, address] of result.eachOutputs)
+            scope.set(name, { address });
+        });
+        site.writes = last === null ? [] : [last];
+        return { output: last, eachOutputs: [] };
+      }
+      parallel(site, pipe, scope, resultName) {
+        const results = [];
+        const privateNames = /* @__PURE__ */ new Set();
+        pipe.branches.forEach((sub) => {
+          const result = this.subPipe(sub, pipe.domain, `${site.path}/branch_${sub.index + 1}`, site.path, new Map(scope), privateNames);
+          if (result !== null)
+            results.push({ sub, output: result.output });
+        });
+        const eachOutputs = [];
+        if (pipe.addEachOutput) {
+          for (const { sub, output } of results)
+            if (sub.result !== null && output !== null)
+              eachOutputs.push([sub.result, output]);
+        }
+        const concept = pipe.output?.concept ?? null;
+        const name = resultName ?? defaultName(concept);
+        const combined = this.mint(`${site.path}:${name}`, name, concept, site.path, "combined-value");
+        for (const { output } of results)
+          if (output !== null)
+            this.links.push({ kind: "parallel_combine", from: output, to: combined });
+        site.writes = [combined];
+        return { output: combined, eachOutputs };
+      }
+      condition(site, pipe, scope, resultName) {
+        const conditionScope = new Map(scope);
+        const eachOutputs = [];
+        if (pipe.aliasFromExpression !== null) {
+          const alias = pipe.aliasFromExpression;
+          const address = this.mint(`${site.path}:alias:${alias}`, alias, "native.Text", site.path, "alias");
+          const routed = namesRoutedOn(pipe);
+          for (const read of site.reads) {
+            if (routed.has(read.name))
+              this.links.push({ kind: "condition_alias", from: read.address, to: address });
+          }
+          conditionScope.set(alias, { address });
+          eachOutputs.push([alias, address]);
+        }
+        const groups = [];
+        const add = (key, ref) => {
+          if (ref === null || ref === "fail" || ref === "continue")
+            return;
+          const target = this.resolve(ref, pipe.domain);
+          const resolved = target !== null && target !== "dependency" ? `${target.domain}.${target.code}` : ref;
+          const group = groups.find((candidate) => candidate.resolved === resolved);
+          if (group === void 0)
+            groups.push({ keys: key === null ? [] : [key], ref, resolved, viaDefault: key === null });
+          else if (key === null)
+            group.viaDefault = true;
+          else
+            group.keys.push(key);
+        };
+        for (const [key, ref] of pipe.outcomes)
+          add(key, ref);
+        add(null, pipe.defaultOutcome);
+        const outputs = [];
+        for (const group of groups) {
+          const segment = group.keys.length === 0 ? "default" : `outcome_${encodeOutcomeKey(group.keys[0])}`;
+          const result = this.walkPipe(group.ref, pipe.domain, `${site.path}/${segment}`, site.path, new Map(conditionScope), resultName);
+          if (result?.output)
+            outputs.push(result.output);
+        }
+        if (outputs.length === 0) {
+          site.writes = [];
+          return { output: null, eachOutputs };
+        }
+        if (outputs.length === 1) {
+          site.writes = [outputs[0]];
+          return { output: outputs[0], eachOutputs };
+        }
+        const name = this.values.get(outputs[0])?.name ?? resultName ?? "output";
+        const kind = this.values.get(outputs[0])?.kind ?? "output";
+        const shared2 = this.mint(`${site.path}:${name}`, name, pipe.output?.concept ?? null, null, kind);
+        for (const output of outputs)
+          if (output.startsWith(`${site.path}/`))
+            this.rename(output, shared2);
+        site.writes = [shared2];
+        return { output: shared2, eachOutputs };
+      }
+      rename(from, to) {
+        const makers = this.values.get(from)?.makers ?? [];
+        const target = this.values.get(to);
+        if (target) {
+          for (const maker of makers)
+            if (!target.makers.includes(maker))
+              target.makers.push(maker);
+        }
+        for (const site of this.sites.values()) {
+          for (const read of site.reads)
+            if (read.address === from)
+              read.address = to;
+          site.writes = site.writes.map((address) => address === from ? to : address);
+          if (site.dottedRoot === from)
+            site.dottedRoot = to;
+        }
+        for (const link of this.links) {
+          if (link.from === from)
+            link.from = to;
+          if (link.to === from)
+            link.to = to;
+        }
+        this.values.delete(from);
+      }
+      batch(site, domain, branchRef, listName, itemName, gatheredConcept, scope, resultName, privateNames) {
+        let list = null;
+        let itemConcept = null;
+        if (listName !== null) {
+          const rootName = listName.split(".")[0];
+          const root = this.lookup(scope, rootName, null);
+          if (listName.includes(".")) {
+            site.dottedRoot = root;
+            site.reads.push({ name: rootName, address: root });
+            itemConcept = this.concepts.walkPath(this.values.get(root)?.concept ?? null, listName);
+            const privateName = privateBindingName(listName, privateNames);
+            list = this.mint(`${site.path}:${privateName}`, privateName, itemConcept, site.path, "bound-list");
+            this.links.push({ kind: "dotted_bind", from: root, to: list });
+          } else {
+            if (site.pipe === null)
+              site.reads.push({ name: rootName, address: root });
+            itemConcept = this.values.get(root)?.concept ?? null;
+            list = root;
+          }
+        }
+        const branchScope = new Map(scope);
+        let item = null;
+        if (itemName !== null && list !== null) {
+          item = this.mint(`${site.path}:item:${itemName}`, itemName, itemConcept, null, "batch-item");
+          branchScope.set(itemName, { address: item });
+          this.links.push({ kind: "batch_item", from: list, to: item });
+        }
+        let branchOutput = null;
+        if (branchRef !== null) {
+          const branch = this.walkPipe(branchRef, domain, `${site.path}/item`, site.path, branchScope, null);
+          branchOutput = branch?.output ?? null;
+        }
+        const name = resultName ?? defaultName(gatheredConcept);
+        const gathered = this.mint(`${site.path}:${name}`, name, gatheredConcept, site.path, "gathered-list");
+        if (branchOutput !== null)
+          this.links.push({ kind: "batch_gather", from: branchOutput, to: gathered });
+        site.writes = [gathered];
+        return { output: gathered, eachOutputs: [] };
+      }
+    };
+  }
+});
+
+// node_modules/mthds/dist/readings/readings.js
+function inVocabulary(words, word) {
+  return typeof word === "string" && words.includes(word);
+}
+function routedPath(text, field2) {
+  if (field2 === "expression") {
+    const bare = BARE_PATH.exec(text);
+    return bare ? { inputName: bare[1], field: bare[2] } : null;
+  }
+  const templated = TEMPLATED_PATH.exec(text);
+  if (!templated)
+    return null;
+  const [, before, stripBefore, inputName, name, stripAfter, after] = templated;
+  if (before !== "" && stripBefore !== "-")
+    return null;
+  if (stripAfter !== "-" && !/^(?:\r?\n|\r)?$/.test(after))
+    return null;
+  return { inputName, field: name };
+}
+function multiplicityKey(multiplicity) {
+  if (multiplicity === null || multiplicity === 1)
+    return "single";
+  return multiplicity === true ? "list" : `list:${multiplicity}`;
+}
+function stepOf(site) {
+  return { stage: site.stage, task: site.task, focus: site.focus, stakes: site.stakes };
+}
+function focusOf(stage) {
+  if (stage === "support")
+    return derived("minor", "focus.support");
+  if (stage === "judgment")
+    return derived("key", "focus.judgment");
+  return derived("standard", "focus.standard");
+}
+function withBatchHints(batched, batch) {
+  const pick = (own, fallback) => own.source.from === "stated" ? own : fallback;
+  const stage = pick(batch.stage, batched.stage);
+  const focusStated = batch.focus.source.from === "stated" || batched.focus.source.from === "stated";
+  return {
+    stage,
+    task: pick(batch.task, batched.task),
+    focus: !focusStated && batch.stage.source.from === "stated" ? focusOf(stage.value) : pick(batch.focus, batched.focus),
+    stakes: pick(batch.stakes, batched.stakes)
+  };
+}
+function readOver(walk2, concepts) {
+  const reader = new Reader(walk2, concepts);
+  const inputs = reader.inputs();
+  const thread = reader.thread(inputs);
+  const onThread = new Set(thread.map((entry) => entry.value));
+  return { reader, inputs, thread, onThread, sites: reader.steps(inputs, onThread) };
+}
+function pipeReadings(sites, everyPipe, runByMain, readAsMain) {
+  const bySite = /* @__PURE__ */ new Map();
+  for (const site of Object.values(sites)) {
+    if (site.pipe === null)
+      continue;
+    const list = bySite.get(site.pipe);
+    if (list === void 0)
+      bySite.set(site.pipe, [site]);
+    else
+      list.push(site);
+  }
+  const pipes = {};
+  for (const [pipe, list] of bySite) {
+    const shared2 = (key) => list.every((site) => sameReading(site[key], list[0][key])) ? list[0][key] : null;
+    pipes[pipe] = {
+      pipe,
+      sites: list.map((site) => site.path),
+      stage: shared2("stage"),
+      task: shared2("task"),
+      focus: shared2("focus"),
+      stakes: shared2("stakes")
+    };
+  }
+  const leftOut = [];
+  for (const pipe of everyPipe) {
+    const ref = `${pipe.domain}.${pipe.code}`;
+    if (pipes[ref])
+      continue;
+    if (runByMain.has(pipe)) {
+      leftOut.push(ref);
+      continue;
+    }
+    const root = readAsMain(pipe);
+    if (root === void 0)
+      continue;
+    pipes[ref] = {
+      pipe: ref,
+      sites: [],
+      stage: root.stage,
+      task: root.task,
+      focus: root.focus,
+      stakes: root.stakes
+    };
+  }
+  return { pipes, leftOut };
+}
+function leftOutClause(leftOut) {
+  if (leftOut.length === 0)
+    return "";
+  const named2 = leftOut.slice(0, LEFT_OUT_NAMED).join(", ");
+  const rest = leftOut.length - LEFT_OUT_NAMED;
+  const count = leftOut.length === 1 ? "the 1 pipe" : `the ${leftOut.length} pipes`;
+  return `; ${count} the main pipe runs that the walk did not reach before it stopped ${leftOut.length === 1 ? "has" : "have"} no reading: ${named2}${rest > 0 ? `, and ${rest} more` : ""}`;
+}
+function siteCap(options) {
+  const cap = options.maxSites ?? READINGS_MAX_SITES;
+  if (!Number.isInteger(cap) || cap < 1)
+    throw new RangeError(`maxSites must be a positive integer, got ${String(cap)}`);
+  return cap;
+}
+function defaultReadings(method, options = {}) {
+  const budget = new SiteBudget(siteCap(options));
+  const diagnostics = [];
+  const decls = readMethodDecls(method.bundles, diagnostics);
+  const concepts = new ConceptKnowledge(decls);
+  let walk2;
+  if (method.mainPipe === void 0 && method.manifest !== void 0) {
+    const named2 = manifestMainPipe(method.manifest, decls);
+    diagnostics.push(...named2.diagnostics);
+    walk2 = named2.mainPipe === null ? emptyWalk() : walkMethod(decls, concepts, named2.mainPipe, diagnostics, budget);
+  } else {
+    walk2 = walkMethod(decls, concepts, method.mainPipe, diagnostics, budget);
+  }
+  const cutBy = { sites: budget.sitesRefusedAt, depth: budget.depthRefusedAt };
+  const { reader, inputs, thread, onThread, sites } = readOver(walk2, concepts);
+  const everyPipe = [...decls.domains.values()].flatMap((domain) => [...domain.pipes.values()]);
+  const readAsMain = (pipe) => {
+    if (budget.exhausted) {
+      budget.sitesRefusedAt ??= `${pipe.domain}.${pipe.code}`;
+      return void 0;
+    }
+    const own = walkFrom(decls, concepts, pipe, [], budget, true);
+    return readOver(own, concepts).sites[own.mainPipe];
+  };
+  const entry = walk2.root?.pipe ?? null;
+  const runByMain = entry === null ? /* @__PURE__ */ new Set() : pipesRunFrom(decls, entry);
+  const { pipes, leftOut } = pipeReadings(sites, everyPipe, runByMain, readAsMain);
+  const kept = walk2.sites.size;
+  if (cutBy.depth !== null) {
+    diagnostics.push({
+      severity: "warning",
+      code: "readings-truncated",
+      message: `the walk from the main pipe stopped at the cap of ${budget.maxDepth} levels of nesting: the ${kept} sites met before it are kept, and the sites past it are not read${leftOutClause(leftOut)}`,
+      path: cutBy.depth
+    });
+  } else if (cutBy.sites !== null) {
+    diagnostics.push({
+      severity: "warning",
+      code: "readings-truncated",
+      message: `the walk stopped at the cap of ${budget.limit} sites: the ${kept} sites first met from the main pipe are kept, the sites past them and the pipes the main pipe never runs are not read${leftOutClause(leftOut)}`,
+      path: cutBy.sites
+    });
+  }
+  if (cutBy.sites === null && budget.sitesRefusedAt !== null) {
+    diagnostics.push({
+      severity: "warning",
+      code: "readings-truncated",
+      message: `the walks stopped at the cap of ${budget.limit} sites: the main pipe's ${kept} sites are kept, and the pipes the main pipe never runs that were not read by then are left out of pipes`
+    });
+  }
+  return {
+    standardVersion: DEFAULT_READINGS_STANDARD_VERSION,
+    mainPipe: walk2.mainPipe,
+    sites,
+    pipes,
+    inputs,
+    values: reader.values(inputs, onThread),
+    thread,
+    diagnostics
+  };
+}
+var statedBy, derived, DOCUMENT_NATIVES, WORKING_NATIVES, TAKEN_KINDS, AI_TYPES, IDENTIFIER, BARE_PATH, TEMPLATED_PATH, Reader, MinHeap, sameReading, LEFT_OUT_NAMED;
+var init_readings = __esm({
+  "node_modules/mthds/dist/readings/readings.js"() {
+    init_intent_hints();
+    init_bundles();
+    init_manifest();
+    init_concepts();
+    init_rules();
+    init_walk();
+    statedBy = (value, pipe) => ({
+      value,
+      source: { from: "stated", pipe }
+    });
+    derived = (value, rule) => ({
+      value,
+      source: { from: "derived", rule }
+    });
+    DOCUMENT_NATIVES = ["Document", "Page", "TextAndImages"];
+    WORKING_NATIVES = ["Page", "TextAndImages", "SearchResult", "Html", "JSON"];
+    TAKEN_KINDS = /* @__PURE__ */ new Set(["batch-item", "binding-result", "bound-list"]);
+    AI_TYPES = /* @__PURE__ */ new Set(["PipeLLM", "PipeImgGen", "PipeStructure"]);
+    IDENTIFIER = "[A-Za-z_][A-Za-z0-9_]*";
+    BARE_PATH = new RegExp(`^\\s*(${IDENTIFIER})\\.(${IDENTIFIER})\\s*$`);
+    TEMPLATED_PATH = new RegExp(`^(\\s*)\\{\\{(-?)\\s*(${IDENTIFIER})\\.(${IDENTIFIER})\\s*(-?)\\}\\}(\\s*)$`);
+    Reader = class _Reader {
+      walk;
+      concepts;
+      sites;
+      mainRef;
+      declaredInputs;
+      /** Each batch item's list, by the item's address. */
+      listOf;
+      constructor(walk2, concepts) {
+        this.walk = walk2;
+        this.concepts = concepts;
+        this.sites = [...walk2.sites.values()];
+        const rootPipe = walk2.root?.pipe ?? null;
+        this.mainRef = rootPipe ? `${rootPipe.domain}.${rootPipe.code}` : null;
+        this.declaredInputs = new Map(rootPipe?.inputs ?? []);
+        this.listOf = new Map(walk2.links.filter((link) => link.kind === "batch_item").map((link) => [link.to, link.from]));
+      }
+      /**
+       * Every value reached from the seeds by following the edges, each edge taken once: a worklist,
+       * so the cost grows with the edges rather than with the edges times the length of a chain.
+       */
+      static closure(seeds, edges) {
+        const reached = new Set(seeds);
+        const pending = [...reached];
+        for (let address = pending.pop(); address !== void 0; address = pending.pop()) {
+          for (const next of edges.get(address) ?? []) {
+            if (reached.has(next))
+              continue;
+            reached.add(next);
+            pending.push(next);
+          }
+        }
+        return reached;
+      }
+      static addEdge(edges, from, to) {
+        const list = edges.get(from);
+        if (list === void 0)
+          edges.set(from, [to]);
+        else
+          list.push(to);
+      }
+      static isOperator(site) {
+        return !CONTROLLER_TYPES.has(site.pipeType);
+      }
+      /** The value a batch item stands for, through any depth of batches: the list, or a dotted path's root. */
+      readAs(address) {
+        const listOf = this.listOf;
+        const seen = /* @__PURE__ */ new Set([address]);
+        let current = address;
+        for (let list = listOf.get(current); list !== void 0 && !seen.has(list); list = listOf.get(current)) {
+          seen.add(list);
+          current = list;
+        }
+        return current;
+      }
+      // ── Inputs and their roles ──
+      inputs() {
+        const root = this.walk.root;
+        if (root === null || this.mainRef === null)
+          return [];
+        const declared = [...this.declaredInputs];
+        const fileInputs = declared.filter(([, slot]) => this.concepts.isFileValued(slot.concept)).map(([name]) => name);
+        const inputs = declared.map(([name, slot], index) => {
+          const address = root.reads.find((read) => read.name === name)?.address ?? `input:${name}`;
+          const slotStates = Object.hasOwn(slot.hints, "role");
+          const word = slotStates ? slot.hints.role : this.concepts.hints(slot.concept).role;
+          let role;
+          if (inVocabulary(ROLE_WORDS, word)) {
+            role = slotStates ? statedBy(word, this.mainRef) : {
+              value: word,
+              source: {
+                from: "stated",
+                concept: this.concepts.hintSource(slot.concept, "role") ?? void 0
+              }
+            };
+          } else if (fileInputs.length > 0) {
+            role = name === fileInputs[0] ? derived("subject", "role.first-file-input") : fileInputs.includes(name) ? derived("reference", "role.other-file-input") : derived("context", "role.non-file-input");
+          } else {
+            role = index === 0 ? derived("subject", "role.first-input") : derived("context", "role.other-input");
+          }
+          return { name, value: address, concept: slot.concept, role };
+        });
+        this.readAlike(inputs);
+        return inputs;
+      }
+      /** The sites that read each value for the read-alike rule, a batch item counted as what it stands for. */
+      readersOf() {
+        const readers = /* @__PURE__ */ new Map();
+        const add = (address, path2) => {
+          const value = this.readAs(address);
+          readers.set(value, (readers.get(value) ?? /* @__PURE__ */ new Set()).add(path2));
+        };
+        for (const site of this.sites) {
+          if (site.pipeType === "PipeCondition" && site.pipe) {
+            const routed = namesRoutedOn(site.pipe);
+            for (const read of site.reads)
+              if (routed.has(read.name))
+                add(read.address, site.path);
+          } else if (site.dottedRoot !== null) {
+            add(site.dottedRoot, site.path);
+          } else if (_Reader.isOperator(site)) {
+            for (const read of site.reads)
+              add(read.address, site.path);
+          }
+        }
+        return readers;
+      }
+      readAlike(inputs) {
+        const readers = this.readersOf();
+        const groups = /* @__PURE__ */ new Map();
+        for (const input of inputs) {
+          const slot = this.declaredInputs.get(input.name);
+          const signature = [...readers.get(input.value) ?? []].sort().join("\0");
+          if (!slot || signature === "" || input.role.source.from === "stated")
+            continue;
+          if (!this.concepts.isFileValued(slot.concept))
+            continue;
+          const key = [slot.concept, multiplicityKey(slot.multiplicity), signature].join("");
+          groups.set(key, [...groups.get(key) ?? [], input]);
+        }
+        for (const [leader, ...others] of groups.values()) {
+          for (const input of others) {
+            input.role = {
+              value: leader.role.value,
+              source: { from: "derived", rule: "role.read-alike", input: leader.name }
+            };
+          }
+        }
+      }
+      // ── The subject's thread ──
+      thread(inputs) {
+        const thread = /* @__PURE__ */ new Map();
+        for (const input of inputs) {
+          if (input.role.value === "subject")
+            thread.set(input.value, derived(input.value, "thread.subject-input"));
+        }
+        const width = this.sites.length + this.walk.links.length;
+        const triggers = /* @__PURE__ */ new Map();
+        this.sites.forEach((site, index) => {
+          if (!_Reader.isOperator(site) || site.writes.length === 0)
+            return;
+          for (const read of site.reads)
+            _Reader.addTrigger(triggers, read.address, index);
+        });
+        this.walk.links.forEach((link, index) => _Reader.addTrigger(triggers, link.from, this.sites.length + index));
+        const scheduled = /* @__PURE__ */ new Set();
+        const queue = new MinHeap();
+        const reachedAt = (address, pass, position) => {
+          for (const item of triggers.get(address) ?? []) {
+            if (scheduled.has(item))
+              continue;
+            scheduled.add(item);
+            queue.push((item > position ? pass : pass + 1) * width + item);
+          }
+        };
+        for (const address of thread.keys())
+          reachedAt(address, 0, -1);
+        for (let key = queue.pop(); key !== void 0; key = queue.pop()) {
+          const pass = Math.floor(key / width);
+          const item = key - pass * width;
+          const reached = item < this.sites.length ? this.sites[item].writes : [this.walk.links[item - this.sites.length].to];
+          for (const address of reached) {
+            if (thread.has(address))
+              continue;
+            thread.set(address, derived(address, "thread.derived"));
+            reachedAt(address, pass, item);
+          }
+        }
+        return [...thread.values()];
+      }
+      static addTrigger(triggers, address, item) {
+        const list = triggers.get(address);
+        if (list === void 0)
+          triggers.set(address, [item]);
+        else if (list[list.length - 1] !== item)
+          list.push(item);
+      }
+      // ── The values ──
+      values(inputs, thread) {
+        const mainOutputs = new Set(this.walk.root?.writes ?? []);
+        const values = {};
+        for (const input of inputs) {
+          values[input.value] = {
+            address: input.value,
+            name: input.name,
+            concept: input.concept,
+            kind: "method-input",
+            makers: [],
+            standing: derived("working", "standing.method-input"),
+            onThread: thread.has(input.value)
+          };
+        }
+        for (const [address, value] of this.walk.values) {
+          if (values[address] || value.kind === "method-input")
+            continue;
+          const concept = value.concept;
+          const standing = mainOutputs.has(address) ? derived("deliverable", "standing.main-output") : TAKEN_KINDS.has(value.kind) ? derived("working", "standing.taken") : ConceptKnowledge.is(concept, ...WORKING_NATIVES) ? derived("working", "standing.working-native") : this.concepts.holdsPart(concept, "verdict", "metric", "evidence", "summary") ? derived("finding", "standing.finding-field") : this.concepts.isFileValued(concept) ? derived("deliverable", "standing.file") : derived("working", "standing.other");
+          values[address] = {
+            address,
+            name: value.name,
+            concept,
+            kind: value.kind,
+            makers: [...value.makers],
+            standing,
+            onThread: thread.has(address)
+          };
+        }
+        return values;
+      }
+      /** The values that reach a deliverable: the main output and every value a PipeDocGen site reads, and what each is derived from. */
+      towardDelivery() {
+        const seeds = [...this.walk.root?.writes ?? []];
+        for (const site of this.sites) {
+          if (site.pipeType === "PipeDocGen")
+            for (const read of site.reads)
+              seeds.push(read.address);
+        }
+        const derivedFrom = /* @__PURE__ */ new Map();
+        for (const link of this.walk.links)
+          _Reader.addEdge(derivedFrom, link.to, link.from);
+        for (const site of this.sites) {
+          if (!_Reader.isOperator(site))
+            continue;
+          for (const address of site.writes)
+            for (const read of site.reads)
+              _Reader.addEdge(derivedFrom, address, read.address);
+        }
+        return _Reader.closure(seeds, derivedFrom);
+      }
+      // ── The steps ──
+      steps(inputs, thread) {
+        const roleOf = new Map(inputs.map((input) => [input.value, input.role.value]));
+        const gatheredFrom = /* @__PURE__ */ new Map();
+        for (const link of this.walk.links) {
+          if (link.kind === "batch_gather" || link.kind === "parallel_combine")
+            _Reader.addEdge(gatheredFrom, link.to, link.from);
+        }
+        const mainOutputs = _Reader.closure(this.walk.root?.writes ?? [], gatheredFrom);
+        const toDelivery = this.towardDelivery();
+        const readings = {};
+        for (const site of this.sites) {
+          const pipe = site.pipe;
+          const pipeRef = pipe ? `${pipe.domain}.${pipe.code}` : null;
+          const own = this.derive(site, {
+            readsReference: site.reads.some((read) => {
+              const role = roleOf.get(read.address);
+              return role === "reference" || role === "setting";
+            }),
+            makesMainOutput: site.writes.some((address) => mainOutputs.has(address)),
+            reachesDeliverable: site.writes.some((address) => toDelivery.has(address))
+          });
+          const hints = pipe?.hints ?? {};
+          const stage = pipeRef && inVocabulary(STAGE_WORDS, hints.stage) ? statedBy(hints.stage, pipeRef) : own.stage;
+          readings[site.path] = {
+            path: site.path,
+            parent: site.parent,
+            pipe: pipeRef,
+            pipeType: site.pipeType,
+            stage,
+            task: pipeRef && inVocabulary(TASK_WORDS, hints.task) ? statedBy(hints.task, pipeRef) : own.task,
+            focus: pipeRef && inVocabulary(FOCUS_WORDS, hints.focus) ? statedBy(hints.focus, pipeRef) : focusOf(stage.value),
+            stakes: pipeRef && inVocabulary(STAKES_WORDS, hints.stakes) ? statedBy(hints.stakes, pipeRef) : derived(null, "stakes.unstated"),
+            reads: site.reads.map((read) => read.address),
+            writes: [...site.writes],
+            onThread: site.reads.some((read) => thread.has(read.address))
+          };
+        }
+        for (const site of [...this.sites].reverse()) {
+          if (site.parent !== null && readings[site.path].onThread)
+            readings[site.parent].onThread = true;
+        }
+        const oneStep = /* @__PURE__ */ new Map();
+        const asOneStep = (path2) => {
+          if (oneStep.has(path2))
+            return oneStep.get(path2);
+          const site = this.walk.sites.get(path2);
+          const item = this.walk.sites.get(`${path2}/item`);
+          let step;
+          if (site?.isBatch && item !== void 0) {
+            const batched = (item.isBatch ? asOneStep(item.path) : void 0) ?? stepOf(readings[item.path]);
+            step = withBatchHints(batched, stepOf(readings[path2]));
+          }
+          oneStep.set(path2, step);
+          return step;
+        };
+        for (const site of this.sites) {
+          const step = asOneStep(site.path);
+          if (step !== void 0)
+            readings[site.path].asOneStep = step;
+        }
+        return readings;
+      }
+      derive(site, facts) {
+        const pipe = site.pipe;
+        const output = pipe?.output?.concept ?? null;
+        const hasVerdict = this.concepts.holdsPart(output, "verdict");
+        const slotConcepts = (pipe?.inputs ?? []).map(([, slot]) => slot.concept);
+        const holdsProse = this.concepts.holdsPart(output, "body") || this.concepts.holdsIntent(output, "prose");
+        const type = site.pipeType;
+        let stage;
+        if (type === BINDING_STEP_TYPE)
+          stage = derived("support", "stage.binding-step");
+        else if (type === "PipeCompose")
+          stage = derived("support", "stage.compose");
+        else if (type === "PipeCondition") {
+          stage = this.routesOnVerdict(pipe) ? derived("judgment", "stage.condition-on-verdict") : derived(null, "stage.condition");
+        } else if (CONTROLLER_TYPES.has(type))
+          stage = derived(null, "stage.group");
+        else if (hasVerdict)
+          stage = derived("judgment", "stage.verdict-output");
+        else if (type === "PipeDocGen")
+          stage = derived("delivery", "stage.doc-gen");
+        else if (type === "PipeSpeechGen")
+          stage = derived("delivery", "stage.speech-gen");
+        else if (type === "PipeSearch")
+          stage = derived("research", "stage.search");
+        else if (type === "PipeJudge")
+          stage = derived("judgment", "stage.judge");
+        else if (type === "PipeExtract" || type === "PipeTranscribe") {
+          stage = facts.readsReference ? derived("support", "stage.reads-reference") : derived("intake", "stage.intake");
+        } else if (AI_TYPES.has(type)) {
+          stage = facts.makesMainOutput ? derived("drafting", "stage.writes-main-output") : holdsProse && facts.reachesDeliverable ? derived("drafting", "stage.writes-toward-deliverable") : derived("analysis", "stage.ai-analysis");
+        } else
+          stage = derived("analysis", "stage.other");
+        let task;
+        if (type !== "PipeLLM" && type !== "PipeStructure")
+          task = derived(null, "task.pipe-type");
+        else if (hasVerdict)
+          task = derived("decision", "task.verdict-output");
+        else if (this.concepts.reaches(output, "Choice", "YesNo"))
+          task = derived("classification", "task.choice-output");
+        else if (slotConcepts.some((concept) => this.concepts.reaches(concept, "Image"))) {
+          task = derived("inspection", "task.reads-image");
+        } else if (holdsProse)
+          task = derived("writing", "task.prose-output");
+        else if (this.concepts.reaches(output, "Rating") || this.concepts.holdsIntent(output, "rating")) {
+          task = derived("scoring", "task.rating-output");
+        } else if (this.concepts.holdsPart(output, "summary")) {
+          task = derived("summarization", "task.summary-output");
+        } else if (this.concepts.reaches(output, "Text"))
+          task = derived("writing", "task.text-output");
+        else if (slotConcepts.some((concept) => this.concepts.reaches(concept, ...DOCUMENT_NATIVES)) && this.concepts.isStructure(output)) {
+          task = derived("extraction", "task.document-to-structure");
+        } else
+          task = derived(null, "task.none");
+        return { stage, task };
+      }
+      /** Whether a condition routes on a verdict: its routing reads exactly one field of an input, a verdict field. */
+      routesOnVerdict(pipe) {
+        if (pipe === null)
+          return false;
+        const path2 = routedPath(pipe.expression, pipe.expressionField);
+        if (path2 === null)
+          return false;
+        const concept = pipe.inputs.find(([name]) => name === path2.inputName)?.[1].concept ?? null;
+        return this.concepts.fieldsWithHint(concept, "part", "verdict").includes(path2.field);
+      }
+    };
+    MinHeap = class {
+      items = [];
+      push(value) {
+        const items = this.items;
+        let index = items.push(value) - 1;
+        while (index > 0) {
+          const parent = index - 1 >> 1;
+          if (items[parent] <= value)
+            break;
+          items[index] = items[parent];
+          index = parent;
+        }
+        items[index] = value;
+      }
+      pop() {
+        const items = this.items;
+        const top = items[0];
+        const last = items.pop();
+        if (items.length === 0 || last === void 0)
+          return top;
+        let index = 0;
+        for (; ; ) {
+          const left = 2 * index + 1;
+          if (left >= items.length)
+            break;
+          const child = left + 1 < items.length && items[left + 1] < items[left] ? left + 1 : left;
+          if (items[child] >= last)
+            break;
+          items[index] = items[child];
+          index = child;
+        }
+        items[index] = last;
+        return top;
+      }
+    };
+    sameReading = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    LEFT_OUT_NAMED = 10;
+  }
+});
+
+// node_modules/mthds/dist/readings/index.js
+var init_readings2 = __esm({
+  "node_modules/mthds/dist/readings/index.js"() {
+    init_readings();
+    init_manifest();
+    init_outcome_order();
+    init_walk();
+    init_rules();
+  }
+});
+
 // node_modules/mthds/dist/index.js
 var dist_exports = {};
 __export(dist_exports, {
   AGGREGATES: () => AGGREGATES,
+  AUDIO_FILE_FORMATS: () => AUDIO_FILE_FORMATS,
   ApiResponseError: () => ApiResponseError2,
   ApiTransportError: () => ApiTransportError,
   BlobUploadError: () => BlobUploadError,
@@ -10373,17 +13036,27 @@ __export(dist_exports, {
   CORE_REGISTRY: () => CORE_REGISTRY,
   DEFAULT_API_BASE_URL: () => DEFAULT_API_BASE_URL,
   DEFAULT_EXCLUDED_DIRECTORY_NAMES: () => DEFAULT_EXCLUDED_DIRECTORY_NAMES,
+  DEFAULT_READINGS_STANDARD_VERSION: () => DEFAULT_READINGS_STANDARD_VERSION,
+  DOCUMENT_FILE_FORMATS: () => DOCUMENT_FILE_FORMATS,
   EMPTY_BLOB_STORE: () => EMPTY_BLOB_STORE,
   EMPTY_METHOD_TREE_MESSAGE: () => EMPTY_METHOD_TREE_MESSAGE,
   ERROR_CODES: () => ERROR_CODES,
   ERROR_FAMILIES: () => ERROR_FAMILIES,
   EXTENSION_PREFIXES: () => EXTENSION_PREFIXES,
   FIELD_KINDS: () => FIELD_KINDS,
+  FILE_CLASSES: () => FILE_CLASSES,
+  FILE_CLASS_TAKES: () => FILE_CLASS_TAKES,
+  FILE_FORMATS: () => FILE_FORMATS,
+  FILE_FORMAT_CLASSES: () => FILE_FORMAT_CLASSES,
+  FILE_FORMAT_MEDIA_TYPES: () => FILE_FORMAT_MEDIA_TYPES,
   FIX_OP_KINDS: () => FIX_OP_KINDS,
   FIX_SAFETIES: () => FIX_SAFETIES,
+  FOCUS_RULES: () => FOCUS_RULES,
+  FOCUS_WORDS: () => FOCUS_WORDS,
   GIT_ENTRY_NAME: () => GIT_ENTRY_NAME,
   HANDSHAKE_TTL_MS: () => HANDSHAKE_TTL_MS,
   HINT_KEYS: () => HINT_KEYS,
+  IMAGE_FILE_FORMATS: () => IMAGE_FILE_FORMATS,
   INLINE_TREE_MAX_BYTES: () => INLINE_TREE_MAX_BYTES,
   INPUTS_TEMPLATE_FORMATS: () => INPUTS_TEMPLATE_FORMATS,
   INTENT_SITE_CLASSES: () => INTENT_SITE_CLASSES,
@@ -10406,22 +13079,40 @@ __export(dist_exports, {
   MthdsApiClient: () => MthdsApiClient,
   OPTION_TONES: () => OPTION_TONES,
   PART_WORDS: () => PART_WORDS,
+  PIPE_HINT_KEYS: () => PIPE_HINT_KEYS,
   PIPE_SELECTION_CODES: () => PIPE_SELECTION_CODES,
   PROBLEM_CODE_PATTERN: () => PROBLEM_CODE_PATTERN,
   PROBLEM_DOMAINS: () => PROBLEM_DOMAINS,
   PipelineRequestError: () => PipelineRequestError,
   ProblemError: () => ProblemError,
+  READINGS_MAX_DEPTH: () => READINGS_MAX_DEPTH,
+  READINGS_MAX_SITES: () => READINGS_MAX_SITES,
+  READING_RULES: () => READING_RULES,
   RETRY_VERDICTS: () => RETRY_VERDICTS,
+  ROLE_RULES: () => ROLE_RULES,
   ROLE_WORDS: () => ROLE_WORDS,
   ROOT_RESOLVED: () => ROOT_RESOLVED,
   RUN_INPUTS_NAMES: () => RUN_INPUTS_NAMES,
+  RunFailedError: () => RunFailedError2,
   RunStillRunningError: () => RunStillRunningError2,
+  STAGE_RULES: () => STAGE_RULES,
+  STAGE_WORDS: () => STAGE_WORDS,
+  STAKES_RULES: () => STAKES_RULES,
+  STAKES_WORDS: () => STAKES_WORDS,
+  STANDING_RULES: () => STANDING_RULES,
   STEP_KINDS: () => STEP_KINDS,
+  TASK_RULES: () => TASK_RULES,
+  TASK_WORDS: () => TASK_WORDS,
+  THREAD_RULES: () => THREAD_RULES,
   TREE_DIGEST_PATTERN: () => TREE_DIGEST_PATTERN,
   TREE_DIGEST_PREFIX: () => TREE_DIGEST_PREFIX,
   TemplateFloat: () => TemplateFloat,
   TomlEmissionError: () => TomlEmissionError,
   TreeLimitExceededError: () => TreeLimitExceededError,
+  UNKNOWN_MEDIA_TYPE: () => UNKNOWN_MEDIA_TYPE,
+  VALUE_HINT_KEYS: () => VALUE_HINT_KEYS,
+  VALUE_KINDS: () => VALUE_KINDS,
+  VALUE_STANDINGS: () => VALUE_STANDINGS,
   VENV_MARKER_NAME: () => VENV_MARKER_NAME,
   announcedTreeLimits: () => announcedTreeLimits,
   argumentInvalid: () => argumentInvalid,
@@ -10434,9 +13125,13 @@ __export(dist_exports, {
   conceptRef: () => conceptRef,
   declaresBlobStore: () => declaresBlobStore,
   decodeCanonicalBase64: () => decodeCanonicalBase64,
+  defaultReadings: () => defaultReadings,
   defaultStepReader: () => defaultStepReader,
   defineFileEntry: () => defineFileEntry,
   encodeBase64: () => encodeBase64,
+  encodeOutcomeKey: () => encodeOutcomeKey,
+  fileClassTakesFormat: () => fileClassTakesFormat,
+  fileFormatOfMediaType: () => fileFormatOfMediaType,
   findManifestDirectory: () => findManifestDirectory,
   fixSafety: () => fixSafety,
   formatItem: () => formatItem,
@@ -10450,27 +13145,36 @@ __export(dist_exports, {
   isApplicableFix: () => isApplicableFix,
   isCoreErrorCode: () => isCoreErrorCode,
   isExcludedName: () => isExcludedName,
+  isFileFormat: () => isFileFormat,
   isFileReference: () => isFileReference,
+  isFocusWord: () => isFocusWord,
   isHintKey: () => isHintKey,
   isIntentWord: () => isIntentWord,
   isKnownFixOp: () => isKnownFixOp,
   isPartWord: () => isPartWord,
+  isPipeHintKey: () => isPipeHintKey,
   isProblem: () => isProblem,
   isProblemError: () => isProblemError,
   isProblemItem: () => isProblemItem,
   isRoleWord: () => isRoleWord,
+  isStageWord: () => isStageWord,
+  isStakesWord: () => isStakesWord,
+  isTaskWord: () => isTaskWord,
   isTreePath: () => isTreePath,
   isValidExcludePattern: () => isValidExcludePattern,
+  isValueHintKey: () => isValueHintKey,
   itemDomain: () => itemDomain,
   knownProblemDomain: () => knownProblemDomain,
   listMethodTree: () => listMethodTree,
   listerLimitsOf: () => listerLimitsOf,
   locateFunction: () => locateFunction,
   namesExcludedDirectory: () => namesExcludedDirectory,
+  outcomeOrderReader: () => outcomeOrderReader,
   parseJsonBody: () => parseJsonBody,
   parseJsonDocument: () => parseJsonDocument,
   parseMethodFiles: () => parseMethodFiles,
   pathCollisions: () => pathCollisions,
+  privateBindingName: () => privateBindingName,
   problemDomain: () => problemDomain,
   problemError: () => problemError,
   problemErrorMessage: () => problemErrorMessage,
@@ -10491,9 +13195,12 @@ __export(dist_exports, {
   renderTemplate: () => renderTemplate,
   reportedProblem: () => reportedProblem,
   resolveFileReference: () => resolveFileReference,
+  resolveManifestMainPipe: () => resolveManifestMainPipe,
   retryAfterSeconds: () => retryAfterSeconds,
+  routedPath: () => routedPath,
   serializeMethodFiles: () => serializeMethodFiles,
   sha256Hex: () => sha256Hex,
+  siteOfInvocation: () => siteOfInvocation,
   templateParams: () => templateParams,
   treeDigest: () => treeDigest,
   treeListing: () => treeListing,
@@ -10511,6 +13218,7 @@ var init_dist2 = __esm({
     init_types();
     init_exceptions2();
     init_method_tree();
+    init_readings2();
   }
 });
 
@@ -12657,7 +15365,7 @@ function writeBackFormatted(filePath, original, result, options = {}) {
 function replaceFileContent(filePath, original, content, options = {}) {
   const fs2 = options.fs ?? nodeFs;
   const platform = options.platform ?? process.platform;
-  const sleep2 = options.sleep ?? sleepSync;
+  const sleep3 = options.sleep ?? sleepSync;
   const retryDelays = platform === "win32" ? options.renameRetryDelaysMs ?? WINDOWS_RENAME_RETRY_DELAYS_MS : [];
   const target = fs2.realpathSync.native(filePath);
   fs2.accessSync(target, nodeFs.constants.W_OK);
@@ -12687,7 +15395,7 @@ function replaceFileContent(filePath, original, content, options = {}) {
     }
     if (ownershipKept) {
       fs2.chmodSync(temporary, mode);
-      renameWithRetries(fs2, temporary, target, original, retryDelays, sleep2);
+      renameWithRetries(fs2, temporary, target, original, retryDelays, sleep3);
       created = false;
       return "replaced";
     }
@@ -12720,7 +15428,7 @@ function annotateStillHeld(err, attempts) {
   }
   return err;
 }
-function renameWithRetries(fs2, from, to, original, retryDelays, sleep2) {
+function renameWithRetries(fs2, from, to, original, retryDelays, sleep3) {
   for (let attempt = 0; ; attempt += 1) {
     try {
       fs2.renameSync(from, to);
@@ -12732,7 +15440,7 @@ function renameWithRetries(fs2, from, to, original, retryDelays, sleep2) {
       if (!retried || delay === void 0) {
         throw retried && attempt > 0 ? annotateStillHeld(err, attempt + 1) : err;
       }
-      sleep2(delay);
+      sleep3(delay);
       let current;
       try {
         current = fs2.readFileSync(to, "utf-8");
@@ -12756,10 +15464,10 @@ function isPlainObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function dropUnfit(record, fields, fits) {
-  for (const field of fields) {
-    if (!Object.hasOwn(record, field)) continue;
-    const value = record[field];
-    if (value !== null && !fits(value)) delete record[field];
+  for (const field2 of fields) {
+    if (!Object.hasOwn(record, field2)) continue;
+    const value = record[field2];
+    if (value !== null && !fits(value)) delete record[field2];
   }
 }
 
@@ -13539,7 +16247,7 @@ function readRunDegradation(value) {
   dropUnfit(
     degradation,
     ["message", "failing_since", "ends_at"],
-    (field) => typeof field === "string"
+    (field2) => typeof field2 === "string"
   );
   dropUnfit(degradation, ["failed_attempts"], Number.isInteger);
   return degradation;
@@ -13591,15 +16299,15 @@ var PROGRESS_INVOCATION_FIELDS = [
   ["ended_at", "a string or null", isStringOrNull]
 ];
 function runProgressFault(snapshot) {
-  for (const [field, expected, fits] of RUN_PROGRESS_FIELDS) {
-    if (!fits(snapshot[field])) return `\`${field}\` is not ${expected}`;
+  for (const [field2, expected, fits] of RUN_PROGRESS_FIELDS) {
+    if (!fits(snapshot[field2])) return `\`${field2}\` is not ${expected}`;
   }
   const invocations = snapshot.invocations;
   for (const [index, invocation] of invocations.entries()) {
     if (!isPlainObject(invocation)) return `\`invocations[${index}]\` is not an object`;
-    for (const [field, expected, fits] of PROGRESS_INVOCATION_FIELDS) {
-      if (!fits(invocation[field])) {
-        return `\`invocations[${index}].${field}\` is not ${expected}`;
+    for (const [field2, expected, fits] of PROGRESS_INVOCATION_FIELDS) {
+      if (!fits(invocation[field2])) {
+        return `\`invocations[${index}].${field2}\` is not ${expected}`;
       }
     }
   }
@@ -13759,7 +16467,7 @@ async function pollUntilResult(fetchOnce, runId, options = {}, fetchProgress, lo
       const retryMs = state.state === "running" && state.retry_after_seconds != null ? state.retry_after_seconds * 1e3 : 0;
       const waitMs = Math.min(Math.max(intervalMs, retryMs), timeoutMs - elapsedMs);
       try {
-        await sleep(waitMs, signal);
+        await sleep2(waitMs, signal);
       } catch (error) {
         if (timedOut()) throw notFinished();
         throw error;
@@ -13778,7 +16486,7 @@ function abortError(signal) {
   if (reason instanceof Error) return reason;
   return new DOMException("The run poll was aborted.", "AbortError");
 }
-function sleep(ms, signal) {
+function sleep2(ms, signal) {
   if (ms <= 0) {
     throwIfAborted(signal);
     return Promise.resolve();
@@ -14792,6 +17500,26 @@ function methodShowcaseFreezeFault(answer) {
   }
 }
 
+// src/method-app-design-export.ts
+function methodAppDesignExportFault(answer) {
+  if (typeof answer.method_id !== "string") return "whose `method_id` is not a string";
+  const { status, design_export: document } = answer;
+  if (status === "no_app") return null;
+  if (status !== "available" && status !== "not_exported") {
+    return "whose `status` is not `available`, `no_app` or `not_exported`";
+  }
+  if (typeof answer.app_id !== "string") return "whose `app_id` is not a string";
+  if (status === "not_exported") return null;
+  if (!Number.isSafeInteger(answer.method_version)) {
+    return "whose `method_version` is not an integer";
+  }
+  if (typeof answer.published_at !== "string") return "whose `published_at` is not a string";
+  if (!isPlainObject(document) || !Number.isSafeInteger(document.schema_version)) {
+    return "whose `design_export` is not an object with an integer `schema_version`";
+  }
+  return null;
+}
+
 // src/method-fixed-inputs.ts
 function fixedInputFault(entry) {
   if (!isPlainObject(entry)) return "that is not an object";
@@ -14821,7 +17549,7 @@ function readMethodFixedInputs(answer) {
 }
 
 // src/version.ts
-var SDK_VERSION = "0.89.1";
+var SDK_VERSION = "0.90.1";
 
 // src/user-agent.ts
 var SDK_TOKEN_NAME = "pipelex-sdk-js";
@@ -15293,21 +18021,21 @@ function describedArgument(value) {
   if (typeof value === "string") return JSON.stringify(value);
   return typeof value;
 }
-function uploadKindFields(given, refusal2, field = "") {
+function uploadKindFields(given, refusal2, field2 = "") {
   const raw = given;
   const kind = raw.kind ?? void 0;
   const methodId = raw.method_id ?? void 0;
   if (kind !== void 0 && !UPLOAD_KINDS.includes(kind)) {
     throw new InputPreparationError(
-      `${refusal2}: \`${field}kind\` is "uploaded", "attachment" or "test", got ${describedArgument(kind)}.`,
-      { problem: argumentInvalidProblem(`${field}kind`, "unknown_value") }
+      `${refusal2}: \`${field2}kind\` is "uploaded", "attachment" or "test", got ${describedArgument(kind)}.`,
+      { problem: argumentInvalidProblem(`${field2}kind`, "unknown_value") }
     );
   }
   if (methodId !== void 0) {
     if (typeof methodId !== "string") {
       throw new InputPreparationError(
-        `${refusal2}: \`${field}method_id\` names a method by its bare catalog id, got ${describedArgument(methodId)}.`,
-        { problem: argumentInvalidProblem(`${field}method_id`, "not_a_string") }
+        `${refusal2}: \`${field2}method_id\` names a method by its bare catalog id, got ${describedArgument(methodId)}.`,
+        { problem: argumentInvalidProblem(`${field2}method_id`, "not_a_string") }
       );
     }
     let bare;
@@ -15315,34 +18043,34 @@ function uploadKindFields(given, refusal2, field = "") {
       bare = parseMethodSelector(methodId).version === null;
     } catch (cause) {
       throw new InputPreparationError(
-        `${refusal2}: \`${field}method_id\` ${JSON.stringify(methodId)} is not a catalog id, which is mt_ followed by letters, digits, _ or -.`,
-        { problem: argumentInvalidProblem(`${field}method_id`, "not_a_catalog_id"), cause }
+        `${refusal2}: \`${field2}method_id\` ${JSON.stringify(methodId)} is not a catalog id, which is mt_ followed by letters, digits, _ or -.`,
+        { problem: argumentInvalidProblem(`${field2}method_id`, "not_a_catalog_id"), cause }
       );
     }
     if (!bare) {
       throw new InputPreparationError(
-        `${refusal2}: \`${field}method_id\` names the method a test file is for by its bare catalog id, with no version suffix, got ${JSON.stringify(methodId)}.`,
-        { problem: argumentInvalidProblem(`${field}method_id`, "version_suffix") }
+        `${refusal2}: \`${field2}method_id\` names the method a test file is for by its bare catalog id, with no version suffix, got ${JSON.stringify(methodId)}.`,
+        { problem: argumentInvalidProblem(`${field2}method_id`, "version_suffix") }
       );
     }
   }
   if (kind === "test" && methodId === void 0) {
     throw new InputPreparationError(
-      `${refusal2}: a test file names the method it is for; give \`${field}method_id\` with \`${field}kind: "test"\`.`,
-      { problem: argumentInvalidProblem(`${field}method_id`, "missing") }
+      `${refusal2}: a test file names the method it is for; give \`${field2}method_id\` with \`${field2}kind: "test"\`.`,
+      { problem: argumentInvalidProblem(`${field2}method_id`, "missing") }
     );
   }
   if (kind !== "test" && methodId !== void 0) {
     throw new InputPreparationError(
-      `${refusal2}: only a test file names a method; give \`${field}method_id\` with \`${field}kind: "test"\` alone.`,
-      { problem: argumentInvalidProblem(`${field}method_id`, "without_test_kind") }
+      `${refusal2}: only a test file names a method; give \`${field2}method_id\` with \`${field2}kind: "test"\` alone.`,
+      { problem: argumentInvalidProblem(`${field2}method_id`, "without_test_kind") }
     );
   }
   const workspaceFault = workspaceIdFault(raw.workspace_id);
   if (workspaceFault !== void 0) {
     throw new InputPreparationError(
-      `${refusal2}: \`${field}workspace_id\` is a workspace's id, a non-empty string; got ${workspaceFault.got}.`,
-      { problem: argumentInvalidProblem(`${field}workspace_id`, workspaceFault.reason) }
+      `${refusal2}: \`${field2}workspace_id\` is a workspace's id, a non-empty string; got ${workspaceFault.got}.`,
+      { problem: argumentInvalidProblem(`${field2}workspace_id`, workspaceFault.reason) }
     );
   }
   const workspaceId = raw.workspace_id ?? void 0;
@@ -15621,7 +18349,7 @@ var PIPE_SELECTION_CODES2 = /* @__PURE__ */ new Set([
   "request.pipe_ambiguous",
   "request.pipe_unspecified"
 ]);
-function isPlainObject2(value) {
+function isPlainObject3(value) {
   return Object.prototype.toString.call(value) === "[object Object]";
 }
 function nonEmptyString2(value) {
@@ -15630,10 +18358,10 @@ function nonEmptyString2(value) {
   return trimmed.length > 0 ? trimmed : void 0;
 }
 function isFileContent(node) {
-  return isPlainObject2(node) && "url" in node;
+  return isPlainObject3(node) && "url" in node;
 }
 function isExplicitEnvelope(value) {
-  if (!isPlainObject2(value)) return false;
+  if (!isPlainObject3(value)) return false;
   const keys = Object.keys(value);
   return keys.length === 2 && "concept" in value && "content" in value;
 }
@@ -15721,7 +18449,7 @@ function describeUnsupported(value) {
   if (value === null) return "null";
   if (value === void 0) return "undefined";
   if (Array.isArray(value)) return "an array";
-  if (isPlainObject2(value)) return "url" in value ? "{url} content" : 'an object with no "url" key';
+  if (isPlainObject3(value)) return "url" in value ? "{url} content" : 'an object with no "url" key';
   if (typeof value === "object") return "an object that is neither bytes nor {url} content";
   return `a ${typeof value}`;
 }
@@ -15754,13 +18482,13 @@ async function resolveNode(ctx, node, callerValue, at) {
     case "audio":
       return resolveFilePosition(ctx, callerValue, at);
     case "object": {
-      if (!isPlainObject2(callerValue)) return callerValue;
+      if (!isPlainObject3(callerValue)) return callerValue;
       const result = { ...callerValue };
-      for (const field of node.fields) {
-        if (Object.hasOwn(callerValue, field.name)) {
-          result[field.name] = await resolveNode(ctx, field, callerValue[field.name], {
+      for (const field2 of node.fields) {
+        if (Object.hasOwn(callerValue, field2.name)) {
+          result[field2.name] = await resolveNode(ctx, field2, callerValue[field2.name], {
             name: at.name,
-            path: `${at.path}.${field.name}`
+            path: `${at.path}.${field2.name}`
           });
         }
       }
@@ -15797,7 +18525,7 @@ async function resolveNode(ctx, node, callerValue, at) {
   }
 }
 function nonEmptyMap(value) {
-  return isPlainObject2(value) && Object.keys(value).length > 0 ? value : void 0;
+  return isPlainObject3(value) && Object.keys(value).length > 0 ? value : void 0;
 }
 function describeNonMap(value) {
   if (Array.isArray(value)) return "a list";
@@ -15806,7 +18534,7 @@ function describeNonMap(value) {
 }
 function refuseNonMap(name, value, holds, isValue) {
   if (value === void 0 || value === null) return;
-  if (!isPlainObject2(value)) {
+  if (!isPlainObject3(value)) {
     throw new InputPreparationError(
       `Cannot prepare inputs: \`${name}\` must be ${holds}, got ${describeNonMap(value)}.`,
       { problem: argumentInvalidProblem(name, "not_a_map") }
@@ -15842,7 +18570,7 @@ function checkedTree(value) {
 function resolveSelector(request) {
   const raw = request;
   const rawFiles = raw["files"];
-  if (rawFiles !== void 0 && rawFiles !== null && !isPlainObject2(rawFiles)) {
+  if (rawFiles !== void 0 && rawFiles !== null && !isPlainObject3(rawFiles)) {
     throw new InputPreparationError(
       `Cannot prepare inputs: \`files\` must be the method's tree as a map from tree path to file entry, got ${Array.isArray(rawFiles) ? "a list" : typeof rawFiles}.`,
       { problem: argumentInvalidProblem("files", "not_a_map") }
@@ -15858,7 +18586,7 @@ function resolveSelector(request) {
     "dependencies",
     raw["dependencies"],
     "the method packages as a map from package address to its map of file entries",
-    isPlainObject2
+    isPlainObject3
   );
   const rawDirectory = raw["directory"];
   if (rawDirectory !== void 0 && rawDirectory !== null && typeof rawDirectory !== "string") {
@@ -15946,7 +18674,7 @@ function resolveAllowUploads(raw) {
 }
 function resolveUploadAs(raw) {
   if (raw === void 0 || raw === null) return {};
-  if (!isPlainObject2(raw)) {
+  if (!isPlainObject3(raw)) {
     throw new InputPreparationError(
       `Cannot prepare inputs: \`upload\` must be an object of \`kind\`, \`method_id\` and \`workspace_id\`, got ${describeNonMap(raw)}.`,
       { problem: argumentInvalidProblem("upload", "not_upload_kind_options") }
@@ -15969,7 +18697,7 @@ async function fetchSignature(client, selector, pipeRef, signal) {
     throw error;
   }
   const answer = result;
-  if (!isPlainObject2(answer) || typeof answer.is_valid !== "boolean") {
+  if (!isPlainObject3(answer) || typeof answer.is_valid !== "boolean") {
     throw new InputPreparationError(
       "Cannot prepare inputs: the pipe I/O answer carries no boolean `is_valid`, so it says neither that the method loaded nor why it did not.",
       { problem: responseUnreadableProblem(200) }
@@ -15995,8 +18723,8 @@ function invalidReason(answer, errors) {
 function selectedDescriptor(report) {
   const pipeRef = nonEmptyString2(report.pipe_ref);
   const inputForm = report.input_form;
-  if (pipeRef === void 0 || !isPlainObject2(inputForm) || !Object.hasOwn(inputForm, pipeRef)) {
-    const describedPipes = isPlainObject2(inputForm) ? Object.keys(inputForm).join(", ") || "none" : "none";
+  if (pipeRef === void 0 || !isPlainObject3(inputForm) || !Object.hasOwn(inputForm, pipeRef)) {
+    const describedPipes = isPlainObject3(inputForm) ? Object.keys(inputForm).join(", ") || "none" : "none";
     throw new InputPreparationError(
       `Cannot prepare inputs: the pipe I/O answer selected ${pipeRef === void 0 ? "no pipe" : `"${pipeRef}"`}, but its \`input_form\` does not describe it (it describes: ${describedPipes}).`,
       { problem: responseUnreadableProblem(200) }
@@ -16015,7 +18743,7 @@ function checkedDescriptor(pipeRef, entry) {
   return entry;
 }
 function inputFormFault(entry) {
-  if (!isPlainObject2(entry)) {
+  if (!isPlainObject3(entry)) {
     return fault("", `expected an object with a list of fields, got ${described(entry)}`);
   }
   return fieldsFault(entry.fields, "fields");
@@ -16031,21 +18759,21 @@ function fieldsFault(fields, path2) {
   if (!Array.isArray(fields)) {
     return fault(path2, `expected a list of fields, got ${described(fields)}`);
   }
-  for (const [index, field] of fields.entries()) {
+  for (const [index, field2] of fields.entries()) {
     const at = `${path2}[${index}]`;
-    if (!isPlainObject2(field)) {
-      return fault(at, `expected a field with a string name and kind, got ${described(field)}`);
+    if (!isPlainObject3(field2)) {
+      return fault(at, `expected a field with a string name and kind, got ${described(field2)}`);
     }
-    if (typeof field.name !== "string") {
-      return fault(`${at}.name`, `expected a string, got ${described(field.name)}`);
+    if (typeof field2.name !== "string") {
+      return fault(`${at}.name`, `expected a string, got ${described(field2.name)}`);
     }
-    const found = nodeFault(field, at);
+    const found = nodeFault(field2, at);
     if (found !== void 0) return found;
   }
   return void 0;
 }
 function nodeFault(node, path2) {
-  if (!isPlainObject2(node)) {
+  if (!isPlainObject3(node)) {
     return fault(path2, `expected a node with a string kind, got ${described(node)}`);
   }
   const kind = node.kind;
@@ -16070,7 +18798,7 @@ function described(value) {
   }
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   if (Array.isArray(value)) return "a list";
-  if (isPlainObject2(value)) return "an object";
+  if (isPlainObject3(value)) return "an object";
   return typeof value;
 }
 async function prepareInputs(client, request) {
@@ -16083,7 +18811,7 @@ async function prepareInputs(client, request) {
   throwIfAborted(request.signal);
   const descriptor = selectedDescriptor(report);
   const declared = new Map(
-    descriptor.fields.map((field) => [field.name, field])
+    descriptor.fields.map((field2) => [field2.name, field2])
   );
   const ctx = {
     client,
@@ -16095,15 +18823,15 @@ async function prepareInputs(client, request) {
   };
   const rewritten = { ...request.inputs };
   for (const [name, callerValue] of Object.entries(request.inputs)) {
-    const field = declared.get(name);
-    if (field === void 0) {
+    const field2 = declared.get(name);
+    if (field2 === void 0) {
       continue;
     }
     if (isExplicitEnvelope(callerValue)) {
-      const walked = await resolveNode(ctx, field, callerValue.content, { name, path: name });
+      const walked = await resolveNode(ctx, field2, callerValue.content, { name, path: name });
       rewritten[name] = { ...callerValue, content: walked };
     } else {
-      rewritten[name] = await resolveNode(ctx, field, callerValue, { name, path: name });
+      rewritten[name] = await resolveNode(ctx, field2, callerValue, { name, path: name });
     }
   }
   return { inputs: rewritten, uploads: ctx.uploads };
@@ -16194,7 +18922,7 @@ function childNode(node, parent, key) {
     return key === LIST_ITEMS_FIELD ? node : void 0;
   }
   if (node.kind === "object" && typeof key === "string" && !Array.isArray(parent)) {
-    return node.fields.find((field) => field.name === key);
+    return node.fields.find((field2) => field2.name === key);
   }
   return void 0;
 }
@@ -16224,7 +18952,7 @@ function isPluralEnvelope(content, element) {
   const keys = Object.keys(content);
   if (keys.length !== 1 || keys[0] !== LIST_ITEMS_FIELD) return false;
   if (!Array.isArray(content[LIST_ITEMS_FIELD])) return false;
-  return !(element.kind === "object" && element.fields.some((field) => field.name === LIST_ITEMS_FIELD));
+  return !(element.kind === "object" && element.fields.some((field2) => field2.name === LIST_ITEMS_FIELD));
 }
 function nodeForConcept(conceptRef2, source) {
   return formNodeForConcept(conceptRef2, source) ?? nativeNode(conceptRef2);
@@ -16257,9 +18985,9 @@ function findConceptNode(node, conceptRef2) {
   if (node.kind !== "list" && node.concept_ref === conceptRef2) return node;
   if (node.kind === "list" && isNode(node.item)) return findConceptNode(node.item, conceptRef2);
   if (node.kind === "object" && Array.isArray(node.fields)) {
-    for (const field of node.fields) {
-      if (!isNode(field)) continue;
-      const found = findConceptNode(field, conceptRef2);
+    for (const field2 of node.fields) {
+      if (!isNode(field2)) continue;
+      const found = findConceptNode(field2, conceptRef2);
       if (found !== void 0) return found;
     }
   }
@@ -17006,7 +19734,7 @@ function mayHoldStoredTexts(value) {
   if (Array.isArray(value)) return value.some(mayHoldStoredTexts);
   if (typeof value !== "object" || value === null) return false;
   const fields = value;
-  if (typeof fields["url"] === "string" && Object.values(STORED_TEXT_VALUE_FIELD).every((field) => fields[field] == null) && ("size" in fields || "preview" in fields)) {
+  if (typeof fields["url"] === "string" && Object.values(STORED_TEXT_VALUE_FIELD).every((field2) => fields[field2] == null) && ("size" in fields || "preview" in fields)) {
     return true;
   }
   return Object.values(fields).some(mayHoldStoredTexts);
@@ -17037,7 +19765,7 @@ function firstReferenceShape(value, segments = []) {
   if (typeof value !== "object" || value === null) return null;
   const fields = value;
   const url = fields["url"];
-  if (typeof url === "string" && Object.values(STORED_TEXT_VALUE_FIELD).every((field) => fields[field] == null) && ("size" in fields || "preview" in fields)) {
+  if (typeof url === "string" && Object.values(STORED_TEXT_VALUE_FIELD).every((field2) => fields[field2] == null) && ("size" in fields || "preview" in fields)) {
     return { segments, url };
   }
   for (const [key, entry] of Object.entries(fields)) {
@@ -17916,10 +20644,10 @@ var DEFAULT_DEGRADED_RETRY_SECONDS = 5;
 var VALIDATE_MARKDOWN_RENDER_FORMAT2 = "markdown";
 var LOAD_ARTIFACTS = ["main_stuff", ...CONCEPT_ARTIFACTS];
 var BARE_RUNNER_IMPLEMENTATION = "pipelex-api";
-var HOSTED_IMPLEMENTATION = "pipelex-hosted";
-var SYNCHRONOUS_EXECUTION_CAPABILITY = "synchronous execution";
+var HOSTED_IMPLEMENTATION2 = "pipelex-hosted";
+var SYNCHRONOUS_EXECUTION_CAPABILITY2 = "synchronous execution";
 var ASYNCHRONOUS_EXECUTION_CAPABILITY = "asynchronous execution";
-function declinesCapability(err, capability) {
+function declinesCapability2(err, capability) {
   return err instanceof ApiResponseError && err.status === 501 && err.code === "runtime.unsupported" && err.problem?.params?.capability === capability;
 }
 function requestBodyText(method, url, body) {
@@ -18677,13 +21405,13 @@ var PipelexApiClient = class {
     if (!isPlainObject(value)) {
       throw this.unreadableAnswer(method, path2, res, `${where} that is not an object`);
     }
-    for (const [field, [expected, fits]] of Object.entries(METHOD_EXAMPLE_FIELDS)) {
-      if (!fits(value[field])) {
+    for (const [field2, [expected, fits]] of Object.entries(METHOD_EXAMPLE_FIELDS)) {
+      if (!fits(value[field2])) {
         throw this.unreadableAnswer(
           method,
           path2,
           res,
-          `${where} whose \`${field}\` is not ${expected}`
+          `${where} whose \`${field2}\` is not ${expected}`
         );
       }
     }
@@ -19021,7 +21749,7 @@ var PipelexApiClient = class {
    * route. The Python SDK's `execute` reads the same answer the same way.
    */
   executeRefusal(err, caller) {
-    if (!declinesCapability(err, SYNCHRONOUS_EXECUTION_CAPABILITY)) return err;
+    if (!declinesCapability2(err, SYNCHRONOUS_EXECUTION_CAPABILITY2)) return err;
     const declined = `${this.baseUrl} does not serve the blocking POST /${API_PREFIX2}/execute (501 runtime.unsupported). Nothing was run.`;
     let message;
     switch (caller) {
@@ -19828,7 +22556,7 @@ var PipelexApiClient = class {
       return "other";
     }
     const impl = info.implementation;
-    this.runTarget = impl === HOSTED_IMPLEMENTATION ? "hosted" : impl === BARE_RUNNER_IMPLEMENTATION ? "bare_runner" : "other";
+    this.runTarget = impl === HOSTED_IMPLEMENTATION2 ? "hosted" : impl === BARE_RUNNER_IMPLEMENTATION ? "bare_runner" : "other";
     return this.runTarget;
   }
   /**
@@ -19898,7 +22626,7 @@ var PipelexApiClient = class {
       } catch (err) {
         if (target === "hosted") throw err;
         const routeMissing = err instanceof RunLifecycleUnavailableError;
-        if (!routeMissing && !declinesCapability(err, ASYNCHRONOUS_EXECUTION_CAPABILITY)) throw err;
+        if (!routeMissing && !declinesCapability2(err, ASYNCHRONOUS_EXECUTION_CAPABILITY)) throw err;
         if (routeMissing) this.durableStartDeclined = true;
         throwIfAborted(signal);
         onStarting?.();
@@ -22042,6 +24770,46 @@ var PipelexApiClient = class {
       kit_id: typeof answer.kit_id === "string" ? answer.kit_id : null,
       kit: kit === null ? null : withCheckedKitChoices(kit)
     };
+  }
+  /**
+   * The design a method's app was last published with, as data — `GET
+   * /v1/methods/{id}/app/design-export` (`MethodAppDesignExport`): its compiled stylesheet, its page
+   * shell, its name, logos and fonts, and its designed pages. Branch on `status`: `available` with
+   * the `design_export`, the version of the method it was published with and when; `no_app` when the
+   * method has no app; `not_exported`, with the `app_id`, when the app was last published without its
+   * design, or never published since its creation. A Builder of the method's workspace reads it, by
+   * web session or API key. Takes a bare catalog id, as `getMethod` does.
+   *
+   * The document is served as it was stored, so a later platform may answer another schema:
+   * `isDesignExport` tells a `DesignExport`, schema version 1, from an `UnknownDesignExport`, any
+   * other, and narrows to it. A logo's `uri` is a
+   * `pipelex-storage://` reference, whose bytes `fetchArtifact` reads. See
+   * `docs/method-app-design-export.md`.
+   *
+   * Throws `RequestArgumentError` for a method id that is empty, `.` or `..`, or carries a version
+   * suffix, before any request. Throws `ApiResponseError`: `403` `auth.forbidden` for a `runner`,
+   * `404` `pipelex.catalog.not_found` for a method the organization does not hold, and an answer
+   * that is not a JSON object, whose `status` is none of the three, or that lacks what its `status`
+   * brings.
+   */
+  async getMethodAppDesignExport(methodId) {
+    const endpoint = `${methodPath(methodId, "getMethodAppDesignExport")}/app/design-export`;
+    const res = await this.requestProductAnswer("GET", endpoint, void 0);
+    const answer = this.readObjectAnswer("GET", endpoint, res);
+    const fault2 = methodAppDesignExportFault(answer);
+    if (fault2 !== null) {
+      const what = `a method app's design export ${fault2}`;
+      throw this.unreadableAnswer("GET", `/${API_PREFIX2}/${endpoint}`, res, what);
+    }
+    const unset = { method_version: null, published_at: null, design_export: null };
+    switch (answer.status) {
+      case "available":
+        return answer;
+      case "no_app":
+        return { ...answer, app_id: null, ...unset };
+      case "not_exported":
+        return { ...answer, ...unset };
+    }
   }
   /**
    * The document templates of one branding kit of the caller's active organization — `GET

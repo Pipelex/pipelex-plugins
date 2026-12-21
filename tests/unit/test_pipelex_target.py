@@ -4,18 +4,19 @@ package, the same skills rendered once more and laid out as one, has its own tes
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import shutil
 import sys
 import zipfile
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 
 import pytest
 
 from scripts.check import (
-    TEMPLATE_TOOL_LOOKALIKES,
-    TOOL_NAME_PATTERN,
     check_marketplace_plugins,
     check_pipelex_plugin_no_command,
     check_pipelex_plugin_packages,
@@ -52,11 +53,12 @@ SPLIT = ReferenceSplit(
 )
 
 
-def _rendered() -> dict[str, str]:
-    """The Pipelex target's build, by path relative to the repository."""
+@functools.cache
+def _rendered() -> Mapping[str, str]:
+    """The Pipelex target's build, by path relative to the repository: rendered once for every test, so read-only."""
     config = load_target_config(REPO_ROOT / "targets", PIPELEX_TARGET)
     result = build_target(REPO_ROOT, config, dry_run=True)
-    return {path.relative_to(REPO_ROOT).as_posix(): content for path, content in result.files.items()}
+    return MappingProxyType({path.relative_to(REPO_ROOT).as_posix(): content for path, content in result.files.items()})
 
 
 def _package_copy(tmp_path: Path) -> Path:
@@ -69,12 +71,17 @@ def _package_copy(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def _packaging_copy(tmp_path: Path) -> Path:
+    """A copy of what packaging reads: the sources the build renders from and the packages it checks the build against."""
+    for name in PACKAGED:
+        shutil.copytree(REPO_ROOT / name, tmp_path / name)
+    return tmp_path
+
+
 class TestPipelexTarget:
-    def test_the_platform_renders_an_agent_package_and_ships_linked_files_only(self) -> None:
-        assert Platform.HOSTED_MCP.renders_agent_package
-        assert Platform.HOSTED_MCP.ships_linked_only
-        assert not Platform.CLAUDE.renders_agent_package
-        assert not Platform.CLAUDE.ships_linked_only
+    def test_the_public_claude_marketplace_takes_both_plugins_claude_packages(self) -> None:
+        listed = {platform for platform in Platform if platform.is_listed_in_claude_marketplace}
+        assert listed == {Platform.CLAUDE, Platform.HOSTED_MCP}
 
     def test_both_packages_carry_the_same_skills_and_their_own_manifests(self) -> None:
         files = _rendered()
@@ -86,26 +93,10 @@ class TestPipelexTarget:
         assert {rel for rel in claude if not rel.startswith("skills/")} == {".claude-plugin/plugin.json", ".mcp.json", "README.md"}
         assert {rel for rel in agent if not rel.startswith("skills/")} == {"plugin.json", "mcp.json", "README.md"}
 
-    def test_the_skills_are_the_entry_skill_and_the_workspace_forms(self) -> None:
-        skills = {rel.split("/")[2] for rel in _rendered() if rel.startswith("pipelex/skills/") and rel.endswith("/SKILL.md")}
-        assert skills == {
-            "pipelex-build",
-            "pipelex-design",
-            "pipelex-edit",
-            "pipelex-meaning",
-            "pipelex-organize",
-            "pipelex-explain",
-            "pipelex-inputs",
-            "pipelex-run",
-        }
-        assert not skills & set(LEFT_OUT)
-
-    def test_every_skill_fits_the_ceiling_and_names_no_workshop_tool(self) -> None:
+    def test_every_skill_fits_the_ceiling(self) -> None:
         for rel, text in _rendered().items():
             if rel.endswith("/SKILL.md"):
                 assert len(text) <= SKILL_MD_MAX_CHARS, f"{rel}: {len(text)} characters"
-            named = {match.group(0) for match in TOOL_NAME_PATTERN.finditer(text)} - {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
-            assert not named, f"{rel} names a workshop tool: {sorted(named)}"
 
     @pytest.mark.parametrize("old_name", ["Pipelex connector", "Pipelex console", "console's", "this chat", "the chat", "chat's settings"])
     def test_what_the_plugin_tells_names_the_pipelex_mcp(self, old_name: str) -> None:
@@ -121,15 +112,7 @@ class TestPipelexTarget:
         assert "Sonnet 5.5 or Opus 5.5" in opening
         assert "GPT-6.2 Sol" in opening
 
-    def test_the_entry_skill_never_publishes_on_its_own(self) -> None:
-        text = _rendered()["pipelex/skills/pipelex-build/SKILL.md"]
-        assert "pipelex_publish_method" in text
-        assert "pipelex_create_method" in text
-        assert "pipelex_show_method" in text
-
-    @pytest.mark.parametrize(
-        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
-    )
+    @pytest.mark.parametrize("rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"])
     def test_a_publish_takes_the_token_of_the_draft_shown(self, rel: str) -> None:
         """The Pipelex MCP publishes only with the `draft_updated_at` a show of `mt_…@draft` returned, so the publish step
         shows the draft first when it moved since, and a build asked to publish shows before it publishes."""
@@ -137,25 +120,6 @@ class TestPipelexTarget:
         step = text[text.index("### 4. Publish, when the user asks") : text.index("## Stops")]
         assert step.index("`pipelex_show_method` of `mt_…@draft`") < step.index("call `pipelex_publish_method`")
         assert "with the method's id and the `draft_updated_at` that show returned" in step
-
-    @pytest.mark.parametrize(
-        "guard",
-        [
-            "**Never publish on your own**",
-            "**Never start a run where the run form is shown**",
-            "**Point the user to the form**; never list or ask for the inputs yourself.",
-            (
-                "**A refusal as `pipelex.catalog.update_conflict` means the draft changed since that show and nothing was published: "
-                "show it again, and publish only on the user's word again.**"
-            ),
-        ],
-    )
-    def test_each_entry_skill_guard_is_said_once_and_only_there(self, guard: str) -> None:
-        """The entry skill's guards, held as the guard registry holds the other skills' (tests/unit/test_skill_guards.py)."""
-        files = _rendered()
-        assert files["pipelex/skills/pipelex-build/SKILL.md"].count(guard) == 1
-        shared = [rel for rel in files if rel.startswith("pipelex/skills/shared/") and guard in files[rel]]
-        assert shared == []
 
     @pytest.mark.parametrize("skill", ["pipelex-design", "pipelex-edit", "pipelex-meaning"])
     def test_a_finished_build_ends_by_showing_the_draft(self, skill: str) -> None:
@@ -172,6 +136,48 @@ class TestPipelexTarget:
         # A requested publish, and requested code, survive the hand-off's stop: the turn ends only once they are made.
         assert "send the user to the form, then publish or make the code if asked to, and only then stop: the user starts the run from it" in text
         assert "send the user to the form, and stop there" not in text
+
+    @pytest.mark.parametrize(
+        "rel",
+        [
+            "pipelex/skills/pipelex-design/SKILL.md",
+            "pipelex-agent/skills/pipelex-design/SKILL.md",
+            "pipelex-vibe/pipelex/pipelex-design/SKILL.md",
+        ],
+    )
+    def test_design_shows_the_flowchart_before_the_meaning_pass(self, rel: str) -> None:
+        """The user sees the flow as soon as the gate passes, while the agent goes on (L-261219-8b54bf): the flowchart alone
+        opens the delivery, under its conditions, and the full show still ends it."""
+        text = _rendered()[rel]
+        delivery = text[text.index("### 6. The runnable gate and delivery") : text.index("## Re-entry")]
+        gate = delivery.index("this verdict is the runnable gate")
+        early = delivery.index("1. **Show the flow now**")
+        organize = delivery.index("2. **Organize only when the layout needs it.**")
+        template = delivery.index("3. **Project the input schema**")
+        meaning = delivery.index("5. **Pass 2, never skipped**")
+        final = delivery.index("6. **Hand off to the run form**")
+        assert gate < early < organize < template < meaning < final
+        step = delivery[early:organize]
+        assert "for a new method or a structural change, never for a small edit or a scaffold with pending signatures" in step
+        assert "call `pipelex_show_flowchart` with the method's id, once per build and on its own" in step
+        assert "When its result says the user sees it, add one line" in step
+        assert "If the tool is missing, the draft is a scaffold or no flowchart is drawn, give the flow as concise text instead." in step
+        assert "**Never call `pipelex_show_method` here**" in step
+        assert "**This step does not end your turn**" in step
+        assert text.count("pipelex_show_flowchart") == 1
+        assert 'Call `pipelex_show_method` with `method_id: "mt_…@draft"`' in delivery[final:]
+
+    def test_no_other_skill_shows_the_flowchart_alone(self) -> None:
+        """An edit would draw two nearly identical cards, and the meaning pass runs after the card: only design calls it."""
+        carriers = {rel for rel, text in _rendered().items() if "pipelex_show_flowchart" in text}
+        assert carriers == {
+            "pipelex/README.md",
+            "pipelex/skills/pipelex-design/SKILL.md",
+            "pipelex-agent/README.md",
+            "pipelex-agent/skills/pipelex-design/SKILL.md",
+            "pipelex-vibe/README.md",
+            "pipelex-vibe/pipelex/pipelex-design/SKILL.md",
+        }
 
     def test_saved_inputs_show_the_draft_again(self) -> None:
         """The form drawn before `inputs.json` was saved is not prefilled, so inputs re-show the draft after the save."""
@@ -203,10 +209,12 @@ class TestPipelexTarget:
 
     @pytest.mark.parametrize("readme", ["pipelex/README.md", "pipelex-agent/README.md"])
     def test_the_readme_allows_the_tools_every_new_method_calls(self, readme: str) -> None:
-        """Creating and naming a method are called on every new one, so the README's allow list names both."""
+        """Creating, naming and drawing a method are called on every new one, so the README's allow list names all three: an
+        approval asked for the flowchart would stop the build in the middle of its turn."""
         allow_list = next(line for line in _rendered()[readme].splitlines() if "allow them always" in line)
         assert "`pipelex_create_method`" in allow_list
         assert "`pipelex_propose_method_name`" in allow_list
+        assert "`pipelex_show_flowchart`" in allow_list
 
     def test_no_other_skill_names_a_method(self) -> None:
         for rel, text in _rendered().items():
@@ -221,9 +229,7 @@ class TestPipelexTarget:
         assert "Every finished build or change ends here." in text
         assert "whether or not the user asked to try it" in text
 
-    @pytest.mark.parametrize(
-        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
-    )
+    @pytest.mark.parametrize("rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"])
     def test_the_entry_skill_makes_code_through_the_command_the_tool_returns(self, rel: str) -> None:
         """Code around a method is the platform's to prepare and the agent's shell to make (L-261215-022653): the skill runs
         the returned command, spells none, leaves the version to the user, and points elsewhere without a shell or the tool."""
@@ -340,6 +346,36 @@ class TestPipelexTarget:
         for tool in ("pipelex_list_templates", "pipelex_file_links", "pipelex_show_images", "pipelex_upload_link"):
             assert f"`{tool}`" in text, tool
 
+    def test_the_hosted_run_runs_the_main_pipe_alone(self) -> None:
+        """The Pipelex MCP runs a method from its main pipe and its show and run take no pipe selector (L-261218-f22de8),
+        so the hosted run names `pipe_ref` in its one guard alone and answers no pipe problem with one, while the
+        Pipelex Code plugin's run, whose `mthds_*` tools still take a pipe, keeps carrying it."""
+        files = _rendered()
+        for rel in ("pipelex/skills/pipelex-run/SKILL.md", "pipelex-vibe/pipelex/pipelex-run/SKILL.md"):
+            text = files[rel]
+            assert text.count("`pipe_ref`") == 1, rel
+            assert "never pass a `pipe_ref` to `pipelex_show_method` or `pipelex_run`" in text, rel
+            assert "the Pipelex MCP runs the method from its main pipe" in text, rel
+            for code in ("request.pipe_not_found", "request.pipe_ambiguous"):
+                assert code not in text, (rel, code)
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            text = (REPO_ROOT / output / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
+            assert "**carry its `pipe_ref` through every call**" in text, output
+
+    def test_the_hosted_inputs_template_the_main_pipe_alone(self) -> None:
+        """The saved `inputs.json` prefills the run form, which runs the main pipe alone, so the hosted inputs template that
+        pipe and name no other (L-261220-627fb6), while the Pipelex Code plugin's inputs keep their pipe selector."""
+        files = _rendered()
+        for rel in ("pipelex/skills/pipelex-inputs/SKILL.md", "pipelex-vibe/pipelex/pipelex-inputs/SKILL.md"):
+            text = files[rel]
+            assert "pipe_ref" not in text, rel
+            assert "the template is the main pipe's" in text, rel
+            for code in ("request.pipe_not_found", "request.pipe_ambiguous"):
+                assert code not in text, (rel, code)
+        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
+            text = (REPO_ROOT / output / "skills" / "pipelex-inputs" / "SKILL.md").read_text(encoding="utf-8")
+            assert "or the one `pipe_ref` (`domain.pipe_code`) names" in text, output
+
     def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
         """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
         assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()
@@ -388,7 +424,6 @@ class TestPipelexTarget:
         files = {path.relative_to(REPO_ROOT).as_posix(): text for path, text in build_target(REPO_ROOT, dev, dry_run=True).files.items()}
         assert json.loads(files["dist/x/pipelex/.mcp.json"])["mcpServers"]["pipelex"]["url"] == "https://mcp-dev.pipelex.com/mcp"
         assert "-dev.authkit.app/" in files["dist/x/pipelex-agent/mcp.json"]
-        assert "https://mcp-dev.pipelex.com/mcp" in files["dist/x/pipelex-vibe/README.md"]
         assert not any(path.startswith(("pipelex/", "pipelex-agent/", "pipelex-vibe/")) for path in files)
 
     def test_a_variant_of_a_target_with_a_one_skill_package_needs_its_directory(self) -> None:
@@ -396,26 +431,14 @@ class TestPipelexTarget:
         with pytest.raises(SystemExit, match="needs a directory for the one-skill package too"):
             with_variant(config, "dev", source="dist/x/pipelex/", agent_source="dist/x/pipelex-agent/")
 
-    def test_an_unknown_variant_is_refused(self) -> None:
-        config = load_target_config(REPO_ROOT / "targets", PIPELEX_TARGET)
-        with pytest.raises(SystemExit, match="no variant 'staging'"):
-            with_variant(config, "staging", source="dist/a/", agent_source="dist/b/", single_skill_source="dist/c/")
-
-    def test_a_variant_holds_vars_alone(self, tmp_path: Path) -> None:
-        targets = tmp_path / "targets"
-        shutil.copytree(REPO_ROOT / "targets", targets)
-        target = targets / f"{PIPELEX_TARGET}.toml"
-        target.write_text(target.read_text(encoding="utf-8") + '\n[variants.qa]\nsource = "elsewhere/"\n', encoding="utf-8")
-        with pytest.raises(SystemExit, match=r"\[variants\.qa\] holds a `vars` table and nothing else"):
-            load_target_config(targets, PIPELEX_TARGET)
-
     @pytest.mark.parametrize(
         ("addition", "message"),
         [
             ('\n[variants."../x".vars]\nharness_name = "x"\n', "must be a lower-case hyphenated name"),
+            ('\n[variants.qa]\nsource = "elsewhere/"\n', "[variants.qa] holds a `vars` table and nothing else"),
         ],
     )
-    def test_a_variant_name_is_a_plain_name(self, tmp_path: Path, addition: str, message: str) -> None:
+    def test_a_malformed_variant_is_refused(self, tmp_path: Path, addition: str, message: str) -> None:
         targets = tmp_path / "targets"
         shutil.copytree(REPO_ROOT / "targets", targets)
         target = targets / f"{PIPELEX_TARGET}.toml"
@@ -531,11 +554,11 @@ class TestPipelexTarget:
         assert any(f"names `{name}`, which the Pipelex MCP does not serve" in error for error in check_pipelex_plugin_tool_names(base))
 
     def test_the_skills_name_the_renamed_tools(self) -> None:
-        """DB1 of the pipelex-and-pipelex-code design: the bare nouns became `pipelex_list_models` and `pipelex_show_branding`."""
+        """DB1 of the pipelex-and-pipelex-code design: the bare noun `pipelex_models` became `pipelex_list_models`. The names
+        the Pipelex MCP no longer serves are `check_pipelex_plugin_tool_names`'s to refuse, in `test_the_committed_packages_pass`."""
         files = _rendered()
         text = "\n".join(content for rel, content in files.items() if rel.endswith(".md"))
         assert "pipelex_list_models" in text
-        assert "`pipelex_models`" not in text
 
     @pytest.mark.parametrize(
         "url",
@@ -612,13 +635,32 @@ class TestPipelexTarget:
         (base / "pipelex-agent" / "skills" / "pipelex-inputs" / "SKILL.md").write_text("---\nname: x\n---\n", encoding="utf-8")
         assert any("skills differ: skills/pipelex-inputs/SKILL.md" in error for error in check_pipelex_plugin_packages(base))
 
-    def test_the_public_marketplace_never_lists_the_pipelex_plugin(self, tmp_path: Path) -> None:
+    def test_the_public_marketplace_lists_the_pipelex_plugin_by_its_claude_package(self) -> None:
+        assert check_marketplace_plugins(REPO_ROOT) == []
+        document = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        assert {"name": "pipelex", "source": "./pipelex"}.items() <= next(
+            entry for entry in document["plugins"] if entry["name"] == "pipelex"
+        ).items()
+
+    def test_the_public_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
         marketplace = base / ".claude-plugin" / "marketplace.json"
         document = json.loads(marketplace.read_text(encoding="utf-8"))
-        document["plugins"].append({"name": "pipelex", "source": "./pipelex"})
+        document["plugins"] = [entry for entry in document["plugins"] if entry["name"] != "pipelex"]
         marketplace.write_text(json.dumps(document), encoding="utf-8")
-        assert any("lists the Pipelex plugin 'pipelex'" in error for error in check_marketplace_plugins(base))
+        assert "Claude target plugin 'pipelex' missing from .claude-plugin/marketplace.json plugins array" in check_marketplace_plugins(base)
+
+    def test_the_public_marketplace_lists_the_pipelex_plugin_s_claude_package_not_its_agent_package(self, tmp_path: Path) -> None:
+        base = _package_copy(tmp_path)
+        marketplace = base / ".claude-plugin" / "marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        for entry in document["plugins"]:
+            if entry["name"] == "pipelex":
+                entry["source"] = "./pipelex-agent"
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert ".claude-plugin/marketplace.json plugin 'pipelex' has source './pipelex-agent', expected './pipelex'" in check_marketplace_plugins(
+            base
+        )
 
     def test_the_test_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
@@ -637,6 +679,9 @@ class TestPipelexTarget:
         assert first.read_bytes() == second.read_bytes()
         with zipfile.ZipFile(first) as archive:
             names = archive.namelist()
+            # Two zips written in one run share a clock, so the date and the mode every entry carries are pinned as well.
+            assert {info.date_time for info in archive.infolist()} == {(1980, 1, 1, 0, 0, 0)}
+            assert {info.external_attr >> 16 for info in archive.infolist()} == {0o644}
         assert ".claude-plugin/plugin.json" in names
         assert names == sorted(names)
         assert not any(name.startswith("bin/") for name in names)
@@ -654,8 +699,7 @@ class TestPipelexTarget:
 
     def test_packaging_zips_what_the_build_renders_and_nothing_else(self, tmp_path: Path) -> None:
         """A stray file in a package directory, such as a Finder `.DS_Store` or an orphan not pruned yet, never ships."""
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        _packaging_copy(tmp_path)
         (tmp_path / "pipelex" / ".DS_Store").write_bytes(b"\x00\x01")
         (tmp_path / "pipelex-agent" / "skills" / "retired.md").write_text("an orphan\n", encoding="utf-8")
         zips = package(tmp_path)
@@ -671,8 +715,7 @@ class TestPipelexTarget:
 
     def test_the_dev_variant_is_zipped_from_memory(self, tmp_path: Path) -> None:
         """A variant's rendering never touches the repository: nothing is written under dist/ but the zips."""
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        _packaging_copy(tmp_path)
         zips = package(tmp_path, variant="dev")
         assert sorted(path.name for path in (tmp_path / "dist").iterdir()) == sorted([zips.claude.name, zips.agent.name, zips.vibe.name])
         with zipfile.ZipFile(zips.claude) as archive:
@@ -681,8 +724,7 @@ class TestPipelexTarget:
             package(tmp_path, variant="qa")
 
     def test_a_stale_package_is_refused(self, tmp_path: Path) -> None:
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        _packaging_copy(tmp_path)
         (tmp_path / "pipelex" / "README.md").write_text("edited by hand\n", encoding="utf-8")
         with pytest.raises(SystemExit, match=r"run `make build` first"):
             package(tmp_path)

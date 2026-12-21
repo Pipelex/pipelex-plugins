@@ -94,7 +94,7 @@ The template reads only the method's workspace, the method open here: `{{ tools.
 {% endif -%}
 ### 2. The template
 
-Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**. It resolves the entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.
+{% if chat_form %}Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**, **naming no pipe: the template is the main pipe's, the only one {{ workspace.run_form }} and the Pipelex MCP run, so never offer a choice of pipe.** When the user names another pipe, say that the method runs from its main pipe, and that making another pipe the main one is a change to its contract that [`pipelex-design`](../pipelex-design/SKILL.md) makes. `status: "ok"` with `is_valid: true` returns the template in `inputs`; anything else is a stop.{% else %}Call **`{{ tools.inputs_template }}`** with one selector and **`explicit: false`**. It resolves the entry pipe, or the one `pipe_ref` (`domain.pipe_code`) names. `status: "ok"` with `is_valid: true` returns the template in `inputs`, with its resolved `pipe_ref`; anything else is a stop.{% endif %}
 
 ### 3. The strategy
 
@@ -144,7 +144,7 @@ Say what is ready, which placeholders are left, and which file inputs wait for t
 | Condition | Do this |
 |---|---|
 | template: `is_valid: false` | report `errors[]` and the summary; `{{ skill_prefix }}pipelex-design` repairs the method first, then retry |
-| template: `request.pipe_not_found`, `request.pipe_ambiguous` or `request.pipe_unspecified` | ask which pipe, then pass its `pipe_ref`. Report any other problem in the tool's words; another organization's id reads as a miss |
+| template: `request.pipe_unspecified` | the method settles no single main pipe: say it must name one `main_pipe`, a change to its contract that `{{ skill_prefix }}pipelex-design` makes, and save nothing. Report any other problem in the tool's words; another organization's id reads as a miss |
 | `retry: "yes"` | report, and retry once |
 {%- elif workspace_form -%}
 **Read an existing `inputs.json` before saving, and never replace one of its values with a placeholder**: an input this run leaves without a value, a file whose upload failed, an `Audio` input left for the user, or any input under the Template strategy, keeps the value it holds there unless the user asked to replace it, and takes the template's placeholder only where it holds none. **An earlier value is kept only while it fits the shape the step 2 template gives that input**, an address for a file input, a text for a text, the same fields for a structure: one that no longer fits, since the method changed the input under the same name, is dropped, and that input waits. A host may keep `inputs.json` as the method's example, so a placeholder saved over a value replaces one that ran. Step 6 names each input that waits for {{ workspace.run_form }}, and each that kept an earlier value.

@@ -20,15 +20,15 @@ Each agent's section below adds one optional step: handing the key to the agent 
 
 ## Which app takes what
 
-The Pipelex Code plugin is for coding agents working on your disk: its tools and skills read and write the files of your project, the methods and the code that calls them. Chat apps take the Pipelex MCP instead, which runs the methods saved in your Pipelex account; the Pipelex plugin, which builds a method through the Pipelex MCP, is [in testing](#building-a-method-from-a-chat-in-testing). What separates the two plugins is your filesystem, not whether you write code: the Pipelex plugin works through the Pipelex MCP's tools, which run in the cloud and never read or write the files on your disk. Install one of the two plugins in a given agent, never both: they carry skills of the same names, each driving its own server.
+The Pipelex Code plugin is for coding agents working on your disk: its tools and skills read and write the files of your project, the methods and the code that calls them. The Pipelex plugin, `pipelex`, is for every agent, chat apps included: it builds and runs a method through the Pipelex MCP, as [its section below](#the-pipelex-plugin-building-a-method-through-the-pipelex-mcp) says. What separates the two plugins is your filesystem, not whether you write code: the Pipelex plugin works through the Pipelex MCP's tools, which run in the cloud and never read or write the files on your disk. A chat app can also take the Pipelex MCP alone, which runs the methods saved in your Pipelex account. Install one of the two plugins in a given agent, never both: they carry skills of the same names, each driving its own server.
 
 | App | Takes | Where |
 |---|---|---|
 | Claude Code, in the terminal, the Claude desktop app's **Code** tab, VS Code or JetBrains | The Pipelex Code plugin | [Claude Code](#claude-code) |
 | Codex, in the terminal or in the ChatGPT desktop app | The Pipelex Code plugin | [Codex](#codex) |
 | Mistral Vibe, in the terminal | The Pipelex Code plugin | [Mistral Vibe](#mistral-vibe) |
-| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex MCP | [For chat apps](#the-pipelex-mcp-for-chatbots) |
-| Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill, in testing | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
+| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex plugin, or the Pipelex MCP alone | [The Pipelex plugin](#the-pipelex-plugin-building-a-method-through-the-pipelex-mcp), [for chat apps](#the-pipelex-mcp-for-chatbots) |
+| Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
 
@@ -86,7 +86,7 @@ claude plugin update pipelex-code@pipelex-plugins
 
 The new version loads in your next session, or after `/reload-plugins`. In the plugin manager, the **Marketplaces** tab's **Update marketplace** does both steps at once.
 
-**Coming from the plugin named `pipelex`.** Earlier versions installed the plugin as `pipelex@pipelex-plugins`, which the marketplace no longer lists, so an update never reaches it. Replace it once:
+**Coming from the plugin named `pipelex`.** Versions before 0.29.0 installed this plugin as `pipelex@pipelex-plugins`. That name now belongs to the Pipelex plugin, which works through the Pipelex MCP and not on your disk, so an update would swap your coding plugin for it. Replace it once:
 
 ```bash
 claude plugin marketplace update pipelex-plugins
@@ -321,19 +321,33 @@ The sign-in is OAuth, and the app drives it, including the choice of the organiz
 
 > **Upgrading from an `?api_key=` address.** The Pipelex MCP no longer takes an API key in its address. An entry registered with `?api_key=plx_sk_...` or an `Authorization: Bearer plx_sk_...` header no longer connects: remove it, add it again by the plain address above, and revoke the old key in your console at [app.pipelex.com](https://app.pipelex.com), since a key that sat in an address may have reached browser history and logs. ChatGPT keeps the configuration it read when the entry was added, so adding it again is the only way through there.
 
-## Building a method from a chat, in testing
+## The Pipelex plugin: building a method through the Pipelex MCP
 
-The Pipelex plugin, `pipelex`, lets a chat app build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. When your agent has a shell of its own that can install npm packages, as a coding agent's cloud environment does, and the Pipelex MCP offers `pipelex_prepare_code`, you can also ask for a web app around a method: the agent runs one command that makes a TypeScript web project, which needs no Pipelex key to make and one of its own to run the method. [From Vibe Code on the web to a method app on Mistral](#from-vibe-code-on-the-web-to-a-method-app-on-mistral) follows that path to a hosted method app, step by step. The plugin is in testing with test accounts, and it enters the public marketplace once production serves the build tools. Its README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai, ChatGPT, Claude Code and Mistral Vibe Code, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code in the terminal, have their own sections below. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+The Pipelex plugin, `pipelex`, lets any agent build a method, not just run one: its skills design, write, check and explain a method's draft through the Pipelex MCP at `https://mcp.pipelex.com/mcp`, and you run the method in its run form, or in the conversation where your host draws none, such as Claude Code's terminal, and open it in the Pipelex Studio. When your agent has a shell of its own that can install npm packages, as a coding agent's cloud environment does, and the Pipelex MCP offers `pipelex_prepare_code`, you can also ask for a web app around a method: the agent runs one command that makes a TypeScript web project, which needs no Pipelex key to make and one of its own to run the method. [From Vibe Code on the web to a method app on Mistral](#from-vibe-code-on-the-web-to-a-method-app-on-mistral) follows that path to a hosted method app, step by step. Nothing is installed on your machine and there is no key to paste: you sign in to the Pipelex MCP with your Pipelex account. In a given agent, install it or the Pipelex Code plugin, never both: their skills carry the same names, and each drives its own server.
+
+In Claude Code, from a session:
+
+```
+/plugin marketplace add Pipelex/pipelex-plugins
+/plugin install pipelex@pipelex-plugins
+```
+
+Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. The plugin's README, [`pipelex/README.md`](../pipelex/README.md), says how to install it in claude.ai and ChatGPT, which permissions to give and which models work best; Mistral Vibe on the web and on the desktop, and Vibe Code in the terminal, have their own sections below.
+
+### The Pipelex plugin in ChatGPT
+
+ChatGPT takes no marketplace: a workspace admin publishes the plugin's ZIP to the workspace. Download it from [`pipelex-chatgpt-plugin.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-chatgpt-plugin.zip), a link that always gives the latest release, and publish it as it is, without unzipping it. Each person in the workspace then connects Pipelex from the plugin and signs in, choosing their organization. To update, download the ZIP again and publish the new one.
 
 ### Mistral Vibe on the web and on the desktop
 
-Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which is also the one folder of the `-vibe` zip, `pipelex-<version>-vibe.zip`. While the plugin is in testing, use the copy your Pipelex contact gave you, which names the Pipelex MCP you were given.
+Mistral Vibe on the web and its desktop app take Skills, not plugins, so the Pipelex plugin reaches them as one skill: the folder `pipelex/` inside [`pipelex-vibe/`](../pipelex-vibe/), which you download as a zip. A test account imports the copy its Pipelex contact gave it instead, which names the Pipelex MCP it was given.
 
-1. **Import the folder.** In Vibe, open **Contexte**, then **Skills**, then **Importer**, choose **Importer un dossier de skill**, and choose the folder `pipelex/` itself. Vibe takes no zip, so unzip the `-vibe` zip first. Save the skill.
-2. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
-3. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
+1. **Download the skill and unzip it.** [`pipelex-vibe-skill.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip) always gives the latest release. Unzip it, since Vibe takes no zip: it holds the folder `pipelex/`, which is the skill, and a README.
+2. **Import the folder.** In Vibe, open **Contexte**, then **Skills**, then **Importer**, choose **Importer un dossier de skill**, and choose the folder `pipelex/` itself, not the folder it was unzipped into. Save the skill.
+3. **Add the Pipelex MCP as a connector.** On Vibe's Connectors page, add Pipelex with the address the package's README names, `https://mcp.pipelex.com/mcp` for the released package, then sign in, choosing your organization. Building a method takes a member's or an admin's role there; a runner's role runs methods and builds none.
+4. **Share it with your team**, if they should have it: share the skill with your Vibe workspace, and a workspace admin can turn it on for everyone. Each person still adds the connector and signs in.
 
-**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then import the folder of the new release.
+**Updating.** Vibe offers no update and refuses a second import of a skill with the same name, so delete the skill first, from its page's **Gérer** menu, **Supprimer**, then download the zip again and import its folder, or, with a test account, the new copy from your Pipelex contact. What changed in each release is on the [releases page](https://github.com/Pipelex/pipelex-plugins/releases).
 
 Which tools to allow, what a run spends and which model works best are in [`pipelex-vibe/README.md`](../pipelex-vibe/README.md).
 
@@ -344,7 +358,7 @@ Vibe Code on the web can take a method all the way to a method app, the web app 
 1. **Set Vibe up and open Vibe Code.** Import the skill and add the Pipelex connector, as [the section above](#mistral-vibe-on-the-web-and-on-the-desktop) says. Then start a session in Vibe Code on the web, which is a separate place from Vibe's Work chat. The Work chat's shell refuses to install packages, so the project cannot be made there. To deploy, your Mistral organization needs [a plan that includes Apps](https://docs.mistral.ai/studio/apps): the Free plan does not, nor do Pro and Team without pay-as-you-go.
 2. **Ask for the method, then for its web app.** Describe the method you want, or name one you already have. Try it in its run form, ask the agent to publish it, then ask for a web app around it. The agent runs one command, which makes the project and needs no Pipelex key. The project calls the version you published and stays on it when you publish a later one.
 3. **Ask the agent to deploy the project with the Mistral CLI.** In a session with no GitHub repository, the command is `mistral deploy --from-disk`, which Mistral marks experimental: it uploads the project's folder, leaving out its `.env` files.
-4. **Give the method app its Pipelex key.** In the Pipelex Studio, create an API key in the organization that holds the method. In Mistral Studio, open the deployed method app's **Secrets** tab and add the key as `PIPELEX_API_KEY`, with the type **Secret**: the form's default type, "Config", leaves the value readable afterwards. Never paste the key in the chat. When the method is not on Pipelex's production API, as can happen while the plugin is in testing, also add `PIPELEX_BASE_URL` with the address of the API that holds it, which is not a secret and which the agent can give you. Without it, the method app calls the production API, where the method does not exist.
+4. **Give the method app its Pipelex key.** In the Pipelex Studio, create an API key in the organization that holds the method. In Mistral Studio, open the deployed method app's **Secrets** tab and add the key as `PIPELEX_API_KEY`, with the type **Secret**: the form's default type, "Config", leaves the value readable afterwards. Never paste the key in the chat. When the method is not on Pipelex's production API, as can happen with a test account, also add `PIPELEX_BASE_URL` with the address of the API that holds it, which is not a secret and which the agent can give you. Without it, the method app calls the production API, where the method does not exist.
 5. **Ask the agent to deploy again, then open the method app and run it.** A variable takes effect at the next deployment. Deploy from the same project, and keep the `deployment` block that the first deployment wrote in its `mistral.json`: through it, the next deployment updates the same method app instead of making a new one.
 
 Mistral puts its own sign-in in front of the method app and opens it to the members of your Mistral workspace. Every run they start is billed to the key you gave it.
@@ -366,7 +380,7 @@ This section is for Vibe Code in the terminal; on the web, Vibe Code uses [the i
     ln -s ~/.local/share/pipelex-plugins/pipelex "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"
     ```
 
-    While the plugin is in testing, unzip instead the `-claude` zip your Pipelex contact gave you, whose files sit at its root, into a new folder of that name, after the same `rm -f` of an old link: `unzip pipelex-<version>-claude.zip -d "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"`. If you already have the clone, update it with `git -C ~/.local/share/pipelex-plugins pull` rather than cloning again.
+    With a test account, unzip instead the `-claude` zip your Pipelex contact gave you, whose files sit at its root, into a new folder of that name, after the same `rm -f` of an old link: `unzip pipelex-<version>-claude.zip -d "${VIBE_HOME:-$HOME/.vibe}/plugins/pipelex"`. If you already have the clone, update it with `git -C ~/.local/share/pipelex-plugins pull` rather than cloning again.
 2. **Remove an older `pipelex` server.** A server named `pipelex` in `~/.vibe/config.toml`, such as one an earlier setup of the Pipelex Code plugin or a Pipelex MCP added by hand left there, takes the place of the plugin's server. Remove it with `vibe mcp remove pipelex`.
 3. **Sign in.** Start a Vibe Code session and type `/mcp login pipelex` there. This slash command is the only way to sign in: the `vibe mcp` command adds and removes servers only.
 
