@@ -1338,6 +1338,12 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 
 **Held by.** `PIPELEX_PLUGIN_GUARDS` in `tests/unit/test_skill_guards.py`, and `test_the_studio_link_comes_at_the_end_of_a_build` in `tests/unit/test_pipelex_target.py`.
 
+## ChatGPT ships but is not documented (2026-12-22)
+
+**Decision.** The install documentation of the Pipelex plugin names Claude and Mistral Vibe and leaves ChatGPT out: `docs/install-pipelex.md`, the ChatGPT pointers of `docs/install.md` and the README the plugin's packages carry. The ChatGPT package, `pipelex-agent/`, is still rendered, checked and zipped, and `pipelex-chatgpt-plugin.zip` is still attached to each GitHub Release under its permanent name. ChatGPT keeps the Pipelex MCP alone, as a custom connector, which `docs/install.md` still describes.
+
+**Why.** Uploading the plugin's zip to ChatGPT installs its skills without connecting the Pipelex tools, so a person following the steps ends with a plugin that cannot build anything. That is ChatGPT's defect, not the package's, so the package stays ready for the day the upload works or the plugin is listed in ChatGPT's own plugin directory, when the guide takes ChatGPT back (`L-261210-038dc6` in the workspace ledger).
+
 ## License & distribution
 
 **Elastic License 2.0** since 2026-09-30, Apache 2.0 before. Two exceptions. Code the skills copy or write into a user's project is granted under MIT-0, stated in the README's License section and as an SPDX line in the two copied gates, because it lands in the user's own repository, which they may publish, and ELv2's terms would otherwise travel with it. The vendored `check.mjs` is MIT code from other Pipelex packages and a fork of Taplo, and ships with its notice beside it. The repo is public (required for easy marketplace install). Versions start at **0.1.0** (plugin and marketplace). GitHub home assumed `Pipelex/pipelex-plugins` — confirm at first push.

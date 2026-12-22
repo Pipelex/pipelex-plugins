@@ -1,11 +1,10 @@
 # Install the Pipelex plugin
 
-The Pipelex plugin lets the AI you already chat with build AI methods and run them. You describe what you need, and it designs the method, writes it, checks it and shows it to you with a form to run it. It works in **Claude**, **ChatGPT** and **Mistral Vibe**, in the browser: you download one zip, add it to your app and sign in to Pipelex. There is nothing to install on your computer and no key to paste.
+The Pipelex plugin lets the AI you already chat with build AI methods and run them. You describe what you need, and it designs the method, writes it, checks it and shows it to you with a form to run it. It works in **Claude** and **Mistral Vibe**, in the browser: you download one zip, add it to your app and sign in to Pipelex. There is nothing to install on your computer and no key to paste.
 
 | App | Download | What you do |
 |---|---|---|
 | [Claude](#claude) | [`pipelex-claude-plugin.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-claude-plugin.zip) | Upload the zip, then connect Pipelex |
-| [ChatGPT](#chatgpt) | [`pipelex-chatgpt-plugin.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-chatgpt-plugin.zip) | Upload the zip, then connect Pipelex |
 | [Mistral Vibe](#mistral-vibe) | [`pipelex-vibe-skill.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-vibe-skill.zip) | Unzip it, import the folder as a skill, then add Pipelex as a connector |
 
 Each link always gives the latest release.
@@ -16,7 +15,7 @@ If you write code and want your methods as files in your project, install the [P
 
 - **A Pipelex account.** Sign in at [app.pipelex.com](https://app.pipelex.com). Pipelex is in private beta: if you have no account yet, ask for one on [the waitlist](https://app.pipelex.com/en/waitlist).
 - **The right role in your Pipelex organization.** A member or an admin builds and runs methods. A runner only runs them.
-- **The zip as you downloaded it**, for Claude and ChatGPT: do not unzip it. Safari on a Mac unzips downloads by itself. To keep the zip, turn off **Open "safe" files after downloading** in Safari's settings, under **General**, or download it with another browser.
+- **The zip as you downloaded it**, for Claude: do not unzip it. Safari on a Mac unzips downloads by itself. To keep the zip, turn off **Open "safe" files after downloading** in Safari's settings, under **General**, or download it with another browser.
 
 ## Claude
 
@@ -49,42 +48,6 @@ It stays on in your Claude chats.
 To update, download the zip again and upload it the same way, then confirm that it replaces the plugin you have. To remove it, open the plugin, then its menu, and select **Remove**.
 
 To get updates without downloading anything, install from our marketplace instead of the zip: select **Add**, then **Add marketplace**, enter `Pipelex/pipelex-plugins`, and add **pipelex** from it, not **pipelex-code**. Then turn on **Sync automatically** for the marketplace, or select **Check for updates** when you want the latest version. Then connect Pipelex as in step 4.
-
-## ChatGPT
-
-Use ChatGPT in the browser: that is where a plugin is uploaded.
-
-1. **Download [`pipelex-chatgpt-plugin.zip`](https://github.com/Pipelex/pipelex-plugins/releases/latest/download/pipelex-chatgpt-plugin.zip).**
-2. **Upload it**, in one of these two ways. Attaching the zip to a chat does not install it.
-   - **For yourself:** open **Plugins** in the sidebar, select **Add ZIP file** and choose the zip.
-   - **For your workspace, as an owner or an admin:** open the Admin console, select the workspace, then **Plugins**, **Add** and **Upload plugin**, and choose the zip. Then make the plugin available to the people who should have it.
-3. **Install it and connect Pipelex.** Select **Install plugin** if ChatGPT shows it, then **Connect**. Sign in with your Pipelex account and choose your organization.
-4. **[Check that it works](#check-that-it-works)** in a new chat. If ChatGPT says it has no Pipelex tools, add them as below.
-
-If you see no way to upload, your account may not have the permission: in a managed workspace, it is **Upload plugins**, which an owner or an admin gives you.
-
-### If ChatGPT has the plugin but no Pipelex tools
-
-ChatGPT can install the plugin's skills without connecting its tools, or mark the plugin **Desktop only**. Keep the plugin, and add the Pipelex tools beside it:
-
-1. Open **Plugins**, select the plus button, then **Add custom MCP server**.
-2. Name it `Pipelex`. Under **Connection**, enter this address:
-
-    ```
-    https://mcp.pipelex.com/mcp
-    ```
-
-3. For the authentication, choose **OAuth**.
-4. Read the warning and accept it, then select **Create as a plugin**.
-5. Install the plugin this creates, sign in with your Pipelex account and choose your organization.
-
-OpenAI documents custom MCP servers for ChatGPT Business, Enterprise and Edu. On another plan, the option may be missing.
-
-### Updating and removing, in ChatGPT
-
-ChatGPT does not update an uploaded plugin by itself. Download the zip again, open the plugin's page and select **Upload new version**. Where that option is missing, remove the plugin and upload the new zip.
-
-ChatGPT also keeps the list of Pipelex tools it read when you connected. If a tool named in our release notes is missing, or your role in your Pipelex organization changed, remove Pipelex from ChatGPT and add it again.
 
 ## Mistral Vibe
 
@@ -136,7 +99,6 @@ It writes the method, checks it, and shows you its flowchart and a form. Fill in
 The plugin works best with these models:
 
 - **Claude:** Sonnet 5.5 or Opus 5.5, with extended thinking.
-- **ChatGPT:** GPT-6.2 Sol, at medium or high reasoning.
 - **Mistral Vibe:** Mistral Large 4, at high effort.
 
 ## Approvals and spending
@@ -144,7 +106,6 @@ The plugin works best with these models:
 **Approvals.** Your app may ask before it uses a Pipelex tool, and writing one method uses several of them many times. You can allow the tools that create, read, write and check a draft, and delete files in it: those whose names start with `pipelex_draft_`, and `pipelex_create_method`, `pipelex_propose_method_name`, `pipelex_show_flowchart` and `pipelex_list_models`.
 
 - **Claude:** choose **Always allow** when it asks, or set each tool under **Tool permissions** on the connector's page.
-- **ChatGPT:** it can remember your answer for the conversation.
 - **Mistral Vibe:** choose **Always allow for**, set to **this chat**.
 
 **Keep `pipelex_publish_method` asking.** Publishing makes the draft the version that runs wherever the method is called without a version number. A web app made around the method stays on the version it was made with. The plugin publishes only when you ask it to.
@@ -156,10 +117,10 @@ The plugin works best with these models:
 | What you see | What to do |
 |---|---|
 | The upload is refused, or the plugin's manifest is not found | Upload the zip exactly as you downloaded it. If your browser unzipped it, see [Before you start](#before-you-start). |
-| **Upload plugin** or **Add ZIP file** is missing | Your organization controls uploads: see the steps for [Claude](#claude-on-a-team-or-enterprise-plan) or [ChatGPT](#chatgpt). |
+| **Upload plugin** is missing | Your organization controls uploads: see [Claude on a Team or Enterprise plan](#claude-on-a-team-or-enterprise-plan). |
 | Claude does not use the plugin's skills | Turn on **Code execution and file creation**, then start a new chat. |
-| The app says it has no Pipelex tools | Connect Pipelex on the plugin's page in Claude, on the Connectors page in Vibe, or [this way in ChatGPT](#if-chatgpt-has-the-plugin-but-no-pipelex-tools). Then start a new chat. |
-| The tools can run methods but not build them | Your role in the Pipelex organization is runner. Ask an admin of the organization to change it. In ChatGPT, then remove Pipelex and add it again. |
+| The app says it has no Pipelex tools | Connect Pipelex on the plugin's page in Claude, or on the Connectors page in Vibe. Then start a new chat. |
+| The tools can run methods but not build them | Your role in the Pipelex organization is runner. Ask an admin of the organization to change it. |
 | The tools ask you to sign in again | Your session expired. Reconnect Pipelex in your app's settings. |
 | You see another organization's methods | Disconnect Pipelex, connect it again and choose the right organization. |
 | Vibe says that a skill with this name already exists | Delete the old skill first, then import the new one. |
