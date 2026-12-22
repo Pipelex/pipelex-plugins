@@ -2,7 +2,7 @@
 
 The Pipelex Code plugin gives your coding agent the skills to build AI methods, run them and put them in your code, a hook that checks every method file your agent edits, and the Pipelex tools the skills call. This page installs it in **Claude Code**, **Codex** and **Mistral Vibe**, from the terminal or from the agent's desktop app, and says how to keep it up to date.
 
-To build methods in Claude, ChatGPT or Mistral Vibe in the browser, with nothing on your computer, [install the Pipelex plugin](install-pipelex.md) instead.
+To build methods in Claude or Mistral Vibe in the browser, with nothing on your computer, [install the Pipelex plugin](install-pipelex.md) instead.
 
 ## Before you start
 
@@ -29,7 +29,8 @@ The Pipelex Code plugin is for coding agents working on your disk: its tools and
 | Claude Code, in the terminal, the Claude desktop app's **Code** tab, VS Code or JetBrains | The Pipelex Code plugin | [Claude Code](#claude-code) |
 | Codex, in the terminal or in the ChatGPT desktop app | The Pipelex Code plugin | [Codex](#codex) |
 | Mistral Vibe, in the terminal | The Pipelex Code plugin | [Mistral Vibe](#mistral-vibe) |
-| Claude chat (web, desktop, mobile) and ChatGPT | The Pipelex plugin, or the Pipelex MCP alone | [Install the Pipelex plugin](install-pipelex.md), [the Pipelex MCP](#the-pipelex-mcp-for-chatbots) |
+| Claude chat (web, desktop, mobile) | The Pipelex plugin, or the Pipelex MCP alone | [Install the Pipelex plugin](install-pipelex.md), [the Pipelex MCP](#the-pipelex-mcp-for-chatbots) |
+| ChatGPT | The Pipelex MCP alone | [The Pipelex MCP](#the-pipelex-mcp-for-chatbots) |
 | Mistral Vibe on the web and on the desktop | The Pipelex plugin, as one skill | [Mistral Vibe on the web and on the desktop](#mistral-vibe-on-the-web-and-on-the-desktop) |
 
 On Windows, the plugin works in Claude Code only for now, [with a few steps of its own](#claude-code-on-windows); Codex and Mistral Vibe on Windows are not covered yet.
@@ -334,11 +335,7 @@ In Claude Code, from a session:
 /plugin install pipelex@pipelex-plugins
 ```
 
-Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. [Install the Pipelex plugin](install-pipelex.md) is the guide for Claude, ChatGPT and Mistral Vibe in the browser, with the permissions to give and the models that work best. Vibe Code in the terminal has its own section below.
-
-### The Pipelex plugin in ChatGPT
-
-You upload the plugin's zip, then connect Pipelex: see [Install the Pipelex plugin, ChatGPT](install-pipelex.md#chatgpt).
+Then sign in to the Pipelex MCP from `/mcp`, choosing your organization. From the terminal, the same install is `claude plugin marketplace add Pipelex/pipelex-plugins` then `claude plugin install pipelex@pipelex-plugins`. [Install the Pipelex plugin](install-pipelex.md) is the guide for Claude and Mistral Vibe in the browser, with the permissions to give and the models that work best. Vibe Code in the terminal has its own section below.
 
 ### Mistral Vibe on the web and on the desktop
 
