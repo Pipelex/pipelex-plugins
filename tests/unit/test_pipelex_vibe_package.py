@@ -339,12 +339,14 @@ class TestFolderCheck:
         (folder / "shared" / "local-notes.md").write_text("# Notes\n", encoding="utf-8")
         root = folder / "SKILL.md"
         root.write_text(
-            root.read_text(encoding="utf-8") + "\nSee [the notes](shared/local-notes.md) and `shared/local-notes.md`.\n", encoding="utf-8"
+            root.read_text(encoding="utf-8") + "\nSee [the notes](shared/local-notes.md), `shared/local-notes.md` and `shared/missing.md`.\n",
+            encoding="utf-8",
         )
         shipped = [path for path in _files(folder) if path.name != "local-notes.md"]
         errors = folder_errors(folder, shipped, tmp_path)
         assert "pipelex/SKILL.md: link to `shared/local-notes.md` names no file of the skill" in errors
         assert "pipelex/SKILL.md: inline-code path `shared/local-notes.md` names no file of the skill" in errors
+        assert "pipelex/SKILL.md: inline-code path `shared/missing.md` names no file of the skill" in errors
 
     def test_a_folder_without_its_root_skill_is_refused(self, tmp_path: Path) -> None:
         folder = _folder_copy(tmp_path)
