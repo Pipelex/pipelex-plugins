@@ -639,6 +639,26 @@ class TestPipelexTarget:
             entry for entry in document["plugins"] if entry["name"] == "pipelex"
         ).items()
 
+    def test_the_public_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
+        base = _package_copy(tmp_path)
+        marketplace = base / ".claude-plugin" / "marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        document["plugins"] = [entry for entry in document["plugins"] if entry["name"] != "pipelex"]
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert "Claude target plugin 'pipelex' missing from .claude-plugin/marketplace.json plugins array" in check_marketplace_plugins(base)
+
+    def test_the_public_marketplace_lists_the_pipelex_plugin_s_claude_package_not_its_agent_package(self, tmp_path: Path) -> None:
+        base = _package_copy(tmp_path)
+        marketplace = base / ".claude-plugin" / "marketplace.json"
+        document = json.loads(marketplace.read_text(encoding="utf-8"))
+        for entry in document["plugins"]:
+            if entry["name"] == "pipelex":
+                entry["source"] = "./pipelex-agent"
+        marketplace.write_text(json.dumps(document), encoding="utf-8")
+        assert ".claude-plugin/marketplace.json plugin 'pipelex' has source './pipelex-agent', expected './pipelex'" in check_marketplace_plugins(
+            base
+        )
+
     def test_the_test_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
         marketplace = base / "packaging" / "claude-test-marketplace.json"
