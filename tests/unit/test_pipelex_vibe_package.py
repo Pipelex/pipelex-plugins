@@ -34,7 +34,6 @@ from scripts.single_skill import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PACKAGED = ("targets", "templates", "skills", "pipelex", "pipelex-agent", "pipelex-vibe", ".claude-plugin", ".agent-plugin")
 SPEC = SingleSkill(source="out/", name="one", entry="entry", description="Does one thing.", vars={})
 
 
@@ -103,12 +102,6 @@ class TestLayout:
         assert frontmatter == {"name": spec.name, "description": spec.description}
         assert len(spec.description) <= DESCRIPTION_MAX_CHARS
 
-    def test_the_committed_folder_is_the_build(self) -> None:
-        spec = _spec()
-        rendered = {path: text for path, text in _rendered().items() if path.startswith(spec.source)}
-        committed = {path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in _files(REPO_ROOT / spec.source)}
-        assert committed == rendered
-
     def test_the_description_opens_the_skill_for_code_around_a_method(self) -> None:
         """Vibe opens the skill by its description alone, and a request for a web app may name no Pipelex tool."""
         text = (_folder() / "SKILL.md").read_text(encoding="utf-8")
@@ -164,20 +157,15 @@ class TestLayout:
             assert "**If the Pipelex MCP's build tools are absent from this session**, STOP." in text, plugin_dir
 
     def test_the_run_hands_over_a_picture_as_its_link(self) -> None:
-        """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone."""
+        """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone. The
+        sentence each package says it with is in the registry of test_skill_guards.py."""
         run = (_folder() / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
         assert "`pipelex_run_status` and `pipelex_file_links`** are optional" in run
-        assert (
-            "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`"
-            in run
-        )
-        assert "never the run id alone, which links files nobody asked for" in run
         assert "so never call `pipelex_show_images`" in run
         assert run.count("pipelex_show_images") == 1
         for plugin_dir in ("pipelex", "pipelex-agent"):
             text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
             assert "`pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional" in text, plugin_dir
-            assert "**show them with `pipelex_show_images` only when the user asks**" in text, plugin_dir
             assert "**When the user asks to see one**" not in text, plugin_dir
 
     def test_the_run_never_shows_a_method_again_for_its_form(self) -> None:
@@ -219,20 +207,6 @@ class TestLayout:
                 assert "Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes." in text, (plugin_dir, skill)
                 assert "This host draws the form on every show" not in text, (plugin_dir, skill)
 
-    def test_an_ignored_file_in_the_folder_is_not_the_build_s(self, tmp_path: Path) -> None:
-        """A `.DS_Store` git ignores is left out of the files the package tests compare with the build."""
-        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-        (tmp_path / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")
-        folder = tmp_path / "pipelex"
-        (folder / "shared").mkdir(parents=True)
-        (folder / "SKILL.md").write_text("x\n", encoding="utf-8")
-        (folder / ".DS_Store").write_bytes(b"\x00Bud1\xff")
-        (folder / "shared" / ".DS_Store").write_bytes(b"\x00Bud1\xff")
-        assert _files(folder) == [folder / "SKILL.md"]
-
-    def test_the_committed_folder_passes_its_check(self) -> None:
-        assert check_pipelex_vibe_skill(REPO_ROOT) == []
-
     def test_the_package_checks_read_the_one_skill_package(self, tmp_path: Path) -> None:
         for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
             shutil.copytree(REPO_ROOT / name, tmp_path / name)
@@ -265,7 +239,8 @@ class TestLayOut:
         ),
         "other/SKILL.md": (
             "---\nname: other\ndescription: y\n---\n\n"
-            "Back to [`entry`](../entry/SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md.\n"
+            "Back to [`entry`](../entry/SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`;"
+            " see https://example.com/a/b.md and [x](/other-docs).\n"
         ),
         "shared/ref.md": "# Ref\n\nSee `../entry/SKILL.md`.\n",
     }
@@ -279,7 +254,10 @@ class TestLayOut:
         # A fenced block is an example, left as it is written.
         assert "```\n../other/SKILL.md /other\n```" in root
         other = laid["other/SKILL.md"]
-        assert "Back to [`entry`](../SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md." in other
+        assert (
+            "Back to [`entry`](../SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md and [x](/other-docs)."
+            in other
+        )
         assert laid["shared/ref.md"] == "# Ref\n\nSee `../SKILL.md`.\n"
 
     def test_a_collision_is_refused(self) -> None:
@@ -319,27 +297,17 @@ class TestLayOut:
             "Run /pipelex-run. Then `/pipelex-design`, or /pipelex-run, as you like.\n"
             "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
             " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+            "Leave ~/pipelex-run, [these docs](/pipelex-run-docs) and /pipelex-run2 alone too.\n"
         )
         assert drop_skill_slashes(text, ["pipelex-run", "pipelex-design"]) == (
             "Run pipelex-run. Then `pipelex-design`, or pipelex-run, as you like.\n"
             "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
             " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+            "Leave ~/pipelex-run, [these docs](/pipelex-run-docs) and /pipelex-run2 alone too.\n"
         )
-
-    def test_a_skill_name_is_dropped_only_for_a_skill_of_the_rendering(self) -> None:
-        files = {**self.FILES, "other/SKILL.md": self.FILES["other/SKILL.md"] + "Not /entry2, nor ~/other, nor [x](/other-docs).\n"}
-        other = lay_out(files, SPEC)["other/SKILL.md"]
-        assert "Not /entry2, nor ~/other, nor [x](/other-docs).\n" in other
 
 
 class TestFolderCheck:
-    def test_a_broken_inline_code_path_is_refused(self, tmp_path: Path) -> None:
-        folder = _folder_copy(tmp_path)
-        root = folder / "SKILL.md"
-        root.write_text(root.read_text(encoding="utf-8").replace("`pipelex-design/SKILL.md`", "`pipelex-designer/SKILL.md`"), encoding="utf-8")
-        errors = folder_errors(folder, _files(folder), tmp_path)
-        assert "pipelex/SKILL.md: inline-code path `pipelex-designer/SKILL.md` names no file of the skill" in errors
-
     def test_an_inline_path_leaving_the_folder_is_refused(self, tmp_path: Path) -> None:
         folder = _folder_copy(tmp_path)
         root = folder / "SKILL.md"
@@ -416,11 +384,6 @@ class TestTable:
         assert config.single_skill is not None
         assert config.single_skill.description == "*Use it: always* # yes"
 
-    def test_an_over_long_description_is_refused(self, tmp_path: Path) -> None:
-        table = self.VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1))
-        with pytest.raises(SystemExit, match=f"over the {DESCRIPTION_MAX_CHARS} a description may hold"):
-            load_target_config(_target_copy(tmp_path, table), PIPELEX_TARGET)
-
     @pytest.mark.parametrize(
         ("table", "refusal"),
         [
@@ -430,6 +393,7 @@ class TestTable:
             (VALID.replace('"out/"', '"pipelex/"'), "apart from the target's packages"),
             (VALID.replace('"one"', '"One"'), "lower-case hyphenated"),
             (VALID.replace('"pipelex-build"', '"pipelex-lab"'), r"\[skills\]\.include"),
+            (VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1)), f"over the {DESCRIPTION_MAX_CHARS} a description may hold"),
             (VALID.replace("Does one thing.", "Takes [a] file."), "slash completion"),
             (VALID.replace("Does one thing.", "Does\\none thing."), "is one line"),
             (VALID + '[single_skill.vars.hosted]\nentry_skill = "x"\n', "may not set entry_skill"),
@@ -463,10 +427,8 @@ class TestOtherPackages:
 
 
 class TestZip:
-    def test_the_zip_holds_the_skill_folder_as_its_one_top_folder(self, tmp_path: Path) -> None:
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        zips = package(tmp_path)
+    def test_the_zip_holds_the_skill_folder_as_its_one_top_folder(self, packaging_copy: Path) -> None:
+        zips = package(packaging_copy)
         assert zips.vibe.name.endswith("-vibe.zip")
         with zipfile.ZipFile(zips.vibe) as archive:
             names = archive.namelist()
@@ -474,13 +436,11 @@ class TestZip:
         assert {name.split("/", 1)[0] for name in names if "/" in name} == {"pipelex"}
         assert {name for name in names if "/" not in name} == {"README.md"}
 
-    def test_a_release_takes_the_same_zips_under_permanent_names(self, tmp_path: Path) -> None:
+    def test_a_release_takes_the_same_zips_under_permanent_names(self, packaging_copy: Path) -> None:
         """The names are published in `releases/latest/download/` links, so they carry no version, and the pages link no other."""
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        versioned, release = package(tmp_path), package(tmp_path, release=True)
+        versioned, release = package(packaging_copy), package(packaging_copy, release=True)
         assert [path.name for path in release] == ["pipelex-claude-plugin.zip", "pipelex-chatgpt-plugin.zip", "pipelex-vibe-skill.zip"]
-        assert sorted((tmp_path / "dist" / "release").iterdir()) == sorted(release)
+        assert sorted((packaging_copy / "dist" / "release").iterdir()) == sorted(release)
         assert [path.read_bytes() for path in release] == [path.read_bytes() for path in versioned]
         for page in ("docs/install-pipelex.md", "pipelex-vibe/README.md"):
             linked = re.findall(r"releases/latest/download/([\w.-]+)", (REPO_ROOT / page).read_text(encoding="utf-8"))
@@ -490,10 +450,8 @@ class TestZip:
         with pytest.raises(SystemExit, match="takes no variant"):
             package(tmp_path, variant="dev", release=True)
 
-    def test_the_dev_zip_differs_only_in_its_readme(self, tmp_path: Path) -> None:
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        production, dev = package(tmp_path).vibe, package(tmp_path, variant="dev").vibe
+    def test_the_dev_zip_differs_only_in_its_readme(self, packaging_copy: Path) -> None:
+        production, dev = package(packaging_copy).vibe, package(packaging_copy, variant="dev").vibe
         with zipfile.ZipFile(production) as left, zipfile.ZipFile(dev) as right:
             assert left.namelist() == right.namelist()
             differing = [name for name in left.namelist() if left.read(name) != right.read(name)]

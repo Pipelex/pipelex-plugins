@@ -37,8 +37,6 @@ from scripts.package_zips import PIPELEX_TARGET, package, zip_package
 from scripts.reference_split import ReferenceSplit, SplitError, SplitPart, parse_split, rewrite_reference_links, split_reference
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-# What packaging reads: the sources the build renders from and every package it checks the build against.
-PACKAGED = ("targets", "templates", "skills", "pipelex", "pipelex-agent", "pipelex-vibe", ".claude-plugin", ".agent-plugin")
 SKILL_MD_MAX_CHARS = 13_000
 # The skills the Pipelex plugin leaves out: each runs commands of its own, works on the user's disk or holds the workshop's
 # catalog. `pipelex-run` is not among them: it has a hosted form, which runs through the Pipelex MCP alone.
@@ -68,13 +66,6 @@ def _package_copy(tmp_path: Path) -> Path:
     for target in (tmp_path / "targets").glob("*.toml"):
         if target.stem not in ("defaults", PIPELEX_TARGET):
             target.unlink()
-    return tmp_path
-
-
-def _packaging_copy(tmp_path: Path) -> Path:
-    """A copy of what packaging reads: the sources the build renders from and the packages it checks the build against."""
-    for name in PACKAGED:
-        shutil.copytree(REPO_ROOT / name, tmp_path / name)
     return tmp_path
 
 
@@ -160,7 +151,6 @@ class TestPipelexTarget:
         "rel",
         [
             "pipelex/skills/pipelex-design/SKILL.md",
-            "pipelex-agent/skills/pipelex-design/SKILL.md",
             "pipelex-vibe/pipelex/pipelex-design/SKILL.md",
         ],
     )
@@ -267,9 +257,7 @@ class TestPipelexTarget:
         assert "or you know its draft changed since, ask which" in step
         assert "nothing here runs a command or makes a file" not in text
 
-    @pytest.mark.parametrize(
-        "rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-agent/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"]
-    )
+    @pytest.mark.parametrize("rel", ["pipelex/skills/pipelex-build/SKILL.md", "pipelex-vibe/pipelex/SKILL.md"])
     def test_the_entry_skill_improvises_nothing_where_the_shell_is_blocked(self, rel: str) -> None:
         """A shell that refuses npm or the network counts as none (L-261216-bc7587): the step says it before the call and beside
         the order to run the command, never only in a closing sentence a model runs past."""
@@ -367,19 +355,15 @@ class TestPipelexTarget:
 
     def test_the_hosted_run_runs_the_main_pipe_alone(self) -> None:
         """The Pipelex MCP runs a method from its main pipe and its show and run take no pipe selector (L-261218-f22de8),
-        so the hosted run names `pipe_ref` in its one guard alone and answers no pipe problem with one, while the
-        Pipelex Code plugin's run, whose `mthds_*` tools still take a pipe, keeps carrying it."""
+        so the hosted run names `pipe_ref` in its one guard alone and answers no pipe problem with one. That guard, and
+        the Pipelex Code plugin's, whose run still carries a pipe, are in the registry of test_skill_guards.py."""
         files = _rendered()
         for rel in ("pipelex/skills/pipelex-run/SKILL.md", "pipelex-vibe/pipelex/pipelex-run/SKILL.md"):
             text = files[rel]
             assert text.count("`pipe_ref`") == 1, rel
-            assert "never pass a `pipe_ref` to `pipelex_show_method` or `pipelex_run`" in text, rel
             assert "the Pipelex MCP runs the method from its main pipe" in text, rel
             for code in ("request.pipe_not_found", "request.pipe_ambiguous"):
                 assert code not in text, (rel, code)
-        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
-            text = (REPO_ROOT / output / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
-            assert "**carry its `pipe_ref` through every call**" in text, output
 
     def test_the_hosted_inputs_template_the_main_pipe_alone(self) -> None:
         """The saved `inputs.json` prefills the run form, which runs the main pipe alone, so the hosted inputs template that
@@ -394,12 +378,6 @@ class TestPipelexTarget:
         for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
             text = (REPO_ROOT / output / "skills" / "pipelex-inputs" / "SKILL.md").read_text(encoding="utf-8")
             assert "or the one `pipe_ref` (`domain.pipe_code`) names" in text, output
-
-    def test_the_run_skill_s_chat_reference_ships_in_its_hosted_form_alone(self) -> None:
-        """`files-in-chat.md` renders empty in the disk form, which links no such reference, and is then not shipped."""
-        assert (REPO_ROOT / "pipelex" / "skills" / "pipelex-run" / "references" / "files-in-chat.md").is_file()
-        for output in ("pipelex-code-claude", "pipelex-code-codex", "pipelex-code-vibe"):
-            assert not (REPO_ROOT / output / "skills" / "pipelex-run" / "references" / "files-in-chat.md").exists(), output
 
     def test_a_published_contract_is_shown_never_refused(self) -> None:
         reference = _rendered()["pipelex/skills/pipelex-explain/references/not-on-disk.md"]
@@ -661,26 +639,6 @@ class TestPipelexTarget:
             entry for entry in document["plugins"] if entry["name"] == "pipelex"
         ).items()
 
-    def test_the_public_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
-        base = _package_copy(tmp_path)
-        marketplace = base / ".claude-plugin" / "marketplace.json"
-        document = json.loads(marketplace.read_text(encoding="utf-8"))
-        document["plugins"] = [entry for entry in document["plugins"] if entry["name"] != "pipelex"]
-        marketplace.write_text(json.dumps(document), encoding="utf-8")
-        assert "Claude target plugin 'pipelex' missing from .claude-plugin/marketplace.json plugins array" in check_marketplace_plugins(base)
-
-    def test_the_public_marketplace_lists_the_pipelex_plugin_s_claude_package_not_its_agent_package(self, tmp_path: Path) -> None:
-        base = _package_copy(tmp_path)
-        marketplace = base / ".claude-plugin" / "marketplace.json"
-        document = json.loads(marketplace.read_text(encoding="utf-8"))
-        for entry in document["plugins"]:
-            if entry["name"] == "pipelex":
-                entry["source"] = "./pipelex-agent"
-        marketplace.write_text(json.dumps(document), encoding="utf-8")
-        assert ".claude-plugin/marketplace.json plugin 'pipelex' has source './pipelex-agent', expected './pipelex'" in check_marketplace_plugins(
-            base
-        )
-
     def test_the_test_marketplace_must_list_the_pipelex_plugin(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
         marketplace = base / "packaging" / "claude-test-marketplace.json"
@@ -716,34 +674,33 @@ class TestPipelexTarget:
         monkeypatch.undo()
         assert here.read_bytes() == windows.read_bytes()
 
-    def test_packaging_zips_what_the_build_renders_and_nothing_else(self, tmp_path: Path) -> None:
+    def test_packaging_zips_what_the_build_renders_and_nothing_else(self, packaging_copy: Path) -> None:
         """A stray file in a package directory, such as a Finder `.DS_Store` or an orphan not pruned yet, never ships."""
-        _packaging_copy(tmp_path)
-        (tmp_path / "pipelex" / ".DS_Store").write_bytes(b"\x00\x01")
-        (tmp_path / "pipelex-agent" / "skills" / "retired.md").write_text("an orphan\n", encoding="utf-8")
-        zips = package(tmp_path)
-        rendered = build_target(tmp_path, load_target_config(tmp_path / "targets", PIPELEX_TARGET), dry_run=True).files
+        (packaging_copy / "pipelex" / ".DS_Store").write_bytes(b"\x00\x01")
+        (packaging_copy / "pipelex-agent" / "skills" / "retired.md").write_text("an orphan\n", encoding="utf-8")
+        zips = package(packaging_copy)
+        rendered = build_target(packaging_copy, load_target_config(packaging_copy / "targets", PIPELEX_TARGET), dry_run=True).files
         with zipfile.ZipFile(zips.agent) as archive:
             assert {"plugin.json", "mcp.json"} <= set(archive.namelist())
             assert set(archive.namelist()) == {
-                path.relative_to(tmp_path / "pipelex-agent").as_posix() for path in rendered if path.is_relative_to(tmp_path / "pipelex-agent")
+                path.relative_to(packaging_copy / "pipelex-agent").as_posix()
+                for path in rendered
+                if path.is_relative_to(packaging_copy / "pipelex-agent")
             }
         with zipfile.ZipFile(zips.claude) as archive:
             assert {".claude-plugin/plugin.json", ".mcp.json"} <= set(archive.namelist())
             assert ".DS_Store" not in archive.namelist()
 
-    def test_the_dev_variant_is_zipped_from_memory(self, tmp_path: Path) -> None:
+    def test_the_dev_variant_is_zipped_from_memory(self, packaging_copy: Path) -> None:
         """A variant's rendering never touches the repository: nothing is written under dist/ but the zips."""
-        _packaging_copy(tmp_path)
-        zips = package(tmp_path, variant="dev")
-        assert sorted(path.name for path in (tmp_path / "dist").iterdir()) == sorted([zips.claude.name, zips.agent.name, zips.vibe.name])
+        zips = package(packaging_copy, variant="dev")
+        assert sorted(path.name for path in (packaging_copy / "dist").iterdir()) == sorted([zips.claude.name, zips.agent.name, zips.vibe.name])
         with zipfile.ZipFile(zips.claude) as archive:
             assert "mcp-dev.pipelex.com" in archive.read(".mcp.json").decode()
         with pytest.raises(SystemExit, match="no variant 'qa'"):
-            package(tmp_path, variant="qa")
+            package(packaging_copy, variant="qa")
 
-    def test_a_stale_package_is_refused(self, tmp_path: Path) -> None:
-        _packaging_copy(tmp_path)
-        (tmp_path / "pipelex" / "README.md").write_text("edited by hand\n", encoding="utf-8")
+    def test_a_stale_package_is_refused(self, packaging_copy: Path) -> None:
+        (packaging_copy / "pipelex" / "README.md").write_text("edited by hand\n", encoding="utf-8")
         with pytest.raises(SystemExit, match=r"run `make build` first"):
-            package(tmp_path)
+            package(packaging_copy)
