@@ -23,7 +23,9 @@
    the design's section 9.4, read from `[vars.hosted]` with the rest of the
    wording the one-skill package for Mistral Vibe says otherwise: there this
    skill is the root `SKILL.md` and the others are its sub-skills
-   (docs/build-targets.md, "The one-skill package"). -#}
+   (docs/build-targets.md, "The one-skill package"). That package alone routes
+   a request to host a method on Mistral, to `pipelex-mistral-deploy`
+   (L-261223-435ea0). -#}
 ---
 name: pipelex-build
 description: Build an AI method with Pipelex — create a method's draft or open one, write and check its files through the Pipelex MCP, try it in its run form, publish it when the user asks, and make a web app around it. Use when the user wants to build, create, design, change, fix, explain, try or publish a Pipelex or MTHDS method, wants a web app, a method app, a website or other code around one, names one by its catalog id (mt_…), or asks which methods they have. Read it before any {{ tools.file_write }} or {{ tools.create_method }} call.
@@ -40,6 +42,8 @@ This file opens the work, tries the method, publishes it and gets code made arou
 **This skill is a folder of several files, and this file is only its entry.** Each folder beside it holds a sub-skill in its own `SKILL.md`, and `shared/` holds the MTHDS language reference they all use. Open a file when a step names it, before doing that step, and never write a `.mthds` file from memory. A link is relative to the file that holds it: a sub-skill climbs one folder with `../` to reach this file or the reference in `shared/`.
 
 **When the user only wants to run a method, follow a run or get its results, open [`pipelex-run`](../pipelex-run/SKILL.md) now and follow it rather than this file**: a run takes only the run tools, which a runner's role is offered too, so the build tools this file requires below never stop a run. A request to change a method and run it stays here: make the change first, then try its draft (`mt_…@draft`) as step 3 says.
+
+**When the user wants a method hosted on Mistral, as a Mistral Workflow with or without a web page, or such a deployment updated, open [`pipelex-mistral-deploy`](../pipelex-mistral-deploy/SKILL.md) and follow it, never step 5.** When the request also builds or changes the method, do that first, through step 3, then open it. Asking for Mistral's models, or for a web app with no word of Mistral hosting, is no such request, and neither is deploying a project step 5 already made.
 {% else -%}
 This skill opens the work, tries the method, publishes it and gets code made around it; the skills beside it write and read it.
 {% endif %}
@@ -84,7 +88,9 @@ Open the {{ 'sub-skill' if hosted.single_skill else 'skill' }} for the work and 
 | to know what it does | `../pipelex-explain/SKILL.md` |
 | sample inputs to try it with | `../pipelex-inputs/SKILL.md` |
 | to run it, a published method or a ready-made one, or to get a run's results or files | `../pipelex-run/SKILL.md` |
-
+{% if hosted.single_skill -%}
+| to host it on Mistral, or update it there | `../pipelex-mistral-deploy/SKILL.md` |
+{% endif %}
 Read the verdict each write returns and fix the method before going on; `{{ tools.validate }}` gives the verdict on the whole draft again when you need it. A file the user attached to this conversation is read here as text and never becomes a file of the method; it reaches a run only as step 3 says.
 
 ### 3. Try it
@@ -104,6 +110,10 @@ Publish the draft the user saw: when no `{{ tools.show_method }}` of `mt_…@dra
 
 ### 5. Make code around it, when the user asks
 
+{% if hosted.single_skill -%}
+A method to host on Mistral is [`pipelex-mistral-deploy`](../pipelex-mistral-deploy/SKILL.md)'s, not this step's.
+
+{% endif -%}
 **A shell that cannot install npm packages or reach the network counts as no shell here.** When the user wants a web app, a method app, a website or other code around the method, and you have a shell of your own, call `{{ tools.prepare_code }}` with the method's id. **Run the `command` it returns in your shell, exactly as given**, and **when your shell refuses the packages or the network, stop**: do only what the last paragraph of this step says. Otherwise follow the `guidance` beside it, which says what to tell the user. **On any other failure, fix what the guidance or the command's output says how to fix, run the command once more, and if it still fails, stop the same way.** On a problem from the tool, follow its `next_step`. The command makes a TypeScript web project, which you then change as the user asks; when they want another kind of code, say so before you call.
 
 **Never publish on your own to get the code, and never prepare the draft unless the user chose it.** The bare id prepares the latest published version, without the draft's later changes, and `mt_…@draft` the draft. When the method was never published, or you know its draft changed since, ask which the user wants, unless they already said: publish first, as step 4 does, or the draft. **When you cannot tell whether the draft changed, prepare the bare id and tell the user which version the project calls**, the `method_id` the tool returned, and that any later change of the draft is left out until they publish it and you prepare the code again.

@@ -221,6 +221,9 @@ PIPELEX_MCP_TOOLS = frozenset(
         "pipelex_upload_link",
     }
 )
+# The tools the Pipelex MCP serves to Mistral Vibe alone, which only the one-skill package may spell: a plugin package
+# naming one would send its hosts' models looking for a tool they are never offered.
+PIPELEX_MCP_VIBE_TOOLS = frozenset({"pipelex_mistral_project_status", "pipelex_prepare_mistral_project"})
 PIPELEX_TOOL_NAME_PATTERN = re.compile(r"(?<![A-Za-z0-9_])pipelex_[a-z][a-z0-9_]*")
 # The Pipelex target's packages: what each carries beside its skills, and what neither may carry.
 AGENT_PLUGINS_PLUGIN_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
@@ -1935,13 +1938,17 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
 
     An `mthds_*` name is the local workshop's, which the Pipelex MCP names otherwise, and a `pipelex_*` name outside
     `PIPELEX_MCP_TOOLS` is one it does not serve, such as a name it retired: either sends the model looking for a tool
-    that is not there. A file git ignores ships in no package and is not read: a binary `.DS_Store` a file picker
+    that is not there. The tools of `PIPELEX_MCP_VIBE_TOOLS` are served to Mistral Vibe alone, so only the one-skill
+    package may name them. A file git ignores ships in no package and is not read: a binary `.DS_Store` a file picker
     leaves beside the one-skill package's folder is no text to scan.
     """
     lookalikes = {name for _, name in TEMPLATE_TOOL_LOOKALIKES}
     errors: list[str] = []
     for _target_name, config in _pipelex_plugin_targets(base_dir):
+        single_source = _single_skill_source(config)
+        single_dir = base_dir / single_source.rstrip("/") if single_source is not None else None
         for package_dir in _pipelex_plugin_package_dirs(base_dir, config):
+            served = PIPELEX_MCP_TOOLS | PIPELEX_MCP_VIBE_TOOLS if package_dir == single_dir else PIPELEX_MCP_TOOLS
             candidates = sorted(item for item in package_dir.rglob("*") if item.is_file())
             ignored = git_ignored(base_dir, candidates)
             for path in (item for item in candidates if item not in ignored):
@@ -1955,16 +1962,16 @@ def check_pipelex_plugin_tool_names(base_dir: Path) -> list[str]:
                         if match.group(0) not in lookalikes
                     )
                     errors.extend(
-                        f"{rel}:{idx}: names `{match.group(0)}`, which the Pipelex MCP does not serve; "
+                        f"{rel}:{idx}: names `{match.group(0)}`, which the Pipelex MCP does not serve to this package's hosts; "
                         "map its role in the target's [vars.tools] to the server's name, or add a new tool to PIPELEX_MCP_TOOLS"
                         for match in PIPELEX_TOOL_NAME_PATTERN.finditer(line)
-                        if match.group(0) not in PIPELEX_MCP_TOOLS
+                        if match.group(0) not in served
                     )
     return errors
 
 
 def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
-    """Refuse a skill of `PIPELEX_PLUGIN_EXCLUDED_SKILLS` in a Pipelex plugin's `[skills].include` or in its packages.
+    """Refuse a skill of `PIPELEX_PLUGIN_EXCLUDED_SKILLS` in a Pipelex plugin's include lists or in its packages.
 
     The include list is what keeps these skills out, so it must exist, and neither it nor a package may name one of
     them: a skill that wires a method into a codebase or creates a project works on the user's filesystem, which is the
@@ -1980,6 +1987,12 @@ def check_pipelex_plugin_skills(base_dir: Path) -> list[str]:
         errors.extend(
             f"[{target_name}] [skills].include names {skill!r}, which the Pipelex plugin never carries"
             for skill in cast(list[object], include)
+            if skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
+        )
+        single_include = cast(dict[str, object], config.get("single_skill", {})).get("include", [])
+        errors.extend(
+            f"[{target_name}] [single_skill].include names {skill!r}, which the Pipelex plugin never carries"
+            for skill in cast(list[object], single_include)
             if skill in PIPELEX_PLUGIN_EXCLUDED_SKILLS
         )
         plugin_section = config.get("plugin", {})
