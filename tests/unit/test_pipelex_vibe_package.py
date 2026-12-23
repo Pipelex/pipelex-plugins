@@ -289,6 +289,18 @@ class TestMistralDeploy:
         positions = [text.index(step) for step in steps]
         assert positions == sorted(positions)
 
+    def test_an_update_settles_its_settings_and_its_worker_before_the_method_app(self) -> None:
+        text = self._sub_skill()
+        update = text[text.index("### 6. Update a deployment") : text.index("## When something goes wrong")]
+        steps = (
+            "wait until they say it is in place",
+            "Deploy the worker from its new folder.",
+            "**An updated worker must be healthy before you deploy its method app**",
+            "Then deploy the method app",
+        )
+        positions = [update.index(step) for step in steps]
+        assert positions == sorted(positions)
+
     def test_storage_is_the_guide_s_to_explain(self) -> None:
         """The answer carries the guide's address, so the skill holds none and names no setting whose list could drift."""
         text = self._sub_skill()

@@ -87,7 +87,8 @@ End with the method app's address, the workflow's name and where it is in Mistra
 1. **Establish which deployment it is**: the two folders deployed before, their `deployment` blocks, the Mistral workspace and the method. When the folders are gone, ask the user which deployment in Mistral Studio to update. **If you cannot make the CLI target that very deployment, stop and say so rather than create a second one.**
 2. Build the version the user wants as in steps 2 and 3, with the same `target` and the `workflow_name` the deployed build had, in a new folder. **The worker and the method app always come from the same build.**
 3. Copy the `deployment` block of each old project's `mistral.json`, and nothing else, into the same project's new one. If the method app's folder was renamed, give the new one the same name.
-4. Deploy both as in step 4, the worker first. The settings already in Mistral Studio stay; compare `studio_settings` and `providers` with the earlier ones, and give the user only what is new.
+4. **Settle what is new before deploying anything.** The settings already in Mistral Studio stay: compare `studio_settings`, `providers` and `storage_required` with the earlier build's, give the user only what is new as step 5 says, the storage guide included, and wait until they say it is in place. When you no longer have the earlier build's answer, ask them to check the whole list.
+5. Deploy the worker from its new folder. **An updated worker must be healthy before you deploy its method app**: only a first deployment is expected to end unhealthy. If it is not healthy, stop, say which setting its status or logs point to, and leave the method app as it is, still on the earlier version. Then deploy the method app, and end as step 5 does.
 
 ## When something goes wrong
 
