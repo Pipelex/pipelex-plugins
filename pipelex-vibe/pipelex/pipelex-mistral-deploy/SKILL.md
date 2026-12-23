@@ -13,7 +13,7 @@ Pipelex builds two projects from one version of the method: the **worker**, whic
 - **If a call returns a problem in the `account` domain, or `client.unreachable`**, STOP the same way and relay its `next_step` verbatim.
 - **Never mix these tools with the Pipelex Code plugin's tools**, which may be signed in to another organization.
 - **Give the Studio link once, never mid-build**, even if a tool asks.
-- **If the other Pipelex MCP tools are there but `pipelex_prepare_mistral_project` or `pipelex_mistral_project_status` is not**, STOP. Tell the user: "The Pipelex MCP you are connected to does not offer hosting on Mistral yet, so I cannot deploy this method there. Nothing was built or deployed, and your method is unchanged. You can still run it here or in the Pipelex Studio." **Never improvise a replacement**: write no worker, workflow or page yourself, fetch no code another way, and do not call `pipelex_prepare_code` in their place.
+- **If `pipelex_prepare_mistral_project` or `pipelex_mistral_project_status` is absent while other Pipelex MCP tools are there**, STOP. When `pipelex_create_method` is absent too, the user is signed in with a runner's role, which runs methods and builds none: tell them in one line that hosting a method on Mistral takes a member's role, which an admin of their organization gives, and that nothing was built or deployed. Otherwise tell them: "The Pipelex MCP you are connected to does not offer hosting on Mistral yet, so I cannot deploy this method there. Nothing was built or deployed, and your method is unchanged. You can still run it here or in the Pipelex Studio." **Never improvise a replacement**: write no worker, workflow or page yourself, fetch no code another way, and do not call `pipelex_prepare_code` in their place.
 - **A shell that reaches the network and holds the Mistral CLI, signed in**, as Vibe Code on the web gives. Without one, call neither tool: give the user a one-line request to paste into Vibe Code on the web, naming the method's `mt_…` id, its version and what to deploy, and stop. **Never sign the CLI in with a key.**
 
 ## Guards
@@ -50,7 +50,7 @@ Call `pipelex_prepare_mistral_project` once with `method_id`, `target` when it i
 
 Before deploying, tell the user the version built, the names of the worker and of the method app, the model providers in `providers`, whose keys the worker will need, and that **Mistral hosts nothing without pay-as-you-go or an Enterprise plan**.
 
-**Follow the answer's `deploy_steps` in their order**, starting with the download:
+**Follow the answer's `deploy_steps` in their order, up to the extraction and no further**: its deployment steps wait for step 4, or for step 6 in an update.
 
 - **Pass the archive's link to the shell exactly as returned**, and never repeat it in a message: it opens the build to whoever holds it.
 - **Extract nothing until the archive's SHA-256 matches `archive.sha256`.** On a mismatch, delete the file, call `pipelex_mistral_project_status` for a fresh link and download once more; stop if it differs again.
@@ -62,9 +62,9 @@ For a build-only request, give the two folders and stop here.
 
 Read from the Mistral CLI which organization and workspace it deploys to, and tell the user. Go on when they asked to deploy and that destination is the one they mean; ask when it is in doubt.
 
-1. **Deploy the worker from its own folder**, never from the folder above.
+1. **Deploy the worker from its own folder**, with the command `deploy_steps` gives, never from the folder above.
 2. **Expect the worker's first deployment to end unhealthy, with an error exit**: its keys can be bound only once the deployment exists. When it was created and is only unhealthy, keep it and go on to the method app. Stop on any other failure and say what the CLI printed.
-3. **Deploy the method app from its own folder**, and keep the address it gets.
+3. **Deploy the method app from its own folder**, the same way, and keep the address it gets.
 4. **Keep both folders**: the `deployment` block the CLI wrote in each `mistral.json` is how a later deployment updates the same one. Note the deployment names Mistral reported.
 
 Two refusals have a known cause:

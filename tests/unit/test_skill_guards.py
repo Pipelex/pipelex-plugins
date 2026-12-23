@@ -614,7 +614,7 @@ _PIPELEX_PLUGIN_PICTURE_LINK_GUARD = (
 # each do something no later step undoes.
 _PIPELEX_PLUGIN_MISTRAL_GUARDS = (
     *_PIPELEX_PLUGIN_SESSION_GUARDS,
-    "**If the other Pipelex MCP tools are there but `pipelex_prepare_mistral_project` or `pipelex_mistral_project_status` is not**, STOP.",
+    "**If `pipelex_prepare_mistral_project` or `pipelex_mistral_project_status` is absent while other Pipelex MCP tools are there**, STOP.",
     "**Never improvise a replacement**",
     "**Never sign the CLI in with a key.**",
     "**Never ask for, read or write a key**",

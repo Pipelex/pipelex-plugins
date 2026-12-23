@@ -265,7 +265,12 @@ class TestMistralDeploy:
         assert "to host or deploy a method on Mistral as a Mistral Workflow" in description
         route = root.index("open [`pipelex-mistral-deploy`](pipelex-mistral-deploy/SKILL.md) and follow it, never step 5.")
         assert route < root.index("## Requirements")
-        assert "| to host it on Mistral, or update it there | `pipelex-mistral-deploy/SKILL.md` |\n\nRead the verdict" in root
+        assert "the projects for it built without deploying them" in root[:route]
+        assert "to build a Mistral worker from a method" in description
+        assert (
+            "| to host it on Mistral, build the projects for that, or update it there | `pipelex-mistral-deploy/SKILL.md` |\n\nRead the verdict"
+            in root
+        )
         step = root[root.index("### 5. Make code around it") :]
         assert step.index("pipelex-mistral-deploy") < step.index("pipelex_prepare_code")
         assert "or for a web app with no word of Mistral hosting, is no such request" in root
@@ -273,14 +278,16 @@ class TestMistralDeploy:
     def test_absent_tools_are_told_apart_from_a_missing_connection(self) -> None:
         text = self._sub_skill()
         assert "**If every Pipelex MCP tool is absent from this session**, STOP. The Pipelex MCP isn't connected" in text
-        assert "does not offer hosting on Mistral yet" in text
-        assert "runner's role" not in text
+        runner = text.index("When `pipelex_create_method` is absent too, the user is signed in with a runner's role")
+        assert runner < text.index("does not offer hosting on Mistral yet")
 
     def test_the_deployment_order(self) -> None:
         text = self._sub_skill()
         steps = (
+            "up to the extraction and no further",
             "matches `archive.sha256`",
             "outside any Git repository",
+            "For a build-only request, give the two folders and stop here.",
             "**Deploy the worker from its own folder**",
             "**Deploy the method app from its own folder**",
             "**Wait until the user says the settings are in place.**",
