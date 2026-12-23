@@ -629,6 +629,8 @@ _PIPELEX_PLUGIN_MISTRAL_GUARDS = (
     "**Wait until the user says the settings are in place.**",
     "**If you cannot make the CLI target that very deployment, stop and say so rather than create a second one.**",
     "**The worker and the method app always come from the same build.**",
+    "**Settle what is new before deploying anything.**",
+    "**An updated worker must be healthy before you deploy its method app**",
     "**look at it with the CLI, or ask the user what Mistral Studio shows, before any retry**",
 )
 PIPELEX_PLUGIN_PACKAGE_GUARDS: dict[tuple[str, str], tuple[str, ...]] = {
@@ -685,8 +687,10 @@ def test_a_guard_never_moves_to_a_file_read_on_demand(target: str, skill: str, g
 def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
         shipped = _shipped_skills(target)
-        registered = set(PIPELEX_PLUGIN_GUARDS) | {skill for package, skill in PIPELEX_PLUGIN_PACKAGE_GUARDS if package == target}
-        assert registered == shipped, f"{target}: the registry and the skills shipped differ"
+        package_only = set(_ONE_SKILL.include) if target == "pipelex-vibe" else set[str]()
+        assert set(PIPELEX_PLUGIN_GUARDS) == shipped - package_only, f"{target}: the registry and the skills shipped differ"
+        for skill in package_only:
+            assert (target, skill) in PIPELEX_PLUGIN_PACKAGE_GUARDS, f"{target}: {skill} has no guard registered"
 
 
 def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:

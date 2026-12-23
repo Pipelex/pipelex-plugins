@@ -585,6 +585,18 @@ class TestPipelexTarget:
         )
         assert check_pipelex_plugin_skills(base) == [f"[{PIPELEX_TARGET}] [skills].include names {skill!r}, which the Pipelex plugin never carries"]
 
+    def test_an_excluded_skill_is_refused_in_the_one_skill_include_list(self, tmp_path: Path) -> None:
+        base = _package_copy(tmp_path)
+        target = base / "targets" / f"{PIPELEX_TARGET}.toml"
+        text = target.read_text(encoding="utf-8")
+        assert 'include = ["pipelex-mistral-deploy"]' in text
+        target.write_text(
+            text.replace('include = ["pipelex-mistral-deploy"]', 'include = ["pipelex-mistral-deploy", "pipelex-lab"]'), encoding="utf-8"
+        )
+        assert check_pipelex_plugin_skills(base) == [
+            f"[{PIPELEX_TARGET}] [single_skill].include names 'pipelex-lab', which the Pipelex plugin never carries"
+        ]
+
     def test_an_excluded_skill_is_refused_in_a_package_and_the_include_list_is_required(self, tmp_path: Path) -> None:
         base = _package_copy(tmp_path)
         (base / "pipelex-agent" / "skills" / "pipelex-integrate").mkdir()
