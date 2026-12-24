@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Test accounts only: the Pipelex plugin from the dev branch, ahead of its next release in the public pipelex-plugins marketplace.",
-    "version": "0.31.1"
+    "version": "0.32.0"
   },
   "plugins": [
     {
