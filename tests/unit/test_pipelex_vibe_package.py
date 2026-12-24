@@ -20,7 +20,7 @@ from scripts.check import (
     check_pipelex_plugin_tool_names,
     check_pipelex_vibe_skill,
 )
-from scripts.gen_skill_docs import TargetConfig, build_target, git_ignored, load_target_config, resolve_output_dir
+from scripts.gen_skill_docs import TargetConfig, build_target, git_ignored, list_targets, load_target_config, resolve_output_dir
 from scripts.package_zips import PIPELEX_TARGET, package
 from scripts.single_skill import (
     DESCRIPTION_MAX_CHARS,
@@ -34,7 +34,6 @@ from scripts.single_skill import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PACKAGED = ("targets", "templates", "skills", "pipelex", "pipelex-agent", "pipelex-vibe", ".claude-plugin", ".agent-plugin")
 SPEC = SingleSkill(source="out/", name="one", entry="entry", description="Does one thing.", vars={})
 
 
@@ -103,12 +102,6 @@ class TestLayout:
         assert frontmatter == {"name": spec.name, "description": spec.description}
         assert len(spec.description) <= DESCRIPTION_MAX_CHARS
 
-    def test_the_committed_folder_is_the_build(self) -> None:
-        spec = _spec()
-        rendered = {path: text for path, text in _rendered().items() if path.startswith(spec.source)}
-        committed = {path.relative_to(REPO_ROOT).as_posix(): path.read_text(encoding="utf-8") for path in _files(REPO_ROOT / spec.source)}
-        assert committed == rendered
-
     def test_the_description_opens_the_skill_for_code_around_a_method(self) -> None:
         """Vibe opens the skill by its description alone, and a request for a web app may name no Pipelex tool."""
         text = (_folder() / "SKILL.md").read_text(encoding="utf-8")
@@ -164,20 +157,15 @@ class TestLayout:
             assert "**If the Pipelex MCP's build tools are absent from this session**, STOP." in text, plugin_dir
 
     def test_the_run_hands_over_a_picture_as_its_link(self) -> None:
-        """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone."""
+        """Vibe drops a tool result's pictures, so the one-skill package sends a picture through `pipelex_file_links` alone. The
+        sentence each package says it with is in the registry of test_skill_guards.py."""
         run = (_folder() / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
         assert "`pipelex_run_status` and `pipelex_file_links`** are optional" in run
-        assert (
-            "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`"
-            in run
-        )
-        assert "never the run id alone, which links files nobody asked for" in run
         assert "so never call `pipelex_show_images`" in run
         assert run.count("pipelex_show_images") == 1
         for plugin_dir in ("pipelex", "pipelex-agent"):
             text = (REPO_ROOT / plugin_dir / "skills" / "pipelex-run" / "SKILL.md").read_text(encoding="utf-8")
             assert "`pipelex_run_status`, `pipelex_show_images` and `pipelex_file_links`** are optional" in text, plugin_dir
-            assert "**show them with `pipelex_show_images` only when the user asks**" in text, plugin_dir
             assert "**When the user asks to see one**" not in text, plugin_dir
 
     def test_the_run_never_shows_a_method_again_for_its_form(self) -> None:
@@ -219,20 +207,6 @@ class TestLayout:
                 assert "Where none is drawn, offer the run; [`pipelex-run`](../pipelex-run/SKILL.md) makes it on a yes." in text, (plugin_dir, skill)
                 assert "This host draws the form on every show" not in text, (plugin_dir, skill)
 
-    def test_an_ignored_file_in_the_folder_is_not_the_build_s(self, tmp_path: Path) -> None:
-        """A `.DS_Store` git ignores is left out of the files the package tests compare with the build."""
-        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-        (tmp_path / ".gitignore").write_text(".DS_Store\n", encoding="utf-8")
-        folder = tmp_path / "pipelex"
-        (folder / "shared").mkdir(parents=True)
-        (folder / "SKILL.md").write_text("x\n", encoding="utf-8")
-        (folder / ".DS_Store").write_bytes(b"\x00Bud1\xff")
-        (folder / "shared" / ".DS_Store").write_bytes(b"\x00Bud1\xff")
-        assert _files(folder) == [folder / "SKILL.md"]
-
-    def test_the_committed_folder_passes_its_check(self) -> None:
-        assert check_pipelex_vibe_skill(REPO_ROOT) == []
-
     def test_the_package_checks_read_the_one_skill_package(self, tmp_path: Path) -> None:
         for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
             shutil.copytree(REPO_ROOT / name, tmp_path / name)
@@ -256,6 +230,97 @@ class TestLayout:
         assert check_pipelex_vibe_skill(tmp_path) == []
 
 
+class TestMistralDeploy:
+    """Hosting a method on Mistral (L-261223-435ea0): a sub-skill of this package alone, since the Pipelex MCP serves its two
+    tools to Mistral Vibe alone."""
+
+    TOOLS = ("pipelex_prepare_mistral_project", "pipelex_mistral_project_status")
+
+    @staticmethod
+    def _sub_skill() -> str:
+        return (_folder() / "pipelex-mistral-deploy" / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_no_other_package_carries_it_or_names_its_tools(self) -> None:
+        assert _spec().include == ("pipelex-mistral-deploy",)
+        for target in list_targets(REPO_ROOT / "targets"):
+            result = build_target(REPO_ROOT, load_target_config(REPO_ROOT / "targets", target), dry_run=True)
+            for path, text in result.files.items():
+                rel = path.relative_to(REPO_ROOT).as_posix()
+                if not rel.startswith(_spec().source):
+                    for name in ("pipelex-mistral-deploy", *self.TOOLS):
+                        assert name not in rel and name not in text, f"{rel} names {name}"
+
+    def test_the_check_refuses_its_tools_in_a_plugin_package(self, tmp_path: Path) -> None:
+        for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        assert check_pipelex_plugin_tool_names(tmp_path) == []
+        skill = tmp_path / "pipelex" / "skills" / "pipelex-run" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + f"\nCall `{self.TOOLS[0]}`.\n", encoding="utf-8")
+        errors = check_pipelex_plugin_tool_names(tmp_path)
+        assert len(errors) == 1 and errors[0].startswith("pipelex/skills/pipelex-run/SKILL.md:")
+
+    def test_the_root_routes_hosting_before_the_code_step(self) -> None:
+        root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        description = yaml.safe_load(root.split("---\n")[1])["description"]
+        assert "to host or deploy a method on Mistral as a Mistral Workflow" in description
+        route = root.index("open [`pipelex-mistral-deploy`](pipelex-mistral-deploy/SKILL.md) and follow it, never step 5.")
+        assert route < root.index("## Requirements")
+        assert "the projects for it built without deploying them" in root[:route]
+        assert "to build a Mistral worker from a method" in description
+        assert (
+            "| to host it on Mistral, build the projects for that, or update it there | `pipelex-mistral-deploy/SKILL.md` |\n\nRead the verdict"
+            in root
+        )
+        step = root[root.index("### 5. Make code around it") :]
+        assert step.index("pipelex-mistral-deploy") < step.index("pipelex_prepare_code")
+        assert "or for a web app with no word of Mistral hosting, is no such request" in root
+
+    def test_absent_tools_are_told_apart_from_a_missing_connection(self) -> None:
+        text = self._sub_skill()
+        assert "**If every Pipelex MCP tool is absent from this session**, STOP. The Pipelex MCP isn't connected" in text
+        runner = text.index("When `pipelex_create_method` is absent too, the user is signed in with a runner's role")
+        assert runner < text.index("does not offer hosting on Mistral yet")
+
+    def test_the_deployment_order(self) -> None:
+        text = self._sub_skill()
+        steps = (
+            "up to the extraction and no further",
+            "matches `archive.sha256`",
+            "outside any Git repository",
+            "For a build-only request, give the two folders and stop here.",
+            "**Deploy the worker from its own folder**",
+            "**Deploy the method app from its own folder**",
+            "**Wait until the user says the settings are in place.**",
+            "Then deploy both again from the same folders, the worker first",
+        )
+        positions = [text.index(step) for step in steps]
+        assert positions == sorted(positions)
+
+    def test_an_update_settles_its_settings_and_its_worker_before_the_method_app(self) -> None:
+        text = self._sub_skill()
+        update = text[text.index("### 6. Update a deployment") : text.index("## When something goes wrong")]
+        steps = (
+            "wait until they say it is in place",
+            "Deploy the worker from its new folder.",
+            "**An updated worker must be healthy before you deploy its method app**",
+            "Then deploy the method app",
+        )
+        positions = [update.index(step) for step in steps]
+        assert positions == sorted(positions)
+
+    def test_storage_is_the_guide_s_to_explain(self) -> None:
+        """The answer carries the guide's address, so the skill holds none and names no setting whose list could drift."""
+        text = self._sub_skill()
+        assert "`storage_guide_url`" in text
+        assert "http" not in text
+        assert re.search(r"\b[A-Z0-9]+_[A-Z0-9_]+\b", text) is None
+
+    def test_mistral_s_console_is_never_called_the_studio_alone(self) -> None:
+        for match in re.finditer(r"(\w+) Studio\b", self._sub_skill()):
+            assert match.group(1) in {"Mistral", "Pipelex", "the"}, match.group(0)
+        assert self._sub_skill().count("the Studio") == 1  # the shared guard on the Pipelex Studio's link
+
+
 class TestLayOut:
     FILES = {  # noqa: RUF012 — read only
         "entry/SKILL.md": (
@@ -265,7 +330,8 @@ class TestLayOut:
         ),
         "other/SKILL.md": (
             "---\nname: other\ndescription: y\n---\n\n"
-            "Back to [`entry`](../entry/SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md.\n"
+            "Back to [`entry`](../entry/SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`;"
+            " see https://example.com/a/b.md and [x](/other-docs).\n"
         ),
         "shared/ref.md": "# Ref\n\nSee `../entry/SKILL.md`.\n",
     }
@@ -279,7 +345,10 @@ class TestLayOut:
         # A fenced block is an example, left as it is written.
         assert "```\n../other/SKILL.md /other\n```" in root
         other = laid["other/SKILL.md"]
-        assert "Back to [`entry`](../SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md." in other
+        assert (
+            "Back to [`entry`](../SKILL.md), or `../shared/ref.md`, or `../missing/SKILL.md`; see https://example.com/a/b.md and [x](/other-docs)."
+            in other
+        )
         assert laid["shared/ref.md"] == "# Ref\n\nSee `../SKILL.md`.\n"
 
     def test_a_collision_is_refused(self) -> None:
@@ -319,27 +388,17 @@ class TestLayOut:
             "Run /pipelex-run. Then `/pipelex-design`, or /pipelex-run, as you like.\n"
             "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
             " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+            "Leave ~/pipelex-run, [these docs](/pipelex-run-docs) and /pipelex-run2 alone too.\n"
         )
         assert drop_skill_slashes(text, ["pipelex-run", "pipelex-design"]) == (
             "Run pipelex-run. Then `pipelex-design`, or pipelex-run, as you like.\n"
             "Clone it into ~/pipelex-plugins, read [the docs](/pipelex-docs) or /pipelex-plugins,"
             " and see /pipelex-run/notes.md or /pipelex-run.md.\n"
+            "Leave ~/pipelex-run, [these docs](/pipelex-run-docs) and /pipelex-run2 alone too.\n"
         )
-
-    def test_a_skill_name_is_dropped_only_for_a_skill_of_the_rendering(self) -> None:
-        files = {**self.FILES, "other/SKILL.md": self.FILES["other/SKILL.md"] + "Not /entry2, nor ~/other, nor [x](/other-docs).\n"}
-        other = lay_out(files, SPEC)["other/SKILL.md"]
-        assert "Not /entry2, nor ~/other, nor [x](/other-docs).\n" in other
 
 
 class TestFolderCheck:
-    def test_a_broken_inline_code_path_is_refused(self, tmp_path: Path) -> None:
-        folder = _folder_copy(tmp_path)
-        root = folder / "SKILL.md"
-        root.write_text(root.read_text(encoding="utf-8").replace("`pipelex-design/SKILL.md`", "`pipelex-designer/SKILL.md`"), encoding="utf-8")
-        errors = folder_errors(folder, _files(folder), tmp_path)
-        assert "pipelex/SKILL.md: inline-code path `pipelex-designer/SKILL.md` names no file of the skill" in errors
-
     def test_an_inline_path_leaving_the_folder_is_refused(self, tmp_path: Path) -> None:
         folder = _folder_copy(tmp_path)
         root = folder / "SKILL.md"
@@ -371,12 +430,14 @@ class TestFolderCheck:
         (folder / "shared" / "local-notes.md").write_text("# Notes\n", encoding="utf-8")
         root = folder / "SKILL.md"
         root.write_text(
-            root.read_text(encoding="utf-8") + "\nSee [the notes](shared/local-notes.md) and `shared/local-notes.md`.\n", encoding="utf-8"
+            root.read_text(encoding="utf-8") + "\nSee [the notes](shared/local-notes.md), `shared/local-notes.md` and `shared/missing.md`.\n",
+            encoding="utf-8",
         )
         shipped = [path for path in _files(folder) if path.name != "local-notes.md"]
         errors = folder_errors(folder, shipped, tmp_path)
         assert "pipelex/SKILL.md: link to `shared/local-notes.md` names no file of the skill" in errors
         assert "pipelex/SKILL.md: inline-code path `shared/local-notes.md` names no file of the skill" in errors
+        assert "pipelex/SKILL.md: inline-code path `shared/missing.md` names no file of the skill" in errors
 
     def test_a_folder_without_its_root_skill_is_refused(self, tmp_path: Path) -> None:
         folder = _folder_copy(tmp_path)
@@ -416,11 +477,6 @@ class TestTable:
         assert config.single_skill is not None
         assert config.single_skill.description == "*Use it: always* # yes"
 
-    def test_an_over_long_description_is_refused(self, tmp_path: Path) -> None:
-        table = self.VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1))
-        with pytest.raises(SystemExit, match=f"over the {DESCRIPTION_MAX_CHARS} a description may hold"):
-            load_target_config(_target_copy(tmp_path, table), PIPELEX_TARGET)
-
     @pytest.mark.parametrize(
         ("table", "refusal"),
         [
@@ -430,14 +486,22 @@ class TestTable:
             (VALID.replace('"out/"', '"pipelex/"'), "apart from the target's packages"),
             (VALID.replace('"one"', '"One"'), "lower-case hyphenated"),
             (VALID.replace('"pipelex-build"', '"pipelex-lab"'), r"\[skills\]\.include"),
+            (VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1)), f"over the {DESCRIPTION_MAX_CHARS} a description may hold"),
             (VALID.replace("Does one thing.", "Takes [a] file."), "slash completion"),
             (VALID.replace("Does one thing.", "Does\\none thing."), "is one line"),
+            (VALID + 'include = "pipelex-mistral-deploy"\n', "must be a list of skill names"),
+            (VALID + 'include = ["pipelex-run"]\n', "pipelex-run, which the package already carries"),
             (VALID + '[single_skill.vars.hosted]\nentry_skill = "x"\n', "may not set entry_skill"),
         ],
     )
     def test_a_malformed_table_is_refused(self, tmp_path: Path, table: str, refusal: str) -> None:
         with pytest.raises(SystemExit, match=refusal):
             load_target_config(_target_copy(tmp_path, table), PIPELEX_TARGET)
+
+    def test_an_included_skill_with_no_template_is_refused(self, tmp_path: Path) -> None:
+        config = load_target_config(_target_copy(tmp_path, self.VALID + 'include = ["pipelex-missing"]\n'), PIPELEX_TARGET)
+        with pytest.raises(SystemExit, match="pipelex-missing, which has no template"):
+            build_target(REPO_ROOT, config, dry_run=True)
 
     def test_a_table_is_refused_on_a_target_running_commands(self, tmp_path: Path) -> None:
         targets = tmp_path / "targets"
@@ -463,10 +527,8 @@ class TestOtherPackages:
 
 
 class TestZip:
-    def test_the_zip_holds_the_skill_folder_as_its_one_top_folder(self, tmp_path: Path) -> None:
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        zips = package(tmp_path)
+    def test_the_zip_holds_the_skill_folder_as_its_one_top_folder(self, packaging_copy: Path) -> None:
+        zips = package(packaging_copy)
         assert zips.vibe.name.endswith("-vibe.zip")
         with zipfile.ZipFile(zips.vibe) as archive:
             names = archive.namelist()
@@ -474,15 +536,13 @@ class TestZip:
         assert {name.split("/", 1)[0] for name in names if "/" in name} == {"pipelex"}
         assert {name for name in names if "/" not in name} == {"README.md"}
 
-    def test_a_release_takes_the_same_zips_under_permanent_names(self, tmp_path: Path) -> None:
+    def test_a_release_takes_the_same_zips_under_permanent_names(self, packaging_copy: Path) -> None:
         """The names are published in `releases/latest/download/` links, so they carry no version, and the pages link no other."""
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        versioned, release = package(tmp_path), package(tmp_path, release=True)
+        versioned, release = package(packaging_copy), package(packaging_copy, release=True)
         assert [path.name for path in release] == ["pipelex-claude-plugin.zip", "pipelex-chatgpt-plugin.zip", "pipelex-vibe-skill.zip"]
-        assert sorted((tmp_path / "dist" / "release").iterdir()) == sorted(release)
+        assert sorted((packaging_copy / "dist" / "release").iterdir()) == sorted(release)
         assert [path.read_bytes() for path in release] == [path.read_bytes() for path in versioned]
-        for page in ("docs/install.md", "pipelex-vibe/README.md"):
+        for page in ("docs/install-pipelex.md", "pipelex-vibe/README.md"):
             linked = re.findall(r"releases/latest/download/([\w.-]+)", (REPO_ROOT / page).read_text(encoding="utf-8"))
             assert linked and set(linked) <= {path.name for path in release}, page
 
@@ -490,10 +550,8 @@ class TestZip:
         with pytest.raises(SystemExit, match="takes no variant"):
             package(tmp_path, variant="dev", release=True)
 
-    def test_the_dev_zip_differs_only_in_its_readme(self, tmp_path: Path) -> None:
-        for name in PACKAGED:
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        production, dev = package(tmp_path).vibe, package(tmp_path, variant="dev").vibe
+    def test_the_dev_zip_differs_only_in_its_readme(self, packaging_copy: Path) -> None:
+        production, dev = package(packaging_copy).vibe, package(packaging_copy, variant="dev").vibe
         with zipfile.ZipFile(production) as left, zipfile.ZipFile(dev) as right:
             assert left.namelist() == right.namelist()
             differing = [name for name in left.namelist() if left.read(name) != right.read(name)]

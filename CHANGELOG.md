@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.32.0] - 2026-12-24
+
+### Added
+
+- **The Vibe skill hosts a method on Mistral**: the skill Mistral Vibe imports gains a sub-skill, `pipelex-mistral-deploy`, for a request such as "deploy my method as a Mistral Workflow with a web page". In Vibe Code on the web, the agent has Pipelex build a worker and a method app from the version you choose, deploys both to your Mistral workspace, and gives you the settings to enter in Mistral Studio; it also updates a deployment it made. It never asks for a key. It needs a Pipelex MCP that offers `pipelex_prepare_mistral_project` and `pipelex_mistral_project_status`, and says so and stops where they are missing. The other packages are unchanged.
+- **An install guide for the Pipelex plugin**: `docs/install-pipelex.md` installs it in Claude from one zip and in Mistral Vibe from a skill folder and a connector, for one person or a team, and covers the check that it works, approvals, spending, updates, removal and what to do when the Pipelex tools are missing. ChatGPT is left out of the install documentation, the guide and the plugin's README alike, because an uploaded zip installs the skills there without connecting the Pipelex tools; the ChatGPT package and its zip, `pipelex-chatgpt-plugin.zip`, are still built and attached to each GitHub Release. It also says that a plugin added on claude.ai loads in Claude Code too, and how to turn it off beside the Pipelex Code plugin. The install page and the plugin's READMEs now link to it.
+
+### Changed
+
+- **The `.mthds` hook is rebuilt from `pipelex-sdk` 0.93.1**: the `check.mjs` bundle every target of the Pipelex Code plugin runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `9675eac`, the commit its header names, now embedding `@pipelex/sdk` 0.93.1 and still `@pipelex/tools-wasm` 0.8.0. The hook's own code is unchanged, so it lints, formats and validates a method as before; its `User-Agent` now names `pipelex-sdk-js/0.93.1`.
+
 ## [0.31.1] - 2026-12-21
 
 ### Changed

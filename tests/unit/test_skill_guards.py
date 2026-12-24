@@ -609,10 +609,35 @@ _PIPELEX_PLUGIN_PICTURE_LINK_GUARD = (
     "**When the user asks to see one**, call `pipelex_file_links` with the run id and that picture's `image_candidates` reference as `uris`, "
     "never the run id alone, which links files nobody asked for"
 )
+# Hosting on Mistral is the one-skill package's alone (L-261223-435ea0). A key stays between the user and Mistral Studio;
+# an absent tool, an unverified archive, a deployment matched by name or retried blind, and a paid run nobody asked for
+# each do something no later step undoes.
+_PIPELEX_PLUGIN_MISTRAL_GUARDS = (
+    *_PIPELEX_PLUGIN_SESSION_GUARDS,
+    "**If `pipelex_prepare_mistral_project` or `pipelex_mistral_project_status` is absent while other Pipelex MCP tools are there**, STOP.",
+    "**Never improvise a replacement**",
+    "**Never sign the CLI in with a key.**",
+    "**Never ask for, read or write a key**",
+    "**Never generate or edit the projects' code**",
+    "**Never deploy over, rename or delete a deployment you have not confirmed is this method's**",
+    "**Never start a run to test the deployment without the user's yes**",
+    "**Never publish to deploy, and never take the draft unless the user chose it.**",
+    "**Pass the archive's link to the shell exactly as returned**",
+    "**Extract nothing until the archive's SHA-256 matches `archive.sha256`.**",
+    "**Extract into a new folder outside any Git repository**",
+    "**Expect the worker's first deployment to end unhealthy, with an error exit**",
+    "**Wait until the user says the settings are in place.**",
+    "**If you cannot make the CLI target that very deployment, stop and say so rather than create a second one.**",
+    "**The worker and the method app always come from the same build.**",
+    "**Settle what is new before deploying anything.**",
+    "**An updated worker must be healthy before you deploy its method app**",
+    "**look at it with the CLI, or ask the user what Mistral Studio shows, before any retry**",
+)
 PIPELEX_PLUGIN_PACKAGE_GUARDS: dict[tuple[str, str], tuple[str, ...]] = {
     ("pipelex", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
     ("pipelex-agent", "pipelex-run"): (_PIPELEX_PLUGIN_SHOW_PICTURES_GUARD,),
     ("pipelex-vibe", "pipelex-run"): (_PIPELEX_PLUGIN_PICTURE_LINK_GUARD,),
+    ("pipelex-vibe", "pipelex-mistral-deploy"): _PIPELEX_PLUGIN_MISTRAL_GUARDS,
 }
 
 CASES = (
@@ -662,7 +687,10 @@ def test_a_guard_never_moves_to_a_file_read_on_demand(target: str, skill: str, g
 def test_the_pipelex_plugin_registry_covers_every_skill_it_ships() -> None:
     for target in PIPELEX_PLUGIN_OUTPUTS:
         shipped = _shipped_skills(target)
-        assert set(PIPELEX_PLUGIN_GUARDS) == shipped, f"{target}: the registry and the skills shipped differ"
+        package_only = set(_ONE_SKILL.include) if target == "pipelex-vibe" else set[str]()
+        assert set(PIPELEX_PLUGIN_GUARDS) == shipped - package_only, f"{target}: the registry and the skills shipped differ"
+        for skill in package_only:
+            assert (target, skill) in PIPELEX_PLUGIN_PACKAGE_GUARDS, f"{target}: {skill} has no guard registered"
 
 
 def test_the_pipelex_code_plugin_takes_no_draft_guard() -> None:

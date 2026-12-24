@@ -1,6 +1,6 @@
 // check.mjs — .mthds PostToolUse hook (lint/format local via WASM, validate via Pipelex API)
 // GENERATED FILE — do not edit. Rebuild with `npm run build:hook` in the js/ directory of Pipelex/pipelex-sdk.
-// Provenance: @pipelex/sdk 0.90.1 (c67183b) + @pipelex/tools-wasm 0.8.0 (npm)
+// Provenance: @pipelex/sdk 0.93.1 (9675eac) + @pipelex/tools-wasm 0.8.0 (npm)
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -17549,7 +17549,7 @@ function readMethodFixedInputs(answer) {
 }
 
 // src/version.ts
-var SDK_VERSION = "0.90.1";
+var SDK_VERSION = "0.93.1";
 
 // src/user-agent.ts
 var SDK_TOKEN_NAME = "pipelex-sdk-js";
@@ -20095,8 +20095,9 @@ function decodeStoredValue(site, bytes, runId) {
   return parsed;
 }
 function loadedForm(site, value) {
-  const loaded = { [STORED_TEXT_VALUE_FIELD[site.kind]]: value };
-  const dropped = STORED_TEXT_REFERENCE_FIELDS;
+  const valueField = STORED_TEXT_VALUE_FIELD[site.kind];
+  const loaded = { [valueField]: value };
+  const dropped = [...STORED_TEXT_REFERENCE_FIELDS, valueField];
   for (const [key, entry] of Object.entries(site.reference)) {
     if (!dropped.includes(key)) loaded[key] = entry;
   }
@@ -20732,6 +20733,10 @@ var METHOD_SELECTOR_ARGUMENT = {
   name: "method_id",
   what: "a method id, the method's non-empty catalog id, bare or with `@<version>` or `@draft`"
 };
+var BUILD_ID_ARGUMENT = {
+  name: "build_id",
+  what: "a build id, the Mistral build's non-empty `build_id`"
+};
 var EXAMPLE_ID_ARGUMENT = {
   name: "example_id",
   what: "an example id, the example's non-empty `example_id`"
@@ -21007,6 +21012,39 @@ function methodVersionShowcasesPath(methodId, version, call) {
   return `${methodPath(methodId, call)}/versions/${version}/showcases`;
 }
 var isString3 = (value) => typeof value === "string";
+var MAX_MISTRAL_BUILD_WAIT_SECONDS = 15;
+var MISTRAL_BUILD_STATES = ["building", "ready", "failed"];
+function mistralBuildFault(build) {
+  for (const member of ["build_id", "method_id", "tree_digest", "target", "created_at"]) {
+    if (typeof build[member] !== "string") return `\`${member}\` is not a string`;
+  }
+  if (!MISTRAL_BUILD_STATES.includes(build.state)) {
+    const known = MISTRAL_BUILD_STATES.map((state) => `\`${state}\``);
+    return `\`state\` is not ${inWords(known, "or")}`;
+  }
+  if (build.state === "failed" && !isProblem(build.error)) {
+    return "`error` is not a problem document";
+  }
+  if (build.state !== "ready") return void 0;
+  for (const member of ["workflow_name", "worker_name"]) {
+    if (typeof build[member] !== "string") return `\`${member}\` is not a string`;
+  }
+  if (build.app_name !== null && typeof build.app_name !== "string") {
+    return "`app_name` is neither a string nor `null`";
+  }
+  if (typeof build.storage_required !== "boolean") return "`storage_required` is not a boolean";
+  const providers = build.providers;
+  if (!Array.isArray(providers) || !providers.every((name) => typeof name === "string")) {
+    return "`providers` is not a list of strings";
+  }
+  const archive = build.archive;
+  if (!isPlainObject(archive)) return "`archive` is not an object";
+  for (const member of ["url", "expires_at", "sha256"]) {
+    if (typeof archive[member] !== "string") return `\`archive.${member}\` is not a string`;
+  }
+  if (typeof archive.size_bytes !== "number") return "`archive.size_bytes` is not a number";
+  return void 0;
+}
 var FILE_ARCHIVE_STATES = ["queued", "building", "ready", "failed"];
 var FILE_PREVIEW_STATES = [
   "ready",
@@ -23560,7 +23598,8 @@ var PipelexApiClient = class {
    * **Takes a version selector**, where the other method routes take a bare id: `mt_…` for the latest
    * published version, `mt_…@<n>` for version `n` and `mt_…@draft` for the draft, which is used only
    * when it is named. The answer's `method_id` names the revision the snapshot holds, so a bare id
-   * comes back pinned, `mt_…@3`.
+   * comes back pinned, `mt_…@3`. Its `tree_digest` names the content, so it tells two states of a
+   * draft apart; a platform that does not serve it yet leaves it out.
    *
    * The preparation asks the runner for the method's types and contracts, which can take several
    * seconds. The platform gives up at 27 seconds, within the 30 the client waits.
@@ -23577,8 +23616,9 @@ var PipelexApiClient = class {
    * for a method that does not load, its faults in the problem's `errors`; `422`
    * `method.package_invalid` for one with no `.mthds` source or whose snapshot is too large for its
    * link to serve (`params.reason` `snapshot_too_large`); and `503` `runtime.unavailable`, with
-   * `retry` `yes`, past the platform's deadline. An answer missing a member of the link is an answer
-   * the SDK cannot read, thrown as an `ApiResponseError` too, its link redacted.
+   * `retry` `yes`, past the platform's deadline. An answer missing `url`, `expires_at` or
+   * `method_id`, or whose `tree_digest` is there and not a string, is an answer the SDK cannot read,
+   * thrown as an `ApiResponseError` too, its link redacted.
    */
   async createMethodSnapshot(methodId, options = {}) {
     const endpoint = `${methodSelectorPath(methodId, "createMethodSnapshot")}/snapshots`;
@@ -23586,7 +23626,8 @@ var PipelexApiClient = class {
       await this.requestProductAnswer("POST", endpoint, void 0, { signal: options.signal })
     );
     const answer = this.readObjectAnswer("POST", endpoint, res);
-    for (const member of ["url", "expires_at", "method_id"]) {
+    for (const member of ["url", "expires_at", "method_id", "tree_digest"]) {
+      if (member === "tree_digest" && answer[member] === void 0) continue;
       if (typeof answer[member] !== "string") {
         throw this.unreadableAnswer(
           "POST",
@@ -23597,6 +23638,92 @@ var PipelexApiClient = class {
       }
     }
     return answer;
+  }
+  /**
+   * Start a build of a method for Mistral, or find the finished one of the same content —
+   * `POST /v1/methods/{id}/mistral-builds`.
+   *
+   * A build turns one revision of a method into the projects a person deploys on Mistral: the worker
+   * that runs it on Mistral Workflows and, unless `target` is `worker`, the method app that calls
+   * it. The platform builds after it has answered, so the answer is usually `building`, and
+   * `getMistralBuild` reads it until its `state` is `ready` or `failed`. Where a build of the same
+   * content, `workflowName` and `target` is already finished, the answer is that build, `ready`,
+   * with a fresh link to its archive. **Branch on `state`**, not on which call answered.
+   *
+   * **Takes a version selector**, as `createMethodSnapshot` does: `mt_…` for the latest published
+   * version, `mt_…@<n>` for version `n` and `mt_…@draft` for the draft, which is used only when it
+   * is named. The answer's `method_id` names the revision built, and its `tree_digest` the content.
+   *
+   * A ready build's `archive.url` is a bearer credential for an hour, read with no API key: keep it
+   * out of logs.
+   *
+   * Throws `RequestArgumentError` before any request for an id that is empty, `.` or `..`, is not a
+   * string or holds a lone surrogate. Throws `ApiResponseError` for the refusals
+   * `createMethodSnapshot` documents, and `422` `request.invalid` for a `workflowName` or a `target`
+   * the platform does not take. A method that cannot be built for Mistral is no refusal of this
+   * call: its build ends `failed`, its `error` saying why. An answer that does not read as a build
+   * is an answer the SDK cannot read, thrown as an `ApiResponseError` too, its link redacted.
+   */
+  async startMistralBuild(methodId, options = {}) {
+    const endpoint = `${methodSelectorPath(methodId, "startMistralBuild")}/mistral-builds`;
+    const body = { workflow_name: options.workflowName, target: options.target };
+    const res = await this.requestProductAnswer("POST", endpoint, body, { signal: options.signal });
+    return this.readMistralBuild("POST", endpoint, res);
+  }
+  /**
+   * Where a Mistral build stands — `GET /v1/mistral-builds/{build_id}` — with a fresh link to its
+   * archive once it is `ready`.
+   *
+   * **Branch on `state`.** `building` means read it again. `ready` carries the `archive`, the names
+   * of the projects it holds and what deploying them needs. `failed` carries the `error`, a problem
+   * document, and is an answer of this call, never thrown.
+   *
+   * `waitSeconds`, from 0 to 15, asks the platform to hold the read until the build's state changes
+   * or the wait is over, so a loop reading with a wait needs no pause of its own. A wait that ends
+   * with nothing changed answers `building`. Aborting `signal` ends the wait and not the build.
+   *
+   * Throws `RequestArgumentError` before any request for a build id that is empty, `.` or `..`, is
+   * not a string or holds a lone surrogate, and for a `waitSeconds` that is not a whole number from
+   * 0 to 15. Throws `ApiResponseError` when the platform refuses the read, as it does for a caller
+   * who could not have started the build. An answer that does not read as a build is an answer the
+   * SDK cannot read, thrown as an `ApiResponseError` too, its link redacted.
+   */
+  async getMistralBuild(buildId, options = {}) {
+    const call = "getMistralBuild";
+    const segment = idPathSegment(buildId, call, BUILD_ID_ARGUMENT);
+    const { waitSeconds } = options;
+    if (waitSeconds !== void 0 && (!Number.isInteger(waitSeconds) || waitSeconds < 0 || waitSeconds > MAX_MISTRAL_BUILD_WAIT_SECONDS)) {
+      throw argumentRefusal(
+        call,
+        {
+          name: "wait_seconds",
+          what: `a wait in seconds, a whole number from 0 to ${MAX_MISTRAL_BUILD_WAIT_SECONDS}`
+        },
+        describeNumberArgument(waitSeconds),
+        "out_of_range"
+      );
+    }
+    const endpoint = `mistral-builds/${segment}`;
+    const search = productQuery({ wait_seconds: waitSeconds });
+    const res = await this.requestProductAnswer("GET", `${endpoint}${search}`, void 0, {
+      signal: options.signal
+    });
+    return this.readMistralBuild("GET", endpoint, res);
+  }
+  /**
+   * A Mistral build as `res` carried it, checked to be one (`mistralBuildFault`). Anything else is
+   * an answer the SDK cannot read, thrown as the `ApiResponseError` `unreadableAnswer` builds with
+   * every link hidden, since a ready build's answer carries one.
+   */
+  readMistralBuild(method, endpoint, res) {
+    const linked = withLinks(res);
+    const build = this.readObjectAnswer(method, endpoint, linked);
+    const fault2 = mistralBuildFault(build);
+    if (fault2 !== void 0) {
+      const what = `a Mistral build whose ${fault2}`;
+      throw this.unreadableAnswer(method, `/${API_PREFIX2}/${endpoint}`, linked, what);
+    }
+    return build;
   }
   /**
    * Store a layout designed for one pipe of a published version of a method —

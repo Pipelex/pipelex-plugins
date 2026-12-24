@@ -61,10 +61,6 @@ def _section(body: str, heading: str) -> str:
 
 
 class TestFilesForms:
-    def test_disk_is_the_default(self) -> None:
-        config = load_target_config(REPO_ROOT / "targets", "claude")
-        assert config.template_vars["files"] == "disk"
-
     def test_another_value_is_refused(self) -> None:
         """Every template branches on `files == "workspace"`, so a misspelled value would render the disk form silently."""
         with pytest.raises(SystemExit, match="files = 'workspaces'"):

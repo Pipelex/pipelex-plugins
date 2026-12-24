@@ -9,7 +9,8 @@ this module lays the rendering out as one skill (docs/build-targets.md, "The one
 - the entry skill, `entry`, becomes the root `SKILL.md`, its frontmatter written from the table's `name` and
   `description` as quoted scalars, which strict YAML reads as the strings they are, and any file of its own moves up
   beside it;
-- every other skill stays a folder of its own beside it, a sub-skill, and `shared/` stays where it was;
+- every other skill stays a folder of its own beside it, a sub-skill, and `shared/` stays where it was; the skills
+  the table's `include` names are sub-skills of this package alone, which the target's other packages never carry;
 - every path the move changes is corrected, in a Markdown link and in inline code alike, since a routing table names
   its sub-skills as code (`../pipelex-design/SKILL.md` in the entry becomes `pipelex-design/SKILL.md`, and
   `../pipelex-build/SKILL.md` in a sub-skill becomes `../SKILL.md`);
@@ -48,8 +49,8 @@ README_FILE = "README.md"
 # The keys of `[vars.hosted]` the package derives from the table rather than taking from its `vars`: the name the
 # other skills give the entry skill is the package's `name`, and the skills are laid out as one.
 DERIVED_HOSTED_KEYS = ("entry_skill", "single_skill")
-TABLE_KEYS = frozenset({"source", "name", "entry", "description", "vars"})
-REQUIRED_KEYS = TABLE_KEYS - {"vars"}
+TABLE_KEYS = frozenset({"source", "name", "entry", "description", "include", "vars"})
+REQUIRED_KEYS = TABLE_KEYS - {"include", "vars"}
 NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 # What a description may not hold, though the frontmatter quotes it: the square brackets Vibe's slash completion reads
 # as markup, and a line break, since a description is one line.
@@ -75,12 +76,14 @@ class SingleSkillError(Exception):
 
 @dataclass(frozen=True)
 class SingleSkill:
-    """A hosted-MCP target's `[single_skill]` table: where the package goes, the skill's name and description, and its entry."""
+    """A hosted-MCP target's `[single_skill]` table: where the package goes, the skill's name and description, its entry,
+    and the skills it carries beside the target's own (`include`)."""
 
     source: str
     name: str
     entry: str
     description: str
+    include: tuple[str, ...] = ()
     vars: dict[str, object] = field(default_factory=lambda: cast("dict[str, object]", {}))
 
 
@@ -88,8 +91,9 @@ def parse_single_skill(raw: object, target_file: str, include_skills: list[str] 
     """Read a target's `[single_skill]` table, refusing one the build could not lay out or a host would refuse.
 
     `source` is a directory of its own, `name` a lower-case hyphenated name, `entry` one of the skills the target
-    includes, `description` a single line within the format's limit with no square bracket, and `vars` a table,
-    which may not set what the package derives from the table itself.
+    includes, `description` a single line within the format's limit with no square bracket, `include` a list of
+    skills the target's own list does not name, and `vars` a table, which may not set what the package derives from the
+    table itself.
     """
     if not isinstance(raw, dict):
         msg = f"{target_file}: [single_skill] must be a table"
@@ -124,6 +128,15 @@ def parse_single_skill(raw: object, target_file: str, include_skills: list[str] 
         shown = ", ".join(repr(text) for text in refused)
         msg = f"{target_file}: [single_skill].description holds {shown}: it is one line, and Vibe's slash completion reads a bracket as markup"
         raise SingleSkillError(msg)
+    raw_include = table.get("include", [])
+    if not isinstance(raw_include, list) or not all(isinstance(skill, str) for skill in cast("list[object]", raw_include)):
+        msg = f"{target_file}: [single_skill].include must be a list of skill names"
+        raise SingleSkillError(msg)
+    include = tuple(cast("list[str]", raw_include))
+    doubled = sorted({skill for skill in include if skill in include_skills or include.count(skill) > 1})
+    if doubled:
+        msg = f"{target_file}: [single_skill].include names {', '.join(doubled)}, which the package already carries"
+        raise SingleSkillError(msg)
     raw_vars = table.get("vars", {})
     if not isinstance(raw_vars, dict):
         msg = f"{target_file}: [single_skill].vars must be a table, laid over the target's [vars]"
@@ -134,7 +147,7 @@ def parse_single_skill(raw: object, target_file: str, include_skills: list[str] 
     if derived:
         msg = f"{target_file}: [single_skill.vars.hosted] may not set {', '.join(derived)}, which the package derives from [single_skill]"
         raise SingleSkillError(msg)
-    return SingleSkill(source=source, name=name, entry=entry, description=description, vars=dict(template_vars))
+    return SingleSkill(source=source, name=name, entry=entry, description=description, include=include, vars=dict(template_vars))
 
 
 def lay_out(files: Mapping[str, str], spec: SingleSkill) -> dict[str, str]:

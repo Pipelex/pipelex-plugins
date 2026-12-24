@@ -4,10 +4,15 @@ import os
 import shutil
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
 from tests.unit.stub_api import StubApiServer
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+# What packaging reads: the sources the build renders from and every package it checks the build against.
+PACKAGED = ("targets", "templates", "skills", "pipelex", "pipelex-agent", "pipelex-vibe", ".claude-plugin", ".agent-plugin")
 
 
 @pytest.fixture(scope="session")
@@ -37,3 +42,11 @@ def stub_api() -> Iterator[StubApiServer]:
         server.shutdown()
         server.server_close()
         thread.join()
+
+
+@pytest.fixture
+def packaging_copy(tmp_path: Path) -> Path:
+    """A copy of what packaging reads, for a test that zips the Pipelex plugin's packages or breaks one first."""
+    for name in PACKAGED:
+        shutil.copytree(REPO_ROOT / name, tmp_path / name)
+    return tmp_path
