@@ -107,8 +107,12 @@ class TestToolVocabulary:
         config = load_target_config(REPO_ROOT / "targets", target_name)
         defaults = load_tool_vocabulary(REPO_ROOT)
         renamed = {role: f"host_{role}" for role in defaults}
+        include_skills = config.include_skills
         template_vars = merge_template_vars(config.template_vars, {"tools": renamed})
-        rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=config.include_skills, target_name=config.name)
+        if config.single_skill is not None:
+            # The one-skill package renders every skill of the target and its own.
+            include_skills = [*(include_skills or []), *config.single_skill.include]
+        rendered = render_templates(REPO_ROOT / "templates", REPO_ROOT, template_vars, include_skills=include_skills, target_name=config.name)
         skills = {path: text for path, text in rendered.items() if path.relative_to(REPO_ROOT).parts[0] == "skills"}
         default_names = set(defaults.values())
         for path, text in skills.items():

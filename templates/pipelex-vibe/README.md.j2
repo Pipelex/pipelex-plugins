@@ -25,6 +25,17 @@ To update the skill, delete it first: open its page and choose **Delete** in its
 
 The skill holds no connection. On Vibe's Connectors page, select **Add Connector**, then the **Custom MCP Connector** tab, name it `Pipelex` and give the address `{{ console.url }}`. Then sign in, choosing your organization. Only an administrator adds a custom connector; on the Free and Pro plans, that is you. Building a method takes a member's or an admin's role in that organization; a runner's role runs methods and builds none.
 
+## Host a method on Mistral
+
+In Vibe Code on the web, whose shell holds the signed-in Mistral CLI, you can ask for a method to be hosted on Mistral, for example: "Deploy my customer review draft as a Mistral Workflow with a web page my team can use." Pipelex builds two projects from the version you choose, a worker that runs the method as a Mistral Workflow and a method app, the web page that starts it, and Vibe deploys both to your Mistral workspace. You can also ask for the worker alone, for the projects without a deployment, or later for an update.
+
+- Mistral hosts nothing without pay-as-you-go or an Enterprise plan, and each plan limits how many Mistral Apps and workflow deployments you may have.
+- The worker's first deployment ends unhealthy, which is expected: its keys can be set only once it exists. Vibe then gives you a short list of settings to enter in Mistral Studio, and deploys both again when you say they are in place.
+- You enter every key yourself in Mistral Studio. **Never paste a key in the conversation**; the skill never asks for one.
+- When the method takes or produces files, or writes long texts, Vibe also gives you the guide that explains where they are kept.
+
+This takes a Pipelex MCP that offers `{{ tools.prepare_mistral_project }}` and `{{ tools.mistral_project_status }}`. Where they are missing, the skill says so and stops. It is another path than the web app around a method described above, which runs the method on Pipelex wherever that web app is hosted: here the method itself runs on Mistral.
+
 ## Share it with your team
 
 To give the skill to your team, share it with your Vibe workspace; a workspace admin can turn it on for everyone. Each person still connects Pipelex and signs in.

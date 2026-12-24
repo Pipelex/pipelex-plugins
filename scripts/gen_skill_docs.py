@@ -233,8 +233,9 @@ RENDERED_REFERENCES_DIR = "references"
 FILES_FORMS = ("disk", "workspace")
 # Skills a target builds only when its `[skills] include` names them; a target with no include list,
 # the coding plugins and an outside target alike, builds every other skill. The Pipelex target's entry
-# skill speaks of the Pipelex MCP's drafts alone, so no other target carries it.
-INCLUDE_ONLY_SKILLS = ("pipelex-build",)
+# skill speaks of the Pipelex MCP's drafts alone, so no other target carries it, and hosting a method on Mistral
+# is the one-skill package's alone, which names it in `[single_skill].include`.
+INCLUDE_ONLY_SKILLS = ("pipelex-build", "pipelex-mistral-deploy")
 # How a host without a disk names the method a tool works on, `workspace.selector`: the build
 # assistant's tools work on the one method open in its workspace, which an `mthds_*` tool reaches as
 # `method_dir: "."`; the Pipelex plugin's tools reach any method of the organization, each call naming it by
@@ -1467,15 +1468,21 @@ def single_skill_vars(config: TargetConfig, spec: SingleSkill) -> dict[str, Temp
 def render_single_skill(base_dir: Path, config: TargetConfig, spec: SingleSkill) -> dict[Path, str]:
     """The one-skill package's files, by their place in its output directory (docs/build-targets.md, "The one-skill package").
 
-    The target's skills are rendered again with the package's variables, through the same steps as its packages,
+    The target's skills, and those the table's `include` adds for this package alone, are rendered with the package's
+    variables, through the same steps as its packages,
     static references read in, the reference split and only the linked files kept, then laid out as one skill under
     `<source>/<name>/` by `scripts/single_skill.py`; the package's README, which a person reads before importing the
     folder and which is no part of it, is rendered beside the folder from its own template.
     """
     templates_dir = base_dir / TEMPLATES_DIR_NAME
     template_vars = single_skill_vars(config, spec)
-    rendered = render_templates(templates_dir, base_dir, template_vars, config.include_skills, target_name=config.name)
-    rendered = with_static_references(base_dir, rendered, templates_dir, config.include_skills)
+    include_skills = [*(config.include_skills or []), *spec.include]
+    missing = sorted(set(spec.include) - set(skill_template_names([templates_dir])))
+    if missing:
+        msg = f"{config.name}: [single_skill].include names {', '.join(missing)}, which has no template under templates/skills/"
+        raise SystemExit(msg)
+    rendered = render_templates(templates_dir, base_dir, template_vars, include_skills, target_name=config.name)
+    rendered = with_static_references(base_dir, rendered, templates_dir, include_skills)
     if config.split is not None:
         rendered = apply_reference_split(base_dir, rendered, config.split)
     rendered = linked_only(base_dir, rendered)

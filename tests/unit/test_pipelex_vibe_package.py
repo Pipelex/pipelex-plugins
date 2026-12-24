@@ -20,7 +20,7 @@ from scripts.check import (
     check_pipelex_plugin_tool_names,
     check_pipelex_vibe_skill,
 )
-from scripts.gen_skill_docs import TargetConfig, build_target, git_ignored, load_target_config, resolve_output_dir
+from scripts.gen_skill_docs import TargetConfig, build_target, git_ignored, list_targets, load_target_config, resolve_output_dir
 from scripts.package_zips import PIPELEX_TARGET, package
 from scripts.single_skill import (
     DESCRIPTION_MAX_CHARS,
@@ -230,6 +230,97 @@ class TestLayout:
         assert check_pipelex_vibe_skill(tmp_path) == []
 
 
+class TestMistralDeploy:
+    """Hosting a method on Mistral (L-261223-435ea0): a sub-skill of this package alone, since the Pipelex MCP serves its two
+    tools to Mistral Vibe alone."""
+
+    TOOLS = ("pipelex_prepare_mistral_project", "pipelex_mistral_project_status")
+
+    @staticmethod
+    def _sub_skill() -> str:
+        return (_folder() / "pipelex-mistral-deploy" / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_no_other_package_carries_it_or_names_its_tools(self) -> None:
+        assert _spec().include == ("pipelex-mistral-deploy",)
+        for target in list_targets(REPO_ROOT / "targets"):
+            result = build_target(REPO_ROOT, load_target_config(REPO_ROOT / "targets", target), dry_run=True)
+            for path, text in result.files.items():
+                rel = path.relative_to(REPO_ROOT).as_posix()
+                if not rel.startswith(_spec().source):
+                    for name in ("pipelex-mistral-deploy", *self.TOOLS):
+                        assert name not in rel and name not in text, f"{rel} names {name}"
+
+    def test_the_check_refuses_its_tools_in_a_plugin_package(self, tmp_path: Path) -> None:
+        for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
+            shutil.copytree(REPO_ROOT / name, tmp_path / name)
+        assert check_pipelex_plugin_tool_names(tmp_path) == []
+        skill = tmp_path / "pipelex" / "skills" / "pipelex-run" / "SKILL.md"
+        skill.write_text(skill.read_text(encoding="utf-8") + f"\nCall `{self.TOOLS[0]}`.\n", encoding="utf-8")
+        errors = check_pipelex_plugin_tool_names(tmp_path)
+        assert len(errors) == 1 and errors[0].startswith("pipelex/skills/pipelex-run/SKILL.md:")
+
+    def test_the_root_routes_hosting_before_the_code_step(self) -> None:
+        root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
+        description = yaml.safe_load(root.split("---\n")[1])["description"]
+        assert "to host or deploy a method on Mistral as a Mistral Workflow" in description
+        route = root.index("open [`pipelex-mistral-deploy`](pipelex-mistral-deploy/SKILL.md) and follow it, never step 5.")
+        assert route < root.index("## Requirements")
+        assert "the projects for it built without deploying them" in root[:route]
+        assert "to build a Mistral worker from a method" in description
+        assert (
+            "| to host it on Mistral, build the projects for that, or update it there | `pipelex-mistral-deploy/SKILL.md` |\n\nRead the verdict"
+            in root
+        )
+        step = root[root.index("### 5. Make code around it") :]
+        assert step.index("pipelex-mistral-deploy") < step.index("pipelex_prepare_code")
+        assert "or for a web app with no word of Mistral hosting, is no such request" in root
+
+    def test_absent_tools_are_told_apart_from_a_missing_connection(self) -> None:
+        text = self._sub_skill()
+        assert "**If every Pipelex MCP tool is absent from this session**, STOP. The Pipelex MCP isn't connected" in text
+        runner = text.index("When `pipelex_create_method` is absent too, the user is signed in with a runner's role")
+        assert runner < text.index("does not offer hosting on Mistral yet")
+
+    def test_the_deployment_order(self) -> None:
+        text = self._sub_skill()
+        steps = (
+            "up to the extraction and no further",
+            "matches `archive.sha256`",
+            "outside any Git repository",
+            "For a build-only request, give the two folders and stop here.",
+            "**Deploy the worker from its own folder**",
+            "**Deploy the method app from its own folder**",
+            "**Wait until the user says the settings are in place.**",
+            "Then deploy both again from the same folders, the worker first",
+        )
+        positions = [text.index(step) for step in steps]
+        assert positions == sorted(positions)
+
+    def test_an_update_settles_its_settings_and_its_worker_before_the_method_app(self) -> None:
+        text = self._sub_skill()
+        update = text[text.index("### 6. Update a deployment") : text.index("## When something goes wrong")]
+        steps = (
+            "wait until they say it is in place",
+            "Deploy the worker from its new folder.",
+            "**An updated worker must be healthy before you deploy its method app**",
+            "Then deploy the method app",
+        )
+        positions = [update.index(step) for step in steps]
+        assert positions == sorted(positions)
+
+    def test_storage_is_the_guide_s_to_explain(self) -> None:
+        """The answer carries the guide's address, so the skill holds none and names no setting whose list could drift."""
+        text = self._sub_skill()
+        assert "`storage_guide_url`" in text
+        assert "http" not in text
+        assert re.search(r"\b[A-Z0-9]+_[A-Z0-9_]+\b", text) is None
+
+    def test_mistral_s_console_is_never_called_the_studio_alone(self) -> None:
+        for match in re.finditer(r"(\w+) Studio\b", self._sub_skill()):
+            assert match.group(1) in {"Mistral", "Pipelex", "the"}, match.group(0)
+        assert self._sub_skill().count("the Studio") == 1  # the shared guard on the Pipelex Studio's link
+
+
 class TestLayOut:
     FILES = {  # noqa: RUF012 — read only
         "entry/SKILL.md": (
@@ -398,12 +489,19 @@ class TestTable:
             (VALID.replace("Does one thing.", "x" * (DESCRIPTION_MAX_CHARS + 1)), f"over the {DESCRIPTION_MAX_CHARS} a description may hold"),
             (VALID.replace("Does one thing.", "Takes [a] file."), "slash completion"),
             (VALID.replace("Does one thing.", "Does\\none thing."), "is one line"),
+            (VALID + 'include = "pipelex-mistral-deploy"\n', "must be a list of skill names"),
+            (VALID + 'include = ["pipelex-run"]\n', "pipelex-run, which the package already carries"),
             (VALID + '[single_skill.vars.hosted]\nentry_skill = "x"\n', "may not set entry_skill"),
         ],
     )
     def test_a_malformed_table_is_refused(self, tmp_path: Path, table: str, refusal: str) -> None:
         with pytest.raises(SystemExit, match=refusal):
             load_target_config(_target_copy(tmp_path, table), PIPELEX_TARGET)
+
+    def test_an_included_skill_with_no_template_is_refused(self, tmp_path: Path) -> None:
+        config = load_target_config(_target_copy(tmp_path, self.VALID + 'include = ["pipelex-missing"]\n'), PIPELEX_TARGET)
+        with pytest.raises(SystemExit, match="pipelex-missing, which has no template"):
+            build_target(REPO_ROOT, config, dry_run=True)
 
     def test_a_table_is_refused_on_a_target_running_commands(self, tmp_path: Path) -> None:
         targets = tmp_path / "targets"
