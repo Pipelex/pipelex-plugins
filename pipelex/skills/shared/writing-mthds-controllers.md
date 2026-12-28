@@ -123,7 +123,7 @@ steps = [
 type             = "PipeBatch"
 description      = "Process each document in the list"
 inputs           = { documents = "Document[]", context = "Context" }
-output           = "Summary[]"
+output           = "Summary?[]"         # summarize_document gives "Summary??" (section 4)
 branch_pipe_code = "summarize_document"
 input_list_name  = "documents"
 input_item_name  = "document"
@@ -137,7 +137,7 @@ input_item_name  = "document"
 - `input_item_name` MUST NOT match any other key in `inputs`.
 - For non-batched inputs (passed through to the branch), use singular types (e.g. `context = "Context"`, NOT `"Context[]"`): the branch pipe receives one item at a time, and declares singular inputs.
 
-Items run in parallel, and the output list keeps the input order.
+Items run in parallel, and the output list keeps the input order. One failed item fails the batch unless the branch pipe's output is declared `??` (section 4, "Accepting a failure").
 
 ### PipeParallel — run branches concurrently
 
