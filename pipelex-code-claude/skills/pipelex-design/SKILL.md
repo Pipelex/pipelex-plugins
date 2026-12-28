@@ -39,7 +39,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 **When the request also says where its input comes from, where the result goes, when it runs or what it acts on, read [fit.md](../shared/fit.md) before fixing the contract, and design only the method's part.**
 
-Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. **A costly pipe run once per item gets `??`, unless a gap would make the answer wrong** (its section 4). For what it does not cover, write the closest in-scope equivalent and call out the deviation.
+Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation. **A costly pipe run once per item gets `??`, unless a gap would make the answer wrong** (section 4 there).
 
 Fix the **input concept(s)**, the **output concept** and the **description**, specifying every boundary concept fully. Shape each concept from its known consumers: structured if any consumer field-reads it (`$x.field`, a construct's `from`), else simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
