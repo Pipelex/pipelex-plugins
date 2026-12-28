@@ -200,7 +200,7 @@ When the bundle stays in one domain (the common case), use bare names everywhere
 - ❌ An optional field written as a bare string — the shorthand is always a required text field.
 - ❌ Omitting `prompt` on `PipeImgGen` because "the input is already a prompt" — `prompt = "$img_prompt"` is still required.
 - ❌ Omitting `default_outcome` on `PipeCondition` because outcomes "look exhaustive" — still required.
-- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?`.
+- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?` or `??`.
 - ❌ `PipeParallel` output that is not `Composite` or a structured concept matching branch `result` names.
 - ❌ A `combined_output` field on `PipeParallel` — there is none; the declared `output` is the combination.
 - ❌ A `category` field on a `PipeCompose` — it belongs in the `template` table.

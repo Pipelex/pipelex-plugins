@@ -235,10 +235,11 @@ Write the catalogue of these products, whose visuals follow in the same order. S
 - **`??` goes on the pipe the batch runs, never on the batch.** A pipe that gives a list, such as a `PipeExtract`, cannot carry it: batch a sequence that extracts and then gives one structure, and write `??` on that sequence.
 - **The list such a batch gives is `X?[]`**, and a `PipeBatch`, a sequence or a condition giving it declares it so.
 - **The pipe that writes the final answer reads `X?[]`**, to say what is missing. One that reads `X[]` gets the items that exist and never knows of the others. Whole, as `@visuals`, the list prints each gap's reason in its place. In a loop a gap is false, and a field of an item is read only under a guard: `{% if item %}{{ item.name }}{% else %}Missing: {{ item }}{% endif %}`.
-- **A construct and a `PipeDocGen` cannot read `X?[]`**: have a step before them write what is missing.
-- **A later batch over the list** skips the gaps, spends nothing on them and keeps their places.
+- **A `PipeDocGen` and a construct's `from` cannot read `X?[]`**: say what is missing in a step before, or in a construct's `template` field.
+- **A later batch over the list** skips each gap, spends nothing on it and keeps its place, when its pipe takes the item plain, as `Image`, and gives one value. A pipe that takes `Image?` runs for each gap too, and one that gives a list keeps no place.
 - **Make many results with a batch, not with one request** such as `Image[20]`, which keeps nothing when it fails.
 - A mistake in the method still fails the run, and so does a batch whose every item failed.
+- **A runner older than MTHDS 14.0.0 refuses `?[]`**: when the user cannot upgrade it, write neither marker, and say that one failed item fails the run.
 
 ## 5. Pipe Skeleton
 
