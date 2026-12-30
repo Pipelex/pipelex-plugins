@@ -6,6 +6,10 @@
 
 - **Methods keep what they made when one item of a batch fails**: the language reference teaches the markers `??` and `?[]`, and `/pipelex-design` writes `??` by itself on a costly step run once per item, such as making an image or reading a document. The other results are kept, and the final report says which items are missing and why. It leaves the marker out where a missing item would make the answer wrong, such as a total over invoices, so that such a run still fails. `?[]` needs a runner that implements MTHDS 14.0.0.
 
+### Changed
+
+- **The `.mthds` hook is rebuilt from `pipelex-sdk` 0.98.0**: the `check.mjs` bundle every target of the Pipelex Code plugin runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `ca82c0b`, the commit its header names, now embedding `@pipelex/sdk` 0.98.0 and still `@pipelex/tools-wasm` 0.8.0. It lints, formats and validates a method as before, and still keeps home and names each file that looks like a secret. Its screen no longer takes a run of more than a thousand letters and digits, such as encoded data, for a GitHub, OpenAI-style or Hugging Face key, so a file held back for that alone is now sent with the method. Its `User-Agent` now names `pipelex-sdk-js/0.98.0`.
+
 ## [0.32.0] - 2026-12-24
 
 ### Added
