@@ -1358,7 +1358,9 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 
 **Why.** MTHDS is strict by default, so a method whose author did not think of failures loses a batch of two hundred items to one refused photo, after paying for the others. Users do not ask for this, because they do not know it can happen. The exception is as firm as the rule: a total that leaves out an unread invoice is a wrong number that looks right, and a list of what is missing beside it does not make it right.
 
-**Held by.** `test_accepting_a_failure_is_taught_with_its_limit` in `tests/unit/test_language_reference.py` and `test_design_accepts_the_failure_of_costly_work_done_per_item` in `tests/unit/test_pipelex_design_skill.py`.
+**A list with gaps is declared `X?[]` by every controller it goes through (2026-12-30).** 0.33.0 said that a later batch always keeps each item's place. A controller declaring the list `X[]` gets it without its gaps, so a second `PipeBatch` moved the later items up, and validation accepts such a method. The rule is therefore written in the reference, not left to validation.
+
+**Held by.** `test_accepting_a_failure_is_taught_with_its_limit` and `test_a_list_with_gaps_keeps_its_places_through_controllers` in `tests/unit/test_language_reference.py` and `test_design_accepts_the_failure_of_costly_work_done_per_item` in `tests/unit/test_pipelex_design_skill.py`.
 
 ## License & distribution
 
