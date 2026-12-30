@@ -125,6 +125,16 @@ class TestLanguageReference:
         assert 'output           = "Summary?[]"' in section(reference, "### PipeBatch — ")
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_a_list_with_gaps_keeps_its_places_through_controllers(self, target_name: str) -> None:
+        """A controller that declares the list `X[]` gets it without its gaps, so a second `PipeBatch` moves the later items
+        up, and validation accepts it. A parallel's structure cannot hold such a list, which validation does refuse."""
+        reference = rendered_shared(target_name, "writing-mthds.md")
+        accepting = section(reference, "### Accepting a failure")
+        assert "**A `PipeBatch`, a sequence or any other controller that receives the list declares it `Image?[]`**" in accepting
+        assert "**A `PipeParallel` giving a structured concept cannot hold `X?[]` in a field**" in accepting
+        assert "declared with `[]`, or `?[]` for a list that may have gaps" in section(reference, "### PipeBatch — ")
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_audio_operators_are_taught_with_their_limits(self, target_name: str) -> None:
         """A recording reaches a method through `PipeTranscribe` alone, and a produced voice through `PipeSpeechGen`. The
         formats phones record are the ones the hosted default does not read, so the reference names the preset that does."""
