@@ -206,8 +206,55 @@ Applies to `inputs` values and `output`:
 | `ConceptName[N]` | Exactly N items. |
 | `ConceptName?` | Optional single item: it may resolve as a recorded absence. |
 | `ConceptName!` | Forced single input: the run fails if it is absent. Inputs only. |
+| `ConceptName??` | Optional single output that also accepts failure: when the pipe fails, the run goes on with an absence that says why. Outputs only. |
+| `ConceptName?[]` | A list in which a missing item keeps its place, as a **gap** that says why it is missing. |
 
-Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and a presence marker never combines with a count: `Text[]?` is invalid, since a list that received nothing is empty.
+Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and no other marker combines with brackets: `Text[]?`, `Text??[]` and `Text?[3]` are invalid, since a list that received nothing is empty.
+
+### Accepting a failure
+
+**One failed item fails the whole batch, and loses every result already paid for.** So, without being asked, **write `??` on the output of a pipe that costs money and runs once per item**: an image, the reading of a photo or a document, a search, a transcription. **Never write it where a gap makes the answer wrong**, such as a total, a count or a ranking over the items: that run must fail, even when the report could list what is missing. Tell the user which you chose.
+
+```toml
+[pipe.make_catalogue]
+type        = "PipeSequence"
+description = "Draw each product, then write the catalogue"
+inputs      = { products = "Text[]" }
+output      = "Markdown"
+steps = [
+    { pipe = "draw_product", batch_over = "products", batch_as = "product", result = "visuals" },
+    { pipe = "write_catalogue", result = "catalogue" },
+]
+
+[pipe.draw_product]
+type        = "PipeImgGen"
+description = "Draw one product"
+inputs      = { product = "Text" }
+output      = "Image??"
+prompt      = "A studio photograph of $product"
+
+[pipe.write_catalogue]
+type        = "PipeLLM"
+description = "Write the catalogue, saying which visuals are missing"
+inputs      = { products = "Text[]", visuals = "Image?[]" }
+output      = "Markdown"
+prompt      = """
+Write the catalogue of these products, whose visuals follow in the same order. Say which visuals are missing, and why.
+
+@products
+
+@visuals
+"""
+```
+
+- **`??` goes on the pipe the batch runs, never on the batch.** A pipe that gives a list, such as a `PipeExtract`, cannot carry it: batch a sequence that extracts and then gives one structure, and write `??` on that sequence.
+- **The list such a batch gives is `X?[]`**, and a `PipeBatch`, a sequence or a condition giving it declares it so.
+- **The pipe that writes the final answer reads `X?[]`**, to say what is missing. One that reads `X[]` gets the items that exist and never knows of the others. Whole, as `@visuals`, the list prints each gap's reason in its place. In a loop a gap is false, and a field of an item is read only under a guard: {% raw %}`{% if item %}{{ item.name }}{% else %}Missing: {{ item }}{% endif %}`{% endraw %}.
+- **A `PipeDocGen` and a construct's `from` cannot read `X?[]`**: say what is missing in a step before, or in a construct's `template` field.
+- **A later batch over the list** skips each gap, spends nothing on it and keeps its place, when its pipe takes the item plain, as `Image`, and gives one value. A pipe that takes `Image?` runs for each gap too, and one that gives a list keeps no place.
+- **Make many results with a batch, not with one request** such as `Image[20]`, which keeps nothing when it fails.
+- A mistake in the method still fails the run, and so does a batch whose every item failed.
+- **A runner older than MTHDS 14.0.0 refuses `?[]`**: when the user cannot upgrade it, write neither marker, and say that one failed item fails the run.
 
 ## 5. Pipe Skeleton
 
@@ -348,7 +395,7 @@ The first step binds the invoice's `total` under the plain name `total_amount`, 
 - Nothing else: a binding step carries no `pipe`, `batch_over`, `batch_as`, `nb_output` or `multiple_output`. Any of them, a missing `result`, or a `from` outside the path grammar is refused as `binding_step_invalid`.
 - **A bare name renames.** `{ from = "departure_board", result = "board" }` binds a copy of the whole value, with its concept and multiplicity, under the name the next pipe's input declares: this is how a sequence adapts a name between two pipes.
 - **The result's concept comes from the declared structures**, before any run. A `concept` field gives its `concept_ref`; a `text` field or one declared by `choices` alone gives `Text`; `number` and `integer` give `Number`, with or without `choices`; `boolean` gives `YesNo`; `date` gives `Date`; a `list` field gives a list of its items' concept. A native concept is walked through its attributes ([Native Content Types](native-content-types.md)), so `page.page_view` is an `Image`. The step reading the result declares that concept and multiplicity, or validation refuses it.
-- **Crossing a list maps and flattens.** When the path crosses a list, the rest of the path applies to every item and the result is one flat list: `pages.page_view` over `Page[]` gives `Image[]`, `order.lines.amount` gives `Number[]`. An item that holds nothing contributes nothing.
+- **Crossing a list maps and flattens.** When the path crosses a list, the rest of the path applies to every item and the result is one flat list: `pages.page_view` over `Page[]` gives `Image[]`, `order.lines.amount` gives `Number[]`. An item that holds nothing contributes nothing, nor does a gap, even one left by a failure.
 - **A path the structures cannot walk is refused** as `binding_path_unresolved`: a segment naming no field, a segment after a plain field (`invoice.total.number`), and a segment into a concept with no structure, or into `Text`, `Markdown`, `Number`, `Time` or `JSON`, whose value is their one field. Bind such a value whole (`from = "note"`).
 - **The value is a copy**, taken when the step runs and never an alias of the root, with every field of what the path reaches.
 - **Only in a `PipeSequence`'s `steps`.** A `PipeParallel` branch is always a pipe step: a binding step in `branches` is refused as `binding_step_invalid`, so bind the value in a sequence step before the parallel.
@@ -410,7 +457,7 @@ steps = [
 type             = "PipeBatch"
 description      = "Process each document in the list"
 inputs           = { documents = "Document[]", context = "Context" }
-output           = "Summary[]"
+output           = "Summary?[]"         # summarize_document gives "Summary??" (section 4)
 branch_pipe_code = "summarize_document"
 input_list_name  = "documents"
 input_item_name  = "document"
@@ -424,7 +471,7 @@ input_item_name  = "document"
 - `input_item_name` MUST NOT match any other key in `inputs`.
 - For non-batched inputs (passed through to the branch), use singular types (e.g. `context = "Context"`, NOT `"Context[]"`): the branch pipe receives one item at a time, and declares singular inputs.
 
-Items run in parallel, and the output list keeps the input order.
+Items run in parallel, and the output list keeps the input order. One failed item fails the batch unless the branch pipe's output is declared `??` (section 4, "Accepting a failure").
 
 ### PipeParallel — run branches concurrently
 
@@ -466,7 +513,7 @@ large  = "process_large"
 
 `default_outcome`, like each value of `outcomes`, accepts a pipe reference OR the special values `"fail"` (abort) or `"continue"` (pass-through, no sub-pipe), written as a string or as a table carrying a label for people (section 12).
 
-**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` (`output = "Text?"`). Validation rejects it otherwise.
+**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` or `??` (`output = "Text?"`). Validation rejects it otherwise. A list is never absent: a condition giving one routes that case to a pipe giving an empty list.
 
 > **Always set `default_outcome`**, even when outcomes appear exhaustive (e.g. yes/no). Validation rejects pipes without one.
 
@@ -1179,7 +1226,7 @@ When the bundle stays in one domain (the common case), use bare names everywhere
 - ❌ An optional field written as a bare string — the shorthand is always a required text field.
 - ❌ Omitting `prompt` on `PipeImgGen` because "the input is already a prompt" — `prompt = "$img_prompt"` is still required.
 - ❌ Omitting `default_outcome` on `PipeCondition` because outcomes "look exhaustive" — still required.
-- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?`.
+- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?` or `??`.
 - ❌ `PipeParallel` output that is not `Composite` or a structured concept matching branch `result` names.
 - ❌ A `combined_output` field on `PipeParallel` — there is none; the declared `output` is the combination.
 - ❌ A `category` field on a `PipeCompose` — it belongs in the `template` table.

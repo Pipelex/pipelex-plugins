@@ -83,6 +83,12 @@ class TestPipelexDesignSkill:
         assert f"({self.LANGUAGE_REFERENCE})" in index, f"{target_name}: the reference index does not name the language reference"
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_design_accepts_the_failure_of_costly_work_done_per_item(self, target_name: str) -> None:
+        """The rule stands where the reference is read, before the contract is fixed, so both construction modes meet it."""
+        line = self.the_line(self.render(target_name), "Read [writing-mthds.md]")
+        assert "**A costly pipe run once per item gets `??`, unless a gap would make the answer wrong**" in line, f"{target_name}: {line!r}"
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_a_pipefunc_may_open_its_input_files(self, target_name: str) -> None:
         """A `PipeFunc` opens the files of its declared inputs since pipelex 0.137.0, which is how a method reads a
         workbook's exact cells with no model. The contract line, where the route is chosen, says so beside the rule

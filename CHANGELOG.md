@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Methods keep what they made when one item of a batch fails**: the language reference teaches the markers `??` and `?[]`, and `/pipelex-design` writes `??` by itself on a costly step run once per item, such as making an image or reading a document. The other results are kept, and the final report says which items are missing and why. It leaves the marker out where a missing item would make the answer wrong, such as a total over invoices, so that such a run still fails. `?[]` needs a runner that implements MTHDS 14.0.0.
+
 ## [0.32.0] - 2026-12-24
 
 ### Added

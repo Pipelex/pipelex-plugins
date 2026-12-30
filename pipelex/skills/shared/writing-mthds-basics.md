@@ -191,8 +191,55 @@ Applies to `inputs` values and `output`:
 | `ConceptName[N]` | Exactly N items. |
 | `ConceptName?` | Optional single item: it may resolve as a recorded absence. |
 | `ConceptName!` | Forced single input: the run fails if it is absent. Inputs only. |
+| `ConceptName??` | Optional single output that also accepts failure: when the pipe fails, the run goes on with an absence that says why. Outputs only. |
+| `ConceptName?[]` | A list in which a missing item keeps its place, as a **gap** that says why it is missing. |
 
-Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and a presence marker never combines with a count: `Text[]?` is invalid, since a list that received nothing is empty.
+Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and no other marker combines with brackets: `Text[]?`, `Text??[]` and `Text?[3]` are invalid, since a list that received nothing is empty.
+
+### Accepting a failure
+
+**One failed item fails the whole batch, and loses every result already paid for.** So, without being asked, **write `??` on the output of a pipe that costs money and runs once per item**: an image, the reading of a photo or a document, a search, a transcription. **Never write it where a gap makes the answer wrong**, such as a total, a count or a ranking over the items: that run must fail, even when the report could list what is missing. Tell the user which you chose.
+
+```toml
+[pipe.make_catalogue]
+type        = "PipeSequence"
+description = "Draw each product, then write the catalogue"
+inputs      = { products = "Text[]" }
+output      = "Markdown"
+steps = [
+    { pipe = "draw_product", batch_over = "products", batch_as = "product", result = "visuals" },
+    { pipe = "write_catalogue", result = "catalogue" },
+]
+
+[pipe.draw_product]
+type        = "PipeImgGen"
+description = "Draw one product"
+inputs      = { product = "Text" }
+output      = "Image??"
+prompt      = "A studio photograph of $product"
+
+[pipe.write_catalogue]
+type        = "PipeLLM"
+description = "Write the catalogue, saying which visuals are missing"
+inputs      = { products = "Text[]", visuals = "Image?[]" }
+output      = "Markdown"
+prompt      = """
+Write the catalogue of these products, whose visuals follow in the same order. Say which visuals are missing, and why.
+
+@products
+
+@visuals
+"""
+```
+
+- **`??` goes on the pipe the batch runs, never on the batch.** A pipe that gives a list, such as a `PipeExtract`, cannot carry it: batch a sequence that extracts and then gives one structure, and write `??` on that sequence.
+- **The list such a batch gives is `X?[]`**, and a `PipeBatch`, a sequence or a condition giving it declares it so.
+- **The pipe that writes the final answer reads `X?[]`**, to say what is missing. One that reads `X[]` gets the items that exist and never knows of the others. Whole, as `@visuals`, the list prints each gap's reason in its place. In a loop a gap is false, and a field of an item is read only under a guard: `{% if item %}{{ item.name }}{% else %}Missing: {{ item }}{% endif %}`.
+- **A `PipeDocGen` and a construct's `from` cannot read `X?[]`**: say what is missing in a step before, or in a construct's `template` field.
+- **A later batch over the list** skips each gap, spends nothing on it and keeps its place, when its pipe takes the item plain, as `Image`, and gives one value. A pipe that takes `Image?` runs for each gap too, and one that gives a list keeps no place.
+- **Make many results with a batch, not with one request** such as `Image[20]`, which keeps nothing when it fails.
+- A mistake in the method still fails the run, and so does a batch whose every item failed.
+- **A runner older than MTHDS 14.0.0 refuses `?[]`**: when the user cannot upgrade it, write neither marker, and say that one failed item fails the run.
 
 ## 5. Pipe Skeleton
 
