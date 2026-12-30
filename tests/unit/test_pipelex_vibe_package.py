@@ -250,15 +250,6 @@ class TestMistralDeploy:
                     for name in ("pipelex-mistral-deploy", *self.TOOLS):
                         assert name not in rel and name not in text, f"{rel} names {name}"
 
-    def test_the_check_refuses_its_tools_in_a_plugin_package(self, tmp_path: Path) -> None:
-        for name in ("targets", "pipelex", "pipelex-agent", "pipelex-vibe"):
-            shutil.copytree(REPO_ROOT / name, tmp_path / name)
-        assert check_pipelex_plugin_tool_names(tmp_path) == []
-        skill = tmp_path / "pipelex" / "skills" / "pipelex-run" / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8") + f"\nCall `{self.TOOLS[0]}`.\n", encoding="utf-8")
-        errors = check_pipelex_plugin_tool_names(tmp_path)
-        assert len(errors) == 1 and errors[0].startswith("pipelex/skills/pipelex-run/SKILL.md:")
-
     def test_the_root_routes_hosting_before_the_code_step(self) -> None:
         root = (_folder() / "SKILL.md").read_text(encoding="utf-8")
         description = yaml.safe_load(root.split("---\n")[1])["description"]

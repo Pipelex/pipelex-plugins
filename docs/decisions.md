@@ -1352,6 +1352,14 @@ MTHDS gives a method a `PipeTranscribe`, which turns an `Audio` into a `Transcri
 
 **Held by.** `PIPELEX_MCP_VIBE_TOOLS` and `check_pipelex_plugin_no_command` in `scripts/check.py`, the guards of `pipelex-mistral-deploy` in `tests/unit/test_skill_guards.py`, and `TestMistralDeploy` in `tests/unit/test_pipelex_vibe_package.py`.
 
+## A costly step run once per item accepts failure, and a gap that falsifies does not (2026-12-28)
+
+**Decision.** The language reference teaches `??` and `?[]` in its section 4, "Accepting a failure", as an instruction and not as an option: the author of a method writes `??` without being asked on a pipe that costs money and runs once per item, never where a gap would make the answer wrong, and tells the user which was chosen. `pipelex-design` says the rule in one sentence where it has the reference read. The `PipeBatch` example carries the markers.
+
+**Why.** MTHDS is strict by default, so a method whose author did not think of failures loses a batch of two hundred items to one refused photo, after paying for the others. Users do not ask for this, because they do not know it can happen. The exception is as firm as the rule: a total that leaves out an unread invoice is a wrong number that looks right, and a list of what is missing beside it does not make it right.
+
+**Held by.** `test_accepting_a_failure_is_taught_with_its_limit` in `tests/unit/test_language_reference.py` and `test_design_accepts_the_failure_of_costly_work_done_per_item` in `tests/unit/test_pipelex_design_skill.py`.
+
 ## License & distribution
 
 **Elastic License 2.0** since 2026-09-30, Apache 2.0 before. Two exceptions. Code the skills copy or write into a user's project is granted under MIT-0, stated in the README's License section and as an SPDX line in the two copied gates, because it lands in the user's own repository, which they may publish, and ELv2's terms would otherwise travel with it. The vendored `check.mjs` is MIT code from other Pipelex packages and a fork of Taplo, and ships with its notice beside it. The repo is public (required for easy marketplace install). Versions start at **0.1.0** (plugin and marketplace). GitHub home assumed `Pipelex/pipelex-plugins` — confirm at first push.

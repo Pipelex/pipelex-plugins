@@ -542,13 +542,19 @@ class TestPipelexTarget:
         skill.write_text(skill.read_text(encoding="utf-8") + "\nCall `mthds_validate`.\n", encoding="utf-8")
         assert any("names `mthds_validate`" in error for error in check_pipelex_plugin_tool_names(base))
 
-    @pytest.mark.parametrize("name", ["pipelex_models", "pipelex_branding", "pipelex_draft_rename"])
+    @pytest.mark.parametrize(
+        "name",
+        ["pipelex_models", "pipelex_branding", "pipelex_draft_rename", "pipelex_prepare_mistral_project", "pipelex_mistral_project_status"],
+    )
     def test_a_tool_the_pipelex_mcp_does_not_serve_is_refused(self, tmp_path: Path, name: str) -> None:
-        """A retired name, such as the bare nouns DB1 renamed, or an invented one, sends the model after a missing tool."""
+        """A retired name, such as the bare nouns DB1 renamed, or an invented one, sends the model after a missing tool, and so does a
+        tool served to Mistral Vibe alone, which only the one-skill package may name."""
         base = _package_copy(tmp_path)
         skill = base / "pipelex" / "skills" / "pipelex-design" / "SKILL.md"
         skill.write_text(skill.read_text(encoding="utf-8") + f"\nCall `{name}`.\n", encoding="utf-8")
-        assert any(f"names `{name}`, which the Pipelex MCP does not serve" in error for error in check_pipelex_plugin_tool_names(base))
+        errors = check_pipelex_plugin_tool_names(base)
+        assert len(errors) == 1 and errors[0].startswith("pipelex/skills/pipelex-design/SKILL.md:")
+        assert f"names `{name}`, which the Pipelex MCP does not serve" in errors[0]
 
     def test_the_skills_name_the_renamed_tools(self) -> None:
         """DB1 of the pipelex-and-pipelex-code design: the bare noun `pipelex_models` became `pipelex_list_models`. The names

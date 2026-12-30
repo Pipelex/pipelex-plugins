@@ -111,6 +111,20 @@ class TestLanguageReference:
         assert f'"concept": "native.{native}"' in content_types, f"native-content-types.md shows no {native} input"
 
     @pytest.mark.parametrize("target_name", TARGETS)
+    def test_accepting_a_failure_is_taught_with_its_limit(self, target_name: str) -> None:
+        """An agent writes `??` on costly work done once per item without being asked, and never where a gap would make
+        the answer wrong. The example and the `PipeBatch` one carry both markers, which validation wants together."""
+        reference = rendered_shared(target_name, "writing-mthds.md")
+        markers = section(reference, "## 4. Multiplicity and Presence")
+        assert "| `ConceptName??` |" in markers and "| `ConceptName?[]` |" in markers
+        accepting = section(reference, "### Accepting a failure")
+        assert "without being asked, **write `??` on the output of a pipe that costs money and runs once per item**" in accepting
+        assert "**Never write it where a gap makes the answer wrong**" in accepting
+        assert 'output      = "Image??"' in accepting and 'visuals = "Image?[]"' in accepting
+        assert "{% if item %}{{ item.name }}{% else %}" in accepting, "the guard must render literally"
+        assert 'output           = "Summary?[]"' in section(reference, "### PipeBatch — ")
+
+    @pytest.mark.parametrize("target_name", TARGETS)
     def test_the_audio_operators_are_taught_with_their_limits(self, target_name: str) -> None:
         """A recording reaches a method through `PipeTranscribe` alone, and a produced voice through `PipeSpeechGen`. The
         formats phones record are the ones the hosted default does not read, so the reference names the preset that does."""

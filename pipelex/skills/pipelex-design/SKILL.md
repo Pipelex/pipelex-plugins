@@ -35,7 +35,7 @@ Design a `.mthds` method **contract-first**, directly or stepwise (step 3). A st
 
 **When the method prints a document, before you choose the layout of its `PipeDocGen` step or write its template**, read [branded-documents.md](../shared/branded-documents.md): **a template here is plain HTML for now**, and a styled or branded look is the Pipelex Studio's to build.
 
-Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation.
+Read [writing-mthds.md](../shared/writing-mthds.md) **before writing**. For what it does not cover, write the closest in-scope equivalent and call out the deviation. **A costly pipe run once per item gets `??`, unless a gap would make the answer wrong** (section 4 there).
 
 Fix the **input concept(s)**, the **output concept** and the **description**, specifying every boundary concept fully. Shape each concept from its known consumers: structured if any consumer field-reads it (`$x.field`, a construct's `from`), else simple. Declare each concept exactly once, complete, owned by the root boundary or the controller introducing it.
 
@@ -51,14 +51,14 @@ Fix the **input concept(s)**, the **output concept** and the **description**, sp
 
 **Never ask the user to choose the workflow.**
 
-- **Direct** when the complete graph can be authored without placeholders or speculative contracts: the graph is one concrete operator; or one top-level controller whose children are concrete leaf operators; no child is a controller unless the whole nested graph and every contract is fixed and a direct layout is still clearly safer; every branch, iteration, mapping and intermediate owner is decided; every concept shape can be fixed from its consumers; every pipe can be concrete in the first coherent artifact. One controller is a strong fast-path signal, not a rule. Pipe count is secondary: cross-branch concept dependencies, uncertain ownership, or unresolved child contracts make even a lone controller stepwise.
+- **Direct** when the complete graph can be authored without placeholders or speculative contracts: the graph is one concrete operator; or one top-level controller whose children are concrete leaf operators; no child is a controller unless the whole nested graph and every contract is fixed and a direct layout is clearly safer; every branch, iteration, mapping and intermediate owner is decided; every concept shape can be fixed from its consumers; every pipe can be concrete in the first coherent artifact. One controller is a strong fast-path signal, not a rule. Pipe count is secondary: cross-branch concept dependencies, uncertain ownership, or unresolved child contracts make even a lone controller stepwise.
 - **Stepwise** otherwise, and even where direct holds, for a large graph that benefits from independently valid review checkpoints or on an explicit request for a scaffold, partial design, staged work, or a resumable intermediate result: read [stepwise.md](references/stepwise.md) before writing any file.
 
-When borderline, take the simplest path written **completely**.
+When borderline, take the simplest **complete** path.
 
 ### 4. Direct construction
 
-Design the whole graph in memory, then write `main.mthds` in the bundle home, top-down — metadata, concepts, the concrete main pipe, its leaves — with concept codes checked library-wide and explicit `inputs` and `output` on every pipe. More than one file only at a natural module boundary, never one per pipe. Include **no temporary `PipeSignature` declarations**. **If the design would need a placeholder or a guessed contract, or writing or validation exposes an unresolved structural boundary**, stop extending the draft and read [stepwise.md](references/stepwise.md) before changing any file.
+Design the whole graph in memory, then write `main.mthds` in the bundle home, top-down, with concept codes checked library-wide and explicit `inputs` and `output` on every pipe. More than one file only at a natural module boundary, never one per pipe. Include **no temporary `PipeSignature` declarations**. **If the design would need a placeholder or a guessed contract, or writing or validation exposes an unresolved structural boundary**, stop extending the draft and read [stepwise.md](references/stepwise.md) before changing any file.
 
 ### 5. Validate
 
@@ -68,7 +68,7 @@ Branch on the **structured verdict**, never on transport: `is_valid: true` is co
 
 ### 6. The runnable gate and delivery
 
-For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate, so fix and re-validate until it passes. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
+For a completed method, validate once more and confirm **`is_valid: true`, `is_runnable: true`, and an empty `pending_signatures`**: this verdict is the runnable gate. **A re-entry rewrites each stale `description`, the bundle's too,** then restores at least its baseline verdict instead. Then:
 
 1. **Show the flow now**, for a new method or a structural change, never for a small edit or a scaffold with pending signatures: call `pipelex_show_flowchart` with the method's id, once per build and on its own. When its result says the user sees it, add one line, such as "Here is the flow; I am now polishing the wording and the form." If the tool is missing, the draft is a scaffold or no flowchart is drawn, give the flow as concise text instead. **Never call `pipelex_show_method` here**: it draws a Run button on an unfinished draft and tells you to stop. **This step does not end your turn**: go on with this list.
 2. **Organize only when the layout needs it.** A converged stepwise construction or signature-driven re-entry normally opens `../pipelex-organize/SKILL.md` and follows it; a result already coherent in either mode skips it.
