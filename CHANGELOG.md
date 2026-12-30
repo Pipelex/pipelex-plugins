@@ -8,7 +8,7 @@
 
 ### Changed
 
-- **The `.mthds` hook is rebuilt from `pipelex-sdk` 0.98.0**: the `check.mjs` bundle every target of the Pipelex Code plugin runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `ca82c0b`, the commit its header names, now embedding `@pipelex/sdk` 0.98.0 and still `@pipelex/tools-wasm` 0.8.0. It lints, formats and validates a method as before, and still keeps home and names each file that looks like a secret. Its screen no longer takes a run of more than a thousand letters and digits, such as encoded data, for a GitHub, OpenAI-style or Hugging Face key, so a file held back for that alone is now sent with the method. Its `User-Agent` now names `pipelex-sdk-js/0.98.0`.
+- **The `.mthds` hook is rebuilt from `pipelex-sdk` 0.98.0**: the `check.mjs` bundle every target of the Pipelex Code plugin runs on a `.mthds` edit is re-vendored from `pipelex-sdk` at `ca82c0b`, the commit its header names, now embedding `@pipelex/sdk` 0.98.0 and still `@pipelex/tools-wasm` 0.8.0. It lints, formats and validates a method as before, and still keeps on your machine and names each file that looks like a secret. Its screen no longer takes a run of more than a thousand letters and digits, such as encoded data, for a GitHub, OpenAI-style or Hugging Face key, so a file held back for that alone is now sent with the method. Its `User-Agent` now names `pipelex-sdk-js/0.98.0`.
 
 ## [0.32.0] - 2026-12-24
 
