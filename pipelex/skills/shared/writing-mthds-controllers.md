@@ -129,7 +129,7 @@ input_list_name  = "documents"
 input_item_name  = "document"
 ```
 
-**Required:** `branch_pipe_code` (the pipe applied to each item, a pipe reference like a step's `pipe`), `input_list_name` (the input holding the list, declared with `[]`), `input_item_name` (the name each item is passed to the branch pipe under).
+**Required:** `branch_pipe_code` (the pipe applied to each item, a pipe reference like a step's `pipe`), `input_list_name` (the input holding the list, declared with `[]`, or `?[]` for a list that may have gaps, section 4), `input_item_name` (the name each item is passed to the branch pipe under).
 
 **Constraints:**
 - `input_list_name` is a plain input name, never a path into a field: `"catalog.pages"` is refused as `invalid_input_name`. To map a pipe over a list held in a field, declare the list itself (`pages = "CatalogPage[]"`, `input_list_name = "pages"`) and have the calling sequence bind the field to it (`{ from = "catalog.pages", result = "pages" }`), or run the branch pipe in a sequence step with a dotted `batch_over` instead of a `PipeBatch`.

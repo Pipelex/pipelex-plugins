@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A second batch over a list with gaps keeps every item in its place**: the language reference said that a later batch always does, which is false when the list goes through a `PipeBatch` or a sequence declaring it `Image[]`. The missing items are then left out, and the later ones move up, so that a result can stand beside the wrong item with no error. The reference now has such a pipe declare the list `Image?[]`. It also says how to build a structure when a branch of a `PipeParallel` gives a list with gaps. A method written with 0.33.0 that batches twice is worth checking.
+
 ## [0.33.0] - 2026-12-30
 
 ### Added
