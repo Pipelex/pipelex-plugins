@@ -1,6 +1,6 @@
 // check.mjs — .mthds PostToolUse hook (lint/format local via WASM, validate via Pipelex API)
 // GENERATED FILE — do not edit. Rebuild with `npm run build:hook` in the js/ directory of Pipelex/pipelex-sdk.
-// Provenance: @pipelex/sdk 0.93.1 (9675eac) + @pipelex/tools-wasm 0.8.0 (npm)
+// Provenance: @pipelex/sdk 0.98.0 (ca82c0b) + @pipelex/tools-wasm 0.8.0 (npm)
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -60,7 +60,7 @@ var init_exceptions = __esm({
 var MTHDS_ERROR_REGISTRY_VERSION, CORE_ERROR_BASE_URL, EXTENSION_PREFIXES, ERROR_FAMILIES, ERROR_CODES, CORE_REGISTRY;
 var init_registry_generated = __esm({
   "node_modules/mthds/dist/problems/registry.generated.js"() {
-    MTHDS_ERROR_REGISTRY_VERSION = "12.0.0";
+    MTHDS_ERROR_REGISTRY_VERSION = "14.0.0";
     CORE_ERROR_BASE_URL = "https://mthds.ai/errors";
     EXTENSION_PREFIXES = [
       { prefix: "pipelex", owner: "Pipelex", base_url: "https://docs.pipelex.com/errors" }
@@ -375,6 +375,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The runner cannot parse the request body (reason: {reason}).",
         steps: {
           actor: {
@@ -395,6 +397,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request's field '{field}' does not match the route's schema.",
         steps: {
           actor: {
@@ -415,6 +419,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 413,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request reaches {size} bytes, past the runner's limit of {limit} bytes.",
         steps: {
           actor: {
@@ -435,6 +441,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 404,
+        tolerable: false,
+        stops_batch: false,
         detail: "This runner serves no such route.",
         steps: {
           actor: {
@@ -455,6 +463,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 405,
+        tolerable: false,
+        stops_batch: false,
         detail: "This route does not accept the request's HTTP method.",
         steps: {
           actor: {
@@ -475,6 +485,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "This runtime does not accept the form the request's field '{field}' uses (reason: {reason}).",
         steps: {
           actor: {
@@ -495,6 +507,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request's idempotency key was already used with a different body.",
         steps: {
           actor: { kind: "change_input", detail: "Send this request with a new idempotency key." },
@@ -512,6 +526,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "An earlier request with the same idempotency key and the same body is still in flight.",
         steps: {
           actor: {
@@ -532,6 +548,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request under this idempotency key already ran, and its answer is not kept.",
         steps: {
           actor: {
@@ -552,6 +570,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method declares no pipe '{pipe}'.",
         steps: {
           actor: {
@@ -575,6 +595,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The pipe selection '{pipe}' matches several pipes: {candidates}.",
         steps: {
           actor: {
@@ -598,6 +620,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request selects no pipe, and the method gives no main pipe to start from.",
         steps: {
           actor: {
@@ -618,6 +642,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "This runner does not hold a file the request sends by hash.",
         steps: {
           actor: {
@@ -638,6 +664,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 401,
+        tolerable: false,
+        stops_batch: false,
         detail: "This route needs a credential, and the request carried none.",
         steps: {
           actor: {
@@ -658,6 +686,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 401,
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime refused the request's credential.",
         steps: {
           actor: {
@@ -675,6 +705,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 401,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request's credential has expired.",
         steps: {
           actor: {
@@ -692,6 +724,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 403,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request's identity lacks '{requirement}', which this operation needs.",
         steps: {
           actor: {
@@ -709,6 +743,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 429,
+        tolerable: false,
+        stops_batch: false,
         detail: "The account sent more than {limit} requests in {window} seconds.",
         steps: {
           actor: {
@@ -729,6 +765,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 429,
+        tolerable: true,
+        stops_batch: true,
         detail: "The account's quota '{quota}' is used up.",
         steps: {
           actor: {
@@ -749,6 +787,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request does not give the input '{input}', which the method requires.",
         steps: {
           actor: {
@@ -769,6 +809,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The request gives the input '{input}', which the method does not declare.",
         steps: {
           actor: {
@@ -789,6 +831,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The input '{input}' is given as '{provided}', but the method accepts '{expected}' there.",
         steps: {
           actor: {
@@ -813,6 +857,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The input '{input}' gives {provided_count} item or items, which does not fit the multiplicity the method declares ({expected}).",
         steps: {
           actor: {
@@ -838,6 +884,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The input '{input}' does not fit its concept's structure at '{field}'.",
         steps: {
           actor: {
@@ -858,6 +906,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The file of the input '{input}' cannot be read as '{file_type}' (reason: {reason}).",
         steps: {
           actor: {
@@ -882,6 +932,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' cannot take the file of the input '{input}', whose format is '{format}'.",
         steps: {
           actor: {
@@ -906,6 +958,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The input '{input}' reaches {size} {unit}, past the limit of {limit} {unit}.",
         steps: {
           actor: {
@@ -931,6 +985,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The input '{input}' refers to something that does not exist.",
         steps: {
           actor: {
@@ -951,6 +1007,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The URL of the input '{input}', on '{host}', did not answer or answered with an error.",
         steps: {
           actor: {
@@ -971,6 +1029,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method does not validate.",
         steps: {
           actor: {
@@ -991,6 +1051,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method does not parse ({finding}).",
         steps: {
           actor: {
@@ -1011,6 +1073,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The declaration at '{field_path}' breaks a rule of the language ({finding}).",
         steps: {
           actor: {
@@ -1031,6 +1095,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 404,
+        tolerable: false,
+        stops_batch: false,
         detail: "No method is found at '{method_ref}'.",
         steps: {
           actor: {
@@ -1051,6 +1117,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method address '{method_ref}' matches several methods: {candidates}.",
         steps: {
           actor: {
@@ -1074,6 +1142,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method '{method_ref}', or one of its dependencies, could not be fetched.",
         steps: {
           actor: {
@@ -1094,6 +1164,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method's package breaks a package rule (reason: {reason}).",
         steps: {
           actor: {
@@ -1118,6 +1190,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method depends on the {kind} '{name}', which is not available here (reason: {reason}).",
         steps: {
           actor: {
@@ -1142,6 +1216,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A file of the dependency '{package}' does not load ({finding}).",
         steps: {
           actor: {
@@ -1162,6 +1238,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The file reference '{file}' resolves to no file of the method's tree (reason: {reason}).",
         steps: {
           actor: {
@@ -1188,6 +1266,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method names the concept '{concept}', which no library declares.",
         steps: {
           actor: {
@@ -1211,6 +1291,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' names the pipe '{missing}', which does not exist.",
         steps: {
           actor: {
@@ -1235,6 +1317,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method calls the pipe '{pipe}' of '{package}', which does not export it.",
         steps: {
           actor: {
@@ -1255,15 +1339,17 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The reference '{ref}' matches several declarations: {candidates}.",
         steps: {
           actor: {
             kind: "change_method",
-            detail: "Qualify the reference '{ref}' so that it names one declaration, then validate the method again."
+            detail: "Make the reference '{ref}' name one declaration, then validate the method again."
           },
           other: {
             kind: "contact_owner",
-            detail: "Ask the method's owner to qualify the reference '{ref}'."
+            detail: "Ask the method's owner to make the reference '{ref}' name one declaration."
           }
         },
         params: {
@@ -1278,6 +1364,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The name '{name}' collides with another declaration (conflict: {conflict}).",
         steps: {
           actor: {
@@ -1301,6 +1389,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "These declarations form a cycle: {cycle}.",
         steps: {
           actor: {
@@ -1321,6 +1411,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The name '{name}' breaks the naming rules of a {identifier_kind}.",
         steps: {
           actor: {
@@ -1341,6 +1433,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' has no usable type (reason: {reason}).",
         steps: {
           actor: {
@@ -1365,6 +1459,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' differs from the signature it implements ({finding}).",
         steps: {
           actor: {
@@ -1385,6 +1481,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run reached pipe '{pipe}', a signature with no implementation.",
         steps: {
           actor: {
@@ -1405,6 +1503,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' reads names its inputs do not declare: {variables}.",
         steps: {
           actor: {
@@ -1428,6 +1528,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' declares inputs it never reads: {variables}.",
         steps: {
           actor: {
@@ -1451,15 +1553,17 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' declares the input '{input}' as '{declared}', which its use does not accept. It accepts: {expected}.",
         steps: {
           actor: {
             kind: "change_method",
-            detail: "Declare the input '{input}' of pipe '{pipe}' with a concept its use accepts, then validate the method again."
+            detail: "Declare the input '{input}' of pipe '{pipe}' with a concept and a multiplicity its use accepts, then validate the method again."
           },
           other: {
             kind: "contact_owner",
-            detail: "Ask the method's owner to declare the input '{input}' of pipe '{pipe}' with a concept its use accepts."
+            detail: "Ask the method's owner to declare the input '{input}' of pipe '{pipe}' with a concept and a multiplicity its use accepts."
           }
         },
         params: {
@@ -1476,6 +1580,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}', a {pipe_type}, declares its output as '{declared}', which does not fit. It accepts: {expected}.",
         steps: {
           actor: {
@@ -1501,6 +1607,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' declares its output with the multiplicity '{declared}', but its use expects '{expected}'.",
         steps: {
           actor: {
@@ -1525,6 +1633,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' reads '{variable_path}' in a shape its wiring does not give it ({finding}).",
         steps: {
           actor: {
@@ -1549,6 +1659,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "In pipe '{pipe}', the path '{path}' cannot follow '{segment}', which is not a field of the value before it.",
         steps: {
           actor: {
@@ -1574,6 +1686,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A binding step of pipe '{pipe}', at '{field_path}', is malformed.",
         steps: {
           actor: {
@@ -1594,6 +1708,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' carries a presence marker at '{field_path}', where the language does not allow one.",
         steps: {
           actor: {
@@ -1614,6 +1730,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "In pipe '{pipe}', the maybe-absent '{input}' reaches a place that needs a value (site: {site}).",
         steps: {
           actor: {
@@ -1636,7 +1754,8 @@ var init_registry_generated = __esm({
               "condition_output",
               "template",
               "parallel_branch",
-              "construct_field"
+              "construct_field",
+              "batch_result"
             ]
           }
         }
@@ -1648,6 +1767,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The template '{template}' of pipe '{pipe}' is invalid ({finding}).",
         steps: {
           actor: {
@@ -1672,6 +1793,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A template of pipe '{pipe}' reads names reserved to the runtime: {variables}.",
         steps: {
           actor: {
@@ -1695,6 +1818,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The function '{function}' of pipe '{pipe}' cannot be used ({finding}).",
         steps: {
           actor: {
@@ -1719,6 +1844,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The structure of the concept '{concept}' cannot be built ({finding}).",
         steps: {
           actor: {
@@ -1738,6 +1865,8 @@ var init_registry_generated = __esm({
         domain: "method",
         retry: "no",
         raised_as: "warning",
+        tolerable: false,
+        stops_batch: false,
         detail: "The choices at '{field_path}' hold a string option that is empty or repeated (reason: {reason}).",
         steps: {
           actor: {
@@ -1761,6 +1890,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The contract fact '{fact}' at '{field_path}' is invalid (reason: {reason}).",
         steps: {
           actor: {
@@ -1795,6 +1926,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The model setting '{field}' is invalid ({finding}).",
         steps: {
           actor: {
@@ -1815,6 +1948,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The dry run cannot mock the concept '{concept}', since no value satisfies its constraints.",
         steps: {
           actor: {
@@ -1835,6 +1970,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "A file of the method changed after the fix read it and before the fix wrote it.",
         steps: {
           actor: {
@@ -1854,6 +1991,8 @@ var init_registry_generated = __esm({
         domain: "method",
         retry: "no",
         raised_as: "warning",
+        tolerable: false,
+        stops_batch: false,
         detail: "The hint '{hint}' is not understood (reason: {reason}).",
         steps: {
           actor: { kind: "change_method", detail: "Correct or remove the hint '{hint}'." },
@@ -1893,6 +2032,8 @@ var init_registry_generated = __esm({
         domain: "method",
         retry: "no",
         raised_as: "warning",
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' checks whether '{input}' is present, and it always is.",
         steps: {
           actor: {
@@ -1912,6 +2053,8 @@ var init_registry_generated = __esm({
         domain: "method",
         retry: "no",
         raised_as: "warning",
+        tolerable: false,
+        stops_batch: false,
         detail: "The force marker on '{input}' in pipe '{pipe}' changes nothing.",
         steps: {
           actor: {
@@ -1932,6 +2075,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' produced an output of the multiplicity '{produced}', but its output '{output}' is declared '{declared}'.",
         steps: {
           actor: {
@@ -1957,6 +2102,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' produced an output that does not fit the concept '{output_concept}', at the fields {fields}.",
         steps: {
           actor: {
@@ -1981,6 +2128,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The function '{function}' of pipe '{pipe}' raised an error.",
         steps: {
           actor: {
@@ -2001,6 +2150,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The function '{function}' of pipe '{pipe}' ran past its limit of {timeout} seconds.",
         steps: {
           actor: {
@@ -2025,6 +2176,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A template of pipe '{pipe}' failed to render at '{variable}'.",
         steps: {
           actor: {
@@ -2045,6 +2198,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A template of pipe '{pipe}' passed its render budget in a {operation} operation (limit {limit}).",
         steps: {
           actor: {
@@ -2069,6 +2224,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The condition of pipe '{pipe}' rendered a value that no outcome maps.",
         steps: {
           actor: {
@@ -2089,6 +2246,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "Pipe '{pipe}' chose the outcome '{outcome}', which the method maps to a refusal of these inputs.",
         steps: {
           actor: {
@@ -2109,6 +2268,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The binding '{binding}' of pipe '{pipe}' could not follow '{segment}' in this run's value.",
         steps: {
           actor: {
@@ -2133,6 +2294,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' could not read '{variable}', which an earlier step should have produced.",
         steps: {
           actor: {
@@ -2153,6 +2316,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "Pipe '{pipe}' forces '{variable}' with '!', and it was absent in this run.",
         steps: {
           actor: {
@@ -2173,6 +2338,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The {part} of pipe '{pipe}' rendered empty from these inputs.",
         steps: {
           actor: {
@@ -2196,6 +2363,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The {part} of pipe '{pipe}' rendered {size} characters from these inputs, past the limit of {limit} characters of its model.",
         steps: {
           actor: {
@@ -2221,6 +2390,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run nested pipes deeper than the limit of {limit}.",
         steps: {
           actor: {
@@ -2241,6 +2412,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The method names the {model_type} model '{model}', which no catalog knows.",
         steps: {
           actor: {
@@ -2265,6 +2438,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 501,
+        tolerable: false,
+        stops_batch: false,
         detail: "The {model_type} model '{model}' exists, but this deployment does not serve it (reason: {reason}).",
         steps: {
           actor: {
@@ -2298,6 +2473,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The step names no {model_type} model, and the deployment names no default for that kind.",
         steps: {
           actor: {
@@ -2318,6 +2495,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The model '{model}' does not support {capability}, which the step needs.",
         steps: {
           actor: {
@@ -2338,6 +2517,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The prompt for the model '{model}' reaches {count} against a {limit} of {max}.",
         steps: {
           actor: {
@@ -2363,6 +2544,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' stopped at the step's cap of {max_tokens} tokens, after {output_tokens} tokens.",
         steps: {
           actor: {
@@ -2387,6 +2570,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' gave an answer that does not fit the concept '{concept}', after the runtime asked again.",
         steps: {
           actor: { kind: "retry", detail: "Run the method again, since another answer may fit." },
@@ -2401,6 +2586,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' left segment {segment} of the transcript without a speaker, though the step asks for speakers.",
         steps: {
           actor: {
@@ -2421,6 +2608,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' or its provider refused the request's content on policy grounds.",
         steps: {
           actor: {
@@ -2441,6 +2630,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: true,
+        stops_batch: false,
         detail: "The model '{model}' returned no result for the query built from the inputs.",
         steps: {
           actor: {
@@ -2461,6 +2652,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 429,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' is rate limiting this deployment's calls to the model '{model}'.",
         steps: {
           actor: { kind: "wait", detail: "Wait, then run the method again." },
@@ -2475,6 +2668,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' is unavailable.",
         steps: {
           actor: { kind: "retry", detail: "Run the method again, since the provider may be back." },
@@ -2489,6 +2684,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 504,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' did not answer in time.",
         steps: {
           actor: { kind: "retry", detail: "Run the method again." },
@@ -2503,6 +2700,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' failed with the HTTP status {status}.",
         steps: {
           actor: { kind: "retry", detail: "Run the method again." },
@@ -2517,6 +2716,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' gave an answer the runtime cannot use ({defect}).",
         steps: {
           actor: { kind: "retry", detail: "Run the method again." },
@@ -2534,6 +2735,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "The provider '{provider}' refused this deployment's credential.",
         steps: {
           actor: {
@@ -2551,6 +2754,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: true,
         detail: "This deployment's account with the provider '{provider}' is out of quota.",
         steps: {
           actor: {
@@ -2568,6 +2773,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 502,
+        tolerable: true,
+        stops_batch: false,
         detail: "A call to the model '{model}' of the provider '{provider}' failed after it was sent, so its work may exist and be billed.",
         steps: {
           actor: {
@@ -2588,6 +2795,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 404,
+        tolerable: false,
+        stops_batch: false,
         detail: "No run '{pipeline_run_id}' is visible to this caller.",
         steps: {
           actor: { kind: "change_input", detail: "Check the run id, then read the run again." },
@@ -2605,6 +2814,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' ended as '{run_status}', without success.",
         steps: {
           actor: {
@@ -2625,6 +2836,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' has not finished yet.",
         steps: {
           actor: { kind: "wait", detail: "Wait, then read the run's results again." },
@@ -2639,6 +2852,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run was cancelled by its caller before it ended.",
         steps: {
           actor: { kind: "retry", detail: "Start the run again if its result is still wanted." },
@@ -2653,6 +2868,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run did not end within the deployment's run limit of {timeout} seconds.",
         steps: {
           actor: {
@@ -2673,6 +2890,8 @@ var init_registry_generated = __esm({
         retry: "outcome_unknown",
         raised_as: "problem",
         status: 500,
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime lost track of the run '{pipeline_run_id}', and its outcome is unknown.",
         steps: {
           actor: {
@@ -2693,6 +2912,8 @@ var init_registry_generated = __esm({
         retry: "outcome_unknown",
         raised_as: "problem",
         status: 502,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' was sent on, and its answer was lost.",
         steps: {
           actor: {
@@ -2713,6 +2934,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' has already ended as '{run_status}', so it cannot be changed.",
         steps: {
           actor: { kind: "read_run", detail: "Read the run's final outcome rather than change it." },
@@ -2727,6 +2950,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' under this idempotency key ended as '{run_status}', and its answer was not kept.",
         steps: {
           actor: {
@@ -2747,6 +2972,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 404,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run '{pipeline_run_id}' completed, and its results were delivered with its answer rather than stored.",
         steps: {
           actor: {
@@ -2767,6 +2994,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 409,
+        tolerable: false,
+        stops_batch: false,
         detail: "The run was stopped before it ended (ended by: {ended_by}).",
         steps: {
           actor: {
@@ -2787,6 +3016,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The URL of the input '{input}' points at a {target_class} target, which a security rule forbids (reason: {reason}).",
         steps: {
           actor: {
@@ -2814,6 +3045,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' names a URL that points at a {target_class} target, which a security rule forbids (reason: {reason}).",
         steps: {
           actor: {
@@ -2841,6 +3074,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 502,
+        tolerable: false,
+        stops_batch: false,
         detail: "The provider '{provider}' returned a URL that points at a private address, and the runtime did not fetch it.",
         steps: {
           actor: { kind: "report", detail: "Report this to whoever runs the runtime." },
@@ -2855,6 +3090,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A path in the request could escape its root (rule: {rule}).",
         steps: {
           actor: {
@@ -2880,6 +3117,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "Pipe '{pipe}' names the path '{file}', which would open a file outside the method on the runtime's disk.",
         steps: {
           actor: {
@@ -2900,6 +3139,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "A template of pipe '{pipe}' reached for '{name}', which the template sandbox forbids.",
         steps: {
           actor: {
@@ -2920,6 +3161,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The schema of the concept '{concept}' carries extensions or imports the runtime refuses to execute.",
         steps: {
           actor: {
@@ -2940,6 +3183,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 422,
+        tolerable: false,
+        stops_batch: false,
         detail: "The content of the dependency '{dependency}' differs from the hash its lock pins.",
         steps: {
           actor: {
@@ -2960,6 +3205,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 500,
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime met an unexpected error.",
         steps: {
           actor: { kind: "report", detail: "Report this to whoever runs the runtime." },
@@ -2974,6 +3221,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 500,
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime is misconfigured, so it cannot serve this request.",
         steps: {
           actor: {
@@ -2991,6 +3240,8 @@ var init_registry_generated = __esm({
         retry: "yes",
         raised_as: "problem",
         status: 503,
+        tolerable: true,
+        stops_batch: false,
         detail: "The runtime, or a service it depends on, is unavailable.",
         steps: {
           actor: { kind: "retry", detail: "Send the request again after a while." },
@@ -3005,6 +3256,8 @@ var init_registry_generated = __esm({
         retry: "no",
         raised_as: "problem",
         status: 501,
+        tolerable: false,
+        stops_batch: false,
         detail: "This runtime lacks {capability}, which the request needs.",
         steps: {
           actor: { kind: "fix_configuration", detail: "Enable {capability} on this runtime." },
@@ -3021,6 +3274,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "yes",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The client could not connect to the runtime at {base_url}.",
         steps: {
           actor: {
@@ -3037,6 +3292,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "yes",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime did not answer within {seconds} seconds.",
         steps: {
           actor: { kind: "retry", detail: "Try the call again, or raise the client's time limit." },
@@ -3050,6 +3307,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The runtime answered with the HTTP status {status} and a body that is not a problem document the client can read.",
         steps: {
           actor: {
@@ -3066,6 +3325,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "outcome_unknown",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The connection was lost after a request that creates a run had left, so the run may exist.",
         steps: {
           actor: {
@@ -3085,6 +3346,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "outcome_unknown",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The client stopped following the run '{pipeline_run_id}', which may still be going.",
         steps: {
           actor: {
@@ -3104,6 +3367,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The client's setting '{setting}' is missing or unusable.",
         steps: {
           actor: {
@@ -3123,6 +3388,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The argument '{argument}' was refused before any request left (reason: {reason}).",
         steps: {
           actor: { kind: "change_input", detail: "Correct the argument '{argument}', then try again." },
@@ -3136,6 +3403,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The local file '{path}' cannot be read (reason: {reason}).",
         steps: {
           actor: {
@@ -3155,6 +3424,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The client could not write '{path}' (reason: {reason}).",
         steps: {
           actor: {
@@ -3174,6 +3445,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "'{path}' already holds something the client will not overwrite.",
         steps: {
           actor: {
@@ -3193,6 +3466,8 @@ var init_registry_generated = __esm({
         domain: "runtime",
         retry: "yes",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "Another process holds or changed '{path}', which this call read.",
         steps: {
           actor: { kind: "retry", detail: "Try again once the other process is done with '{path}'." },
@@ -3206,6 +3481,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The output field '{field}' does not match the generated type of the concept '{concept}'.",
         steps: {
           actor: {
@@ -3225,6 +3502,8 @@ var init_registry_generated = __esm({
         domain: "operator",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The client refused a download link the runtime's storage handed out (reason: {reason}).",
         steps: {
           actor: {
@@ -3241,6 +3520,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "A download passed the client's limit of {limit} bytes.",
         steps: {
           actor: {
@@ -3260,6 +3541,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "yes",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The caller stopped the call before it finished, and the call created nothing.",
         steps: {
           actor: { kind: "retry", detail: "Make the call again if its result is still wanted." },
@@ -3273,6 +3556,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The program '{tool}', which the client needs, is missing or cannot be started.",
         steps: {
           actor: {
@@ -3292,6 +3577,8 @@ var init_registry_generated = __esm({
         domain: "input",
         retry: "no",
         raised_as: "client",
+        tolerable: false,
+        stops_batch: false,
         detail: "The program '{tool}' is at version {version}, older than the client requires.",
         steps: {
           actor: { kind: "upgrade", detail: "Upgrade '{tool}', then try again." },
@@ -3307,7 +3594,7 @@ var init_registry_generated = __esm({
 var MTHDS_ERROR_REGISTRY_TARGET_VERSION;
 var init_registry_target = __esm({
   "node_modules/mthds/dist/problems/registry-target.js"() {
-    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "12.0.0";
+    MTHDS_ERROR_REGISTRY_TARGET_VERSION = "14.0.0";
   }
 });
 
@@ -3352,6 +3639,18 @@ function isCoreErrorCode(code) {
 }
 function registryEntry(code) {
   return isCoreErrorCode(code) ? CORE_REGISTRY[code] : void 0;
+}
+function isTolerableCode(code, extensionEntries = {}) {
+  const core = registryEntry(code);
+  if (core !== void 0)
+    return core.tolerable;
+  return Object.prototype.hasOwnProperty.call(extensionEntries, code) && extensionEntries[code]?.tolerable === true;
+}
+function isBatchStoppingCode(code, extensionEntries = {}) {
+  if (!isTolerableCode(code, extensionEntries))
+    return false;
+  const entry = registryEntry(code) ?? extensionEntries[code];
+  return entry?.stops_batch === true;
 }
 function codeFamily(code) {
   const last = code.lastIndexOf(".");
@@ -4054,6 +4353,49 @@ var init_models = __esm({
   }
 });
 
+// node_modules/mthds/dist/protocol/absence.js
+function isAbsenceDocument(value) {
+  return isObject(value) && value._absent === true;
+}
+function hasCommonMembers(value) {
+  return isObject(value) && typeof value.variable_name === "string" && typeof value.kind === "string" && typeof value.reason === "string";
+}
+function isKnownAbsence(absence) {
+  if (!hasCommonMembers(absence))
+    return false;
+  switch (absence.kind) {
+    case "declared_absent":
+    case "not_provided":
+    case "not_attempted":
+      return true;
+    case "skipped":
+      return hasCommonMembers(absence.upstream);
+    case "failed":
+      return isProblem(absence.problem);
+    default:
+      return false;
+  }
+}
+function firstAbsence(absence) {
+  let first = absence;
+  while (isKnownAbsence(first) && first.kind === "skipped")
+    first = first.upstream;
+  return first;
+}
+var ABSENCE_KINDS;
+var init_absence = __esm({
+  "node_modules/mthds/dist/protocol/absence.js"() {
+    init_read();
+    ABSENCE_KINDS = [
+      "declared_absent",
+      "skipped",
+      "not_provided",
+      "failed",
+      "not_attempted"
+    ];
+  }
+});
+
 // node_modules/mthds/dist/protocol/input_form.js
 var FIELD_KINDS, CONTRACT_FORMATS, AGGREGATES, OPTION_TONES;
 var init_input_form = __esm({
@@ -4088,8 +4430,8 @@ var init_input_form = __esm({
 });
 
 // node_modules/mthds/dist/protocol/intent_hints.js
-function isOneOf2(vocabulary, word) {
-  return vocabulary.includes(word);
+function isOneOf2(vocabulary, word2) {
+  return vocabulary.includes(word2);
 }
 function isHintKey(key) {
   return isOneOf2(HINT_KEYS, key);
@@ -4100,29 +4442,29 @@ function isValueHintKey(key) {
 function isPipeHintKey(key) {
   return isOneOf2(PIPE_HINT_KEYS, key);
 }
-function isIntentWord(word) {
-  return isOneOf2(INTENT_WORDS, word);
+function isIntentWord(word2) {
+  return isOneOf2(INTENT_WORDS, word2);
 }
-function intentWordAppliesTo(word, site) {
-  return isIntentWord(word) && INTENT_WORD_SITES[word].includes(site);
+function intentWordAppliesTo(word2, site) {
+  return isIntentWord(word2) && INTENT_WORD_SITES[word2].includes(site);
 }
-function isRoleWord(word) {
-  return isOneOf2(ROLE_WORDS, word);
+function isRoleWord(word2) {
+  return isOneOf2(ROLE_WORDS, word2);
 }
-function isPartWord(word) {
-  return isOneOf2(PART_WORDS, word);
+function isPartWord(word2) {
+  return isOneOf2(PART_WORDS, word2);
 }
-function isStageWord(word) {
-  return isOneOf2(STAGE_WORDS, word);
+function isStageWord(word2) {
+  return isOneOf2(STAGE_WORDS, word2);
 }
-function isTaskWord(word) {
-  return isOneOf2(TASK_WORDS, word);
+function isTaskWord(word2) {
+  return isOneOf2(TASK_WORDS, word2);
 }
-function isFocusWord(word) {
-  return isOneOf2(FOCUS_WORDS, word);
+function isFocusWord(word2) {
+  return isOneOf2(FOCUS_WORDS, word2);
 }
-function isStakesWord(word) {
-  return isOneOf2(STAKES_WORDS, word);
+function isStakesWord(word2) {
+  return isOneOf2(STAKES_WORDS, word2);
 }
 var HINT_KEYS, VALUE_HINT_KEYS, PIPE_HINT_KEYS, INTENT_WORDS, INTENT_SITE_CLASSES, INTENT_WORD_SITES, ROLE_WORDS, PART_WORDS, STAGE_WORDS, TASK_WORDS, FOCUS_WORDS, STAKES_WORDS;
 var init_intent_hints = __esm({
@@ -4492,7 +4834,9 @@ function formatSlotSignature(field2) {
 function multiplicitySuffix(field2) {
   switch (field2.kind) {
     case "list":
-      return field2.item_count === void 0 ? "[]" : `[${field2.item_count}]`;
+      if (field2.item_count !== void 0)
+        return `[${field2.item_count}]`;
+      return field2.optional_items === true ? "?[]" : "[]";
     case "text":
     case "prose":
     case "date":
@@ -4595,7 +4939,7 @@ function projectValue(node, name) {
     case "object":
       return Object.fromEntries(node.fields.map((member) => [member.name, projectValue(member, member.name)]));
     case "list":
-      return repeatElements(node.item_count, () => projectValue(node.item, `${name}_item`));
+      return [projectValue(node.item, `${name}_item`)];
     case "unknown":
       return {};
   }
@@ -4627,16 +4971,13 @@ function leafPlaceholder(node, name) {
       throw new InputsTemplateError(`Not a leaf kind: ${node.kind}`);
   }
 }
-function repeatElements(itemCount, projectElement) {
-  return Array.from({ length: itemCount ?? 1 }, () => projectElement());
-}
 function slotContent(node, name) {
   const contentKey = slotContentKey(node);
   if (contentKey !== null)
     return { [contentKey]: leafPlaceholder(node, contentKey) };
   switch (node.kind) {
     case "list":
-      return repeatElements(node.item_count, () => slotContent(node.item, `${name}_item`));
+      return [slotContent(node.item, `${name}_item`)];
     case "object":
     case "unknown":
     case "text":
@@ -4676,7 +5017,7 @@ function compactSlot(field2) {
   }
   switch (field2.kind) {
     case "list":
-      return repeatElements(field2.item_count, () => compactValue(field2.item, `${field2.name}_item`));
+      return [compactValue(field2.item, `${field2.name}_item`)];
     case "object":
     case "unknown":
     case "text":
@@ -4776,6 +5117,7 @@ var init_protocol = __esm({
     init_options();
     init_method_files();
     init_models();
+    init_absence();
     init_input_form();
     init_intent_hints();
     init_file_formats();
@@ -5948,7 +6290,7 @@ var init_secrets = __esm({
 var MTHDS_JS_VERSION;
 var init_version = __esm({
   "node_modules/mthds/dist/version.js"() {
-    MTHDS_JS_VERSION = "0.48.1";
+    MTHDS_JS_VERSION = "0.52.0";
   }
 });
 
@@ -6129,15 +6471,15 @@ function announcedTreeLimits(version) {
   const tree = limits === void 0 ? void 0 : objectMember(limits, "method_tree");
   if (tree === void 0)
     return {};
-  const read = (name) => {
+  const read2 = (name) => {
     const value = tree[name];
     return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : void 0;
   };
   return withoutUndefined({
-    maxFiles: read("max_files"),
-    maxFileBytes: read("max_file_bytes"),
-    maxTotalBytes: read("max_total_bytes"),
-    maxInlineBytes: read("max_inline_bytes")
+    maxFiles: read2("max_files"),
+    maxFileBytes: read2("max_file_bytes"),
+    maxTotalBytes: read2("max_total_bytes"),
+    maxInlineBytes: read2("max_inline_bytes")
   });
 }
 function listerLimitsOf(announced) {
@@ -6341,12 +6683,12 @@ function runRequestBody(options, files, extensions) {
     ...extensions
   };
 }
-async function readAll(tree, read) {
+async function readAll(tree, read2) {
   for (const file of tree.files) {
-    if (!read.has(file.path))
-      read.set(file.path, await tree.readFile(file.path));
+    if (!read2.has(file.path))
+      read2.set(file.path, await tree.readFile(file.path));
   }
-  return read;
+  return read2;
 }
 function inlineLimitError(weight, limit, measured) {
   return argumentInvalid("tree", "past_inline_limit", `The method's tree cannot be sent: this runner keeps no blob store, so a tree travels inline, and ${measured} ${weight} bytes, more than its inline limit max_inline_bytes of ${limit} bytes.`);
@@ -6785,16 +7127,16 @@ var init_client = __esm({
           let pauseMs = intervalMs;
           try {
             if (ended === void 0) {
-              const read = await this.readRunStatus(runId);
+              const read2 = await this.readRunStatus(runId);
               failingSince = void 0;
               lastFailure = void 0;
-              pauseMs = paceOf(read.retryAfterMs);
-              if (read.status !== lastStatus) {
-                lastStatus = read.status;
-                wait.onStatus?.(read.status);
+              pauseMs = paceOf(read2.retryAfterMs);
+              if (read2.status !== lastStatus) {
+                lastStatus = read2.status;
+                wait.onStatus?.(read2.status);
               }
-              if (TERMINAL_RUN_STATUSES.has(read.status))
-                ended = read.status;
+              if (TERMINAL_RUN_STATUSES.has(read2.status))
+                ended = read2.status;
             }
             if (ended !== void 0) {
               const results = await this.readRunResults(runId, ended);
@@ -6838,8 +7180,8 @@ var init_client = __esm({
       async readRunStatus(runId) {
         const route = this.route("GET", `runs/${encodeURIComponent(runId)}/status`, POLL_REQUEST_TIMEOUT_MS);
         const res = await this.send(route);
-        const run = this.readResult(route, res, isRunStatusRead);
-        return { status: run.status, retryAfterMs: (retryAfterSeconds(res.headers) ?? 0) * 1e3 };
+        const run2 = this.readResult(route, res, isRunStatusRead);
+        return { status: run2.status, retryAfterMs: (retryAfterSeconds(res.headers) ?? 0) * 1e3 };
       }
       /**
        * A run's results — `GET /v1/runs/{id}/results`, a hosted run route. A `202` and a
@@ -7120,10 +7462,10 @@ var init_client = __esm({
        * second request is no repeat of one whose outcome is unknown.
        */
       async postMethodRequest(route, method, body) {
-        const read = /* @__PURE__ */ new Map();
+        const read2 = /* @__PURE__ */ new Map();
         const send = async () => {
-          const prepared = await this.prepareRequestFiles(method, read);
-          return this.postWithBlobRetry(route, body(prepared.files), prepared, read);
+          const prepared = await this.prepareRequestFiles(method, read2);
+          return this.postWithBlobRetry(route, body(prepared.files), prepared, read2);
         };
         const res = await send();
         if (method.tree == null || !isMethodTreeTooLarge(res))
@@ -7132,9 +7474,9 @@ var init_client = __esm({
         return send();
       }
       /** The `files` a request carries: `tree` prepared, `files` as given, or none. */
-      async prepareRequestFiles(options, read) {
+      async prepareRequestFiles(options, read2) {
         if (options.tree != null)
-          return this.prepareTree(options.tree, read);
+          return this.prepareTree(options.tree, read2);
         return { files: options.files ?? void 0, byHashTree: void 0 };
       }
       /**
@@ -7143,15 +7485,15 @@ var init_client = __esm({
        * upload sends. When `/blobs/missing` answers `404`, the handshake that declared a
        * blob store is stale, so it is asked again and the tree prepared once more.
        */
-      async prepareTree(tree, read, retried = false) {
+      async prepareTree(tree, read2, retried = false) {
         const version = await this.handshake();
         const { maxInlineBytes } = announcedTreeLimits(version);
         if (!declaresBlobStore(version)) {
-          return { files: await this.inlineWithin(tree, read, maxInlineBytes), byHashTree: void 0 };
+          return { files: await this.inlineWithin(tree, read2, maxInlineBytes), byHashTree: void 0 };
         }
         const inlineLimit = Math.min(INLINE_TREE_MAX_BYTES, maxInlineBytes ?? Infinity);
         if (mightTravelInline(tree, inlineLimit)) {
-          const inline = inlineFilesOf(tree, await readAll(tree, read));
+          const inline = inlineFilesOf(tree, await readAll(tree, read2));
           if (inlineMapBytes(inline) <= inlineLimit) {
             return { files: inline, byHashTree: void 0 };
           }
@@ -7162,11 +7504,11 @@ var init_client = __esm({
         } catch (err) {
           if (!retried && err instanceof ApiResponseError2 && err.status === 404) {
             this.forgetHandshake();
-            return this.prepareTree(tree, read, true);
+            return this.prepareTree(tree, read2, true);
           }
           throw err;
         }
-        await this.uploadMissing(tree, answer.missing, read);
+        await this.uploadMissing(tree, answer.missing, read2);
         return { files: hashMethodFiles(tree), byHashTree: tree };
       }
       /**
@@ -7175,11 +7517,11 @@ var init_client = __esm({
        * at least that much, then the encoded map, so a tree the runner would refuse is
        * refused here, naming the limit, without being sent.
        */
-      async inlineWithin(tree, read, maxInlineBytes) {
+      async inlineWithin(tree, read2, maxInlineBytes) {
         if (maxInlineBytes !== void 0 && treeTotalSize(tree) > maxInlineBytes) {
           throw inlineLimitError(treeTotalSize(tree), maxInlineBytes, "its files alone weigh");
         }
-        const inline = inlineFilesOf(tree, await readAll(tree, read));
+        const inline = inlineFilesOf(tree, await readAll(tree, read2));
         if (maxInlineBytes !== void 0) {
           const weight = inlineMapBytes(inline);
           if (weight > maxInlineBytes) {
@@ -7192,7 +7534,7 @@ var init_client = __esm({
        * Upload each missing blob from the tree's bytes, a few at a time, stopping at the
        * first failure. A blob the tree does not hold is refused before anything is sent.
        */
-      async uploadMissing(tree, missing, read) {
+      async uploadMissing(tree, missing, read2) {
         const byBlob = fileByBlob(tree);
         const stranger = missing.find((blob) => !byBlob.has(blob.sha256));
         if (stranger !== void 0) {
@@ -7200,7 +7542,7 @@ var init_client = __esm({
         }
         await forEachConcurrently(missing, BLOB_UPLOAD_CONCURRENCY, async (blob, signal) => {
           const file = byBlob.get(blob.sha256);
-          const bytes = read.get(file.path) ?? await tree.readFile(file.path);
+          const bytes = read2.get(file.path) ?? await tree.readFile(file.path);
           await this.uploadBlob(blob, bytes, { signal });
         });
       }
@@ -7210,7 +7552,7 @@ var init_client = __esm({
        * holds, such as a blob dropped since the check, the client asks where to upload them, uploads
        * them and sends the same request once more, which the refusal left uncreated.
        */
-      async postWithBlobRetry(route, body, prepared, read) {
+      async postWithBlobRetry(route, body, prepared, read2) {
         const res = await this.send(route, { body });
         const byHashTree = prepared.byHashTree;
         if (res.status !== 422 || byHashTree === void 0)
@@ -7225,7 +7567,7 @@ var init_client = __esm({
         const answer = await this.findMissingBlobs({
           blobs: files.map((file) => ({ sha256: file.sha256, size: file.size }))
         });
-        await this.uploadMissing(byHashTree, answer.missing, read);
+        await this.uploadMissing(byHashTree, answer.missing, read2);
         return this.send(route, { body });
       }
       // ── Pipe I/O (Pipelex API extension — `POST /v1/pipe-io`) ─────────
@@ -9284,372 +9626,383 @@ var init_file_reading = __esm({
 });
 
 // node_modules/mthds/dist/method-tree/gitignore.js
-function isGlobSpecial(byte) {
-  return byte === STAR || byte === QUESTION || byte === OPEN_BRACKET || byte === BACKSLASH;
+function addMember(low, high) {
+  const known = read(reaches, low);
+  if (known === 0)
+    firsts.push(low);
+  reaches[low] = Math.max(known, high + 1);
 }
-function inClass(className, byte) {
-  const isUpper = byte >= 65 && byte <= 90;
-  const isLower = byte >= 97 && byte <= 122;
-  const isDigit2 = byte >= 48 && byte <= 57;
-  const isAlpha = isUpper || isLower;
-  const isSpace = byte === 32 || byte >= 9 && byte <= 13;
-  const isControl2 = byte < 32 || byte === 127;
-  const isPrint = byte >= 32 && byte < 127;
-  switch (className) {
-    case "alnum":
-      return isAlpha || isDigit2;
-    case "alpha":
-      return isAlpha;
-    case "blank":
-      return byte === 32 || byte === 9;
-    case "cntrl":
-      return isControl2;
-    case "digit":
-      return isDigit2;
-    case "graph":
-      return isPrint && byte !== 32;
-    case "lower":
-      return isLower;
-    case "print":
-      return isPrint;
-    case "punct":
-      return isPrint && byte !== 32 && !isAlpha && !isDigit2;
-    case "space":
-      return isSpace;
-    case "upper":
-      return isUpper;
-    case "xdigit":
-      return isDigit2 || byte >= 65 && byte <= 70 || byte >= 97 && byte <= 102;
-    default:
-      return void 0;
-  }
-}
-function doWild(pattern, patternStart, text, textStart, pathname) {
-  const at = (bytes, index) => index < bytes.length ? bytes[index] : 0;
-  let p = patternStart;
-  let t = textStart;
-  for (; at(pattern, p) !== 0; t += 1, p += 1) {
-    let pCh = at(pattern, p);
-    let tCh = at(text, t);
-    if (tCh === 0 && pCh !== STAR)
-      return WM_ABORT_ALL;
-    switch (pCh) {
-      case BACKSLASH:
-        p += 1;
-        pCh = at(pattern, p);
-        if (tCh !== pCh)
-          return WM_NOMATCH;
-        continue;
-      case QUESTION:
-        if (pathname && tCh === SLASH)
-          return WM_NOMATCH;
-        continue;
-      case STAR: {
-        let matchSlash;
-        p += 1;
-        if (at(pattern, p) === STAR) {
-          const prevP = p;
-          while (at(pattern, ++p) === STAR) {
-          }
-          if (!pathname) {
-            matchSlash = true;
-          } else if ((prevP - patternStart < 2 || at(pattern, prevP - 2) === SLASH) && (at(pattern, p) === 0 || at(pattern, p) === SLASH || at(pattern, p) === BACKSLASH && at(pattern, p + 1) === SLASH)) {
-            if (at(pattern, p) === SLASH && doWild(pattern, p + 1, text, t, pathname) === WM_MATCH) {
-              return WM_MATCH;
-            }
-            matchSlash = true;
-          } else {
-            matchSlash = false;
-          }
-        } else {
-          matchSlash = !pathname;
+function compile(glob, pathname, head, code, origin, sets) {
+  const at = (k) => byteAt(glob, k);
+  let n = origin;
+  let segmentStart = head ? -1 : 0;
+  let need = 0;
+  let slash = -1;
+  let slashes = 0;
+  let spans = false;
+  let low = 0;
+  let high = 255;
+  let close = 0;
+  let i = 0;
+  while (i < glob.length) {
+    const c = at(i++);
+    if (segmentStart < 0 && (c === 42 || c === 63 || c === 91 || c === 92)) {
+      segmentStart = i - 1;
+    }
+    if (c === 42) {
+      const start = i - 1;
+      while (at(i) === 42)
+        i++;
+      const after = at(i);
+      const wholeSegment = pathname && i - start > 1 && (start === segmentStart || at(start - 1) === 47) && (after === END || after === 47 || after === 92 && at(i + 1) === 47);
+      if (wholeSegment && after === 47) {
+        if (read(code, n - 3) === FORK) {
+          i++;
+          continue;
         }
-        if (at(pattern, p) === 0) {
-          if (!matchSlash && text.indexOf(SLASH, t) !== -1)
-            return WM_ABORT_TO_STARSTAR;
-          return WM_MATCH;
-        } else if (!matchSlash && at(pattern, p) === SLASH) {
-          const slash = text.indexOf(SLASH, t);
-          if (slash === -1)
-            return WM_ABORT_ALL;
-          t = slash;
+        code[n++] = FORK;
+        need--;
+      }
+      spans ||= wholeSegment || !pathname;
+      code[n++] = wholeSegment || !pathname ? SPAN : -5 - slash;
+      continue;
+    }
+    need++;
+    let step = c;
+    if (c === 92) {
+      if (i === glob.length)
+        return void 0;
+      step = at(i++);
+    } else if (c === 63)
+      step = 257;
+    else if (c === 91) {
+      for (const low2 of firsts)
+        reaches[low2] = 0;
+      firsts.length = 0;
+      const negate = at(i) === 33 || at(i) === 94;
+      if (negate)
+        i++;
+      for (let first2 = true; ; first2 = false) {
+        let low2 = at(i++);
+        if (low2 === END)
+          return void 0;
+        if (low2 === 93 && !first2)
           break;
-        }
-        for (; ; ) {
-          if (tCh === 0)
-            break;
-          if (!isGlobSpecial(at(pattern, p))) {
-            const literal = at(pattern, p);
-            while ((tCh = at(text, t)) !== 0 && (matchSlash || tCh !== SLASH)) {
-              if (tCh === literal)
-                break;
-              t += 1;
+        if (low2 === 91 && at(i) === 58) {
+          if (close >= 0 && close <= i)
+            close = glob.indexOf(93, i + 1);
+          if (close > i + 1 && at(close - 1) === 58) {
+            const ranges = CLASSES.get(nameDecoder.decode(glob.subarray(i + 1, close - 1)));
+            if (ranges === void 0)
+              return void 0;
+            for (let r = 0; r < ranges.length; r += 2) {
+              addMember(ranges.charCodeAt(r), ranges.charCodeAt(r + 1));
             }
-            if (tCh !== literal)
-              return matchSlash ? WM_ABORT_ALL : WM_ABORT_TO_STARSTAR;
+            i = close + 1;
+            continue;
           }
-          const matched = doWild(pattern, p, text, t, pathname);
-          if (matched !== WM_NOMATCH) {
-            if (!matchSlash || matched !== WM_ABORT_TO_STARSTAR)
-              return matched;
-          } else if (!matchSlash && tCh === SLASH) {
-            return WM_ABORT_TO_STARSTAR;
-          }
-          t += 1;
-          tCh = at(text, t);
         }
-        return WM_ABORT_ALL;
+        if (low2 === 92)
+          low2 = at(i++);
+        let high2 = low2;
+        if (at(i) === 45 && at(i + 1) !== 93) {
+          high2 = at(i + 1);
+          i += 2;
+          if (high2 === 92)
+            high2 = at(i++);
+        }
+        if (low2 === END || high2 === END)
+          return void 0;
+        addMember(low2, Math.max(low2, high2));
       }
-      case OPEN_BRACKET: {
-        p += 1;
-        pCh = at(pattern, p);
-        if (pCh === CARET)
-          pCh = EXCLAMATION;
-        const negated = pCh === EXCLAMATION;
-        if (negated) {
-          p += 1;
-          pCh = at(pattern, p);
-        }
-        let prevCh = 0;
-        let matched = false;
-        do {
-          if (pCh === 0)
-            return WM_ABORT_ALL;
-          if (pCh === BACKSLASH) {
-            p += 1;
-            pCh = at(pattern, p);
-            if (pCh === 0)
-              return WM_ABORT_ALL;
-            if (tCh === pCh)
-              matched = true;
-          } else if (pCh === HYPHEN && prevCh !== 0 && at(pattern, p + 1) !== 0 && at(pattern, p + 1) !== CLOSE_BRACKET) {
-            p += 1;
-            pCh = at(pattern, p);
-            if (pCh === BACKSLASH) {
-              p += 1;
-              pCh = at(pattern, p);
-              if (pCh === 0)
-                return WM_ABORT_ALL;
-            }
-            if (tCh <= pCh && tCh >= prevCh)
-              matched = true;
-            pCh = 0;
-          } else if (pCh === OPEN_BRACKET && at(pattern, p + 1) === COLON) {
-            const classStart = p + 2;
-            p = classStart;
-            while ((pCh = at(pattern, p)) !== 0 && pCh !== CLOSE_BRACKET)
-              p += 1;
-            if (pCh === 0)
-              return WM_ABORT_ALL;
-            const classLength = p - classStart - 1;
-            if (classLength < 0 || at(pattern, p - 1) !== COLON) {
-              p = classStart - 2;
-              pCh = OPEN_BRACKET;
-              if (tCh === pCh)
-                matched = true;
-            } else {
-              const className = asciiDecoder.decode(pattern.subarray(classStart, classStart + classLength));
-              const member = inClass(className, tCh);
-              if (member === void 0)
-                return WM_ABORT_ALL;
-              if (member)
-                matched = true;
-              pCh = 0;
-            }
-          } else if (tCh === pCh) {
-            matched = true;
-          }
-          prevCh = pCh;
-          p += 1;
-          pCh = at(pattern, p);
-        } while (pCh !== CLOSE_BRACKET);
-        if (matched === negated || pathname && tCh === SLASH)
-          return WM_NOMATCH;
-        continue;
+      const record = sets.length;
+      sets.push(-2);
+      for (const low2 of firsts.sort((a, b) => a - b)) {
+        const high2 = read(reaches, low2) - 1;
+        const last2 = sets.length - 1;
+        if (low2 > get(sets, last2) + 1)
+          sets.push(low2, high2);
+        else
+          sets[last2] = Math.max(get(sets, last2), high2);
       }
-      default:
-        if (tCh !== pCh)
-          return WM_NOMATCH;
-        continue;
+      sets[record] = ~((sets.length - record - 1) / 2);
+      step = 256 + 2 * record + (negate ? 1 : 0);
     }
-  }
-  return t < text.length && text[t] !== 0 ? WM_NOMATCH : WM_MATCH;
-}
-function wildmatch(pattern, text, pathname) {
-  return doWild(pattern, 0, text, 0, pathname) === WM_MATCH;
-}
-function trimTrailingSpaces(line) {
-  let lastSpace = -1;
-  for (let index = 0; index < line.length; index += 1) {
-    const byte = line[index];
-    if (byte === SPACE) {
-      if (lastSpace === -1)
-        lastSpace = index;
-    } else if (byte === BACKSLASH) {
-      index += 1;
-      if (index >= line.length)
-        return line;
-      lastSpace = -1;
-    } else {
-      lastSpace = -1;
+    if (step === 47) {
+      slash = n - origin;
+      slashes++;
     }
+    let first = step;
+    let last = step;
+    if (step > 255) {
+      const record = step - 256 >> 1;
+      first = get(sets, record + 1);
+      last = get(sets, record + 2 * ~get(sets, record));
+    }
+    if (last - first < high - low && (step < 256 || step % 2 === 0) && read(code, n - 2) !== FORK) {
+      low = first;
+      high = last;
+    }
+    code[n++] = step;
   }
-  return lastSpace === -1 ? line : line.subarray(0, lastSpace);
-}
-function simpleLength(bytes) {
-  let length = 0;
-  while (length < bytes.length && !isGlobSpecial(bytes[length]))
-    length += 1;
-  return length;
-}
-function parsePattern(line, base, source) {
-  let bytes = line;
-  let negative = false;
-  if (bytes[0] === EXCLAMATION) {
-    negative = true;
-    bytes = bytes.subarray(1);
-  }
-  const endsWith = bytes[0] === STAR && simpleLength(bytes.subarray(1)) === bytes.length - 1;
-  let mustBeDirectory = false;
-  if (bytes.length > 0 && bytes[bytes.length - 1] === SLASH) {
-    bytes = bytes.subarray(0, bytes.length - 1);
-    mustBeDirectory = true;
-  }
-  if (bytes.length === 0)
-    return null;
-  const noDirectory = !bytes.includes(SLASH);
-  const noWildcardLength = Math.min(simpleLength(bytes), bytes.length);
   return {
-    pattern: bytes,
-    noWildcardLength,
-    negative,
-    mustBeDirectory,
-    noDirectory,
-    endsWith,
-    base,
-    source
+    end: n,
+    need,
+    slashes: spans ? -1 : slashes,
+    key: low | high << 8
   };
 }
-function nfcBytes(text) {
-  return encoder2.encode(text.normalize("NFC"));
-}
-function parseGitignore(text, base, source) {
-  const baseBytes = typeof base === "string" ? nfcBytes(base) : base;
-  const bytes = nfcBytes(text);
-  const patterns = [];
-  let start = 0;
-  const buffer = bytes.length > 0 && bytes[bytes.length - 1] !== LINE_FEED ? Uint8Array.from([...bytes, LINE_FEED]) : bytes;
-  for (let index = 0; index < buffer.length; index += 1) {
-    if (buffer[index] !== LINE_FEED)
-      continue;
-    if (index !== start && buffer[start] !== HASH) {
-      const end = index > start && buffer[index - 1] === CARRIAGE_RETURN ? index - 1 : index;
-      const pattern = parsePattern(trimTrailingSpaces(buffer.subarray(start, end)), baseBytes, source);
-      if (pattern !== null)
-        patterns.push(pattern);
-    }
-    start = index + 1;
-  }
-  return { patterns };
-}
-function parseExcludePatterns(entries) {
-  return parseGitignore(entries.map((entry) => `${entry}
-`).join(""), "", "package_exclude");
-}
-function bytesEqual(left, leftStart, right, rightStart, length) {
-  for (let index = 0; index < length; index += 1) {
-    if (left[leftStart + index] !== right[rightStart + index])
-      return false;
-  }
-  return true;
-}
-function matchBasename(basename5, pattern) {
-  const { pattern: bytes, noWildcardLength } = pattern;
-  if (noWildcardLength === bytes.length) {
-    return bytes.length === basename5.length && bytesEqual(bytes, 0, basename5, 0, bytes.length);
-  }
-  if (pattern.endsWith) {
-    const suffixLength = bytes.length - 1;
-    return suffixLength <= basename5.length && bytesEqual(bytes, 1, basename5, basename5.length - suffixLength, suffixLength);
-  }
-  return wildmatch(bytes, basename5, false);
-}
-function matchPathname(pathname, pattern) {
-  let bytes = pattern.pattern;
-  let prefix = pattern.noWildcardLength;
-  if (bytes[0] === SLASH) {
-    bytes = bytes.subarray(1);
-    prefix -= 1;
-  }
-  const base = pattern.base;
-  const baseLength = base.length;
-  if (pathname.length < baseLength + 1 || baseLength > 0 && pathname[baseLength] !== SLASH || !bytesEqual(pathname, 0, base, 0, baseLength)) {
+function accepts(sets, step, byte, pathname) {
+  if (step < 256)
+    return step === byte;
+  if (pathname && byte === 47)
     return false;
-  }
-  let name = baseLength > 0 ? pathname.subarray(baseLength + 1) : pathname;
-  if (prefix > 0) {
-    if (prefix > name.length)
-      return false;
-    if (!bytesEqual(bytes, 0, name, 0, prefix))
-      return false;
-    bytes = bytes.subarray(prefix);
-    name = name.subarray(prefix);
-    if (bytes.length === 0 && name.length === 0)
-      return true;
-  }
-  return wildmatch(bytes, name, true);
-}
-function lastMatchingPattern(list, pathname, basename5, isDirectory2) {
-  for (let index = list.patterns.length - 1; index >= 0; index -= 1) {
-    const pattern = list.patterns[index];
-    if (pattern.mustBeDirectory && !isDirectory2)
-      continue;
-    if (pattern.noDirectory) {
-      if (matchBasename(basename5, pattern))
-        return pattern;
-      continue;
+  const record = step - 256 >> 1;
+  let below = 0;
+  for (let size = ~read(sets, record); size > 0; ) {
+    const half = size >> 1;
+    if (read(sets, record + 1 + 2 * (below + half)) > byte)
+      size = half;
+    else {
+      below += half + 1;
+      size -= half + 1;
     }
-    if (matchPathname(pathname, pattern))
-      return pattern;
   }
-  return null;
+  const inside = byte <= read(sets, record + 2 * below);
+  return inside !== ((step & 1) === 1);
 }
-function excludingSource(gitignoreLists, manifestList, pathname, basename5, isDirectory2) {
-  for (let index = gitignoreLists.length - 1; index >= 0; index -= 1) {
-    const matched = lastMatchingPattern(gitignoreLists[index], pathname, basename5, isDirectory2);
-    if (matched !== null)
-      return matched.negative ? null : matched.source;
+function reach(steps, into, count, from) {
+  for (let p = from, end = from; p <= end; p++) {
+    const step = read(steps, p);
+    if (step < END) {
+      while (count > 0 && read(into, count - 1) > -5 - step)
+        count--;
+      end = Math.max(end, p + (step === FORK ? 3 : 1));
+    }
+    into[count++] = p;
   }
-  if (manifestList !== null) {
-    const matched = lastMatchingPattern(manifestList, pathname, basename5, isDirectory2);
-    if (matched !== null)
-      return matched.negative ? null : matched.source;
-  }
-  return null;
+  return count;
 }
-var SLASH, BACKSLASH, STAR, QUESTION, OPEN_BRACKET, CLOSE_BRACKET, EXCLAMATION, CARET, HYPHEN, COLON, SPACE, HASH, CARRIAGE_RETURN, LINE_FEED, encoder2, asciiDecoder, WM_MATCH, WM_NOMATCH, WM_ABORT_ALL, WM_ABORT_TO_STARSTAR;
+function run(code, at, end, sets, text, pathname) {
+  let size = text.length;
+  while (read(code, end - 1) >= 0 && read(code, end - 3) !== FORK) {
+    const step = read(code, --end);
+    if (!accepts(sets, step, byteAt(text, --size), pathname))
+      return false;
+  }
+  const head = text.subarray(0, size);
+  let j = at - 1;
+  const needed = () => {
+    do
+      j++;
+    while (j < end && (read(code, j) < 0 || read(code, j - 2) === FORK));
+    return j < end ? read(code, j) : END;
+  };
+  let want = needed();
+  for (const byte of head) {
+    if (want === byte || want > 255)
+      want = needed();
+  }
+  if (want !== END)
+    return false;
+  const steps = code.subarray(at, end);
+  const length = steps.length;
+  const small = length < 64;
+  let live = small ? shortLive : new Int32Array(length + 1);
+  let next = small ? shortNext : new Int32Array(length + 1);
+  let count = reach(steps, live, 0, 0);
+  for (const byte of head) {
+    let added = 0;
+    for (let k = 0; k < count; k++) {
+      const p = read(live, k);
+      const step = read(steps, p);
+      if (step === SPAN || step < SPAN && byte !== 47) {
+        added = reach(steps, next, added, p);
+      } else if (step >= 0 && accepts(sets, step, byte, pathname)) {
+        added = reach(steps, next, added, p + 1);
+      }
+    }
+    if (added === 0)
+      return false;
+    const spent = live;
+    live = next;
+    next = spent;
+    count = added;
+  }
+  return read(live, count - 1) === length;
+}
+function survey(name) {
+  present.fill(0);
+  for (const byte of name) {
+    present[byte >> 5] = word(byte >> 5) | 1 << (byte & 31);
+    present[8] = word(8) | 1 << (byte >> 5);
+  }
+}
+function occurs(low, high) {
+  const lowWord = low >> 5;
+  const highWord = high >> 5;
+  const first = word(lowWord) & -1 << (low & 31);
+  const last = word(highWord) & -1 >>> 31 - (high & 31);
+  const between = word(8) & (1 << highWord) - (2 << lowWord);
+  return lowWord === highWord ? (first & last) !== 0 : (first | last | between) !== 0;
+}
+function readLine(line, number, list) {
+  let text = line.endsWith("\r") ? line.slice(0, -1) : line;
+  const nul = text.indexOf("\0");
+  if (nul >= 0)
+    text = text.slice(0, nul);
+  let keep = text.length;
+  while (text.endsWith(" ", keep))
+    keep--;
+  let escapes = keep;
+  while (text.endsWith("\\", escapes))
+    escapes--;
+  text = text.slice(0, keep + (keep - escapes) % 2);
+  if (text === "" || text.startsWith("#"))
+    return;
+  const negative = text.startsWith("!");
+  if (negative)
+    text = text.slice(1);
+  const dirOnly = text.endsWith("/");
+  if (dirOnly)
+    text = text.slice(0, -1);
+  if (text === "")
+    return;
+  const anchored = text.includes("/");
+  text = (anchored && text.startsWith("/") ? text.slice(1) : text).normalize("NFC");
+  const identity = (dirOnly ? "d" : "f") + (anchored ? "a" : "n") + text;
+  if (list.added.has(identity))
+    return;
+  list.added.add(identity);
+  const { sets, table, size } = list;
+  const glob = encoder2.encode(text);
+  if (list.code.length <= size + glob.length) {
+    const grown = new Int32Array(2 * (size + glob.length) + 1).fill(END);
+    grown.set(list.code);
+    list.code = grown;
+  }
+  const setsBefore = sets.length;
+  const compiled = compile(glob, true, true, list.code, size, sets);
+  if (compiled === void 0) {
+    sets.length = setsBefore;
+    list.code.fill(END, size, size + glob.length);
+    return;
+  }
+  list.size = compiled.end + 1;
+  table.push(size, compiled.need, compiled.key | (dirOnly ? 1 << 28 : 0) | (anchored ? 1 << 29 : 0), number * 2 + (negative ? 1 : 0), anchored ? compiled.slashes : -1);
+}
+var END, FORK, SPAN, CLASSES, encoder2, nameDecoder, get, read, byteAt, reaches, firsts, shortLive, shortNext, present, word, PatternList;
 var init_gitignore = __esm({
   "node_modules/mthds/dist/method-tree/gitignore.js"() {
-    SLASH = 47;
-    BACKSLASH = 92;
-    STAR = 42;
-    QUESTION = 63;
-    OPEN_BRACKET = 91;
-    CLOSE_BRACKET = 93;
-    EXCLAMATION = 33;
-    CARET = 94;
-    HYPHEN = 45;
-    COLON = 58;
-    SPACE = 32;
-    HASH = 35;
-    CARRIAGE_RETURN = 13;
-    LINE_FEED = 10;
+    END = -1;
+    FORK = -2;
+    SPAN = -3;
+    CLASSES = new Map(Object.entries({
+      alnum: "09AZaz",
+      alpha: "AZaz",
+      blank: "		  ",
+      cntrl: "\0\x7F\x7F",
+      digit: "09",
+      graph: "!~",
+      lower: "az",
+      print: " ~",
+      punct: "!/:@[`{~",
+      space: "	\n\r\r  ",
+      upper: "AZ",
+      xdigit: "09AFaf"
+    }));
     encoder2 = new TextEncoder();
-    asciiDecoder = new TextDecoder();
-    WM_MATCH = 0;
-    WM_NOMATCH = 1;
-    WM_ABORT_ALL = -1;
-    WM_ABORT_TO_STARSTAR = -2;
+    nameDecoder = new TextDecoder("utf-8", { ignoreBOM: true });
+    get = (array, k) => array[k] ?? END;
+    read = (array, k) => array[k] ?? END;
+    byteAt = (bytes, k) => bytes[k] ?? END;
+    reaches = new Int32Array(256);
+    firsts = [];
+    shortLive = new Int32Array(64);
+    shortNext = new Int32Array(64);
+    present = new Int32Array(9);
+    word = (k) => read(present, k);
+    PatternList = class _PatternList {
+      base;
+      code;
+      sets;
+      table;
+      constructor(base, code, sets, table) {
+        this.base = base;
+        this.code = code;
+        this.sets = sets;
+        this.table = table;
+      }
+      /**
+       * The patterns of a `.gitignore` file, read from its bytes, or `undefined`
+       * when the bytes, once one leading byte order mark is set aside, are not
+       * well-formed UTF-8.
+       */
+      static fromBytes(data, base) {
+        let text;
+        try {
+          text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+        } catch {
+          return void 0;
+        }
+        return _PatternList.fromEntries(text.split("\n"), base);
+      }
+      /**
+       * The patterns of a manifest's `[package] exclude` entries, each entry read
+       * as one line of an excludes file, with no byte order mark set aside.
+       */
+      static fromEntries(entries, base) {
+        const list = {
+          code: new Int32Array(3).fill(END),
+          size: 3,
+          sets: [-1],
+          table: [],
+          added: /* @__PURE__ */ new Set()
+        };
+        [...entries].reverse().forEach((entry, k) => {
+          readLine(entry, entries.length - k, list);
+        });
+        const { code, size, sets, table } = list;
+        table.push(size);
+        return new _PatternList(base, code.slice(0, size), new Int32Array(sets), new Int32Array(table));
+      }
+      /**
+       * The last pattern of this list, in source order, that matches `treePath`,
+       * a path from the tree's root lying strictly below `base`, or `undefined`
+       * when none does or the path is not below `base`. `isDir` says whether the
+       * path names a directory. Only this one path is judged, not its parents.
+       */
+      lastMatch(treePath, isDir) {
+        const { base, table } = this;
+        const field2 = (k) => read(table, k);
+        if (base !== "" && !treePath.startsWith(base + "/"))
+          return void 0;
+        const path2 = encoder2.encode(base === "" ? treePath : treePath.slice(base.length + 1));
+        const start = path2.lastIndexOf(47) + 1;
+        const name = path2.subarray(start);
+        let surveyed = false;
+        const nameHolds = (key) => {
+          if (!surveyed)
+            survey(name);
+          surveyed = true;
+          return occurs(key & 255, key >> 8 & 255);
+        };
+        let slashes = 0;
+        for (const byte of path2)
+          if (byte === 47)
+            slashes++;
+        for (let r = 0; r < table.length - 1; r += 5) {
+          const key = field2(r + 2);
+          const anchored = (key & 1 << 29) !== 0;
+          const from = anchored ? 0 : start;
+          if ((isDir || (key & 1 << 28) === 0) && path2.length - from >= field2(r + 1) && (field2(r + 4) < 0 || field2(r + 4) === slashes) && (anchored || nameHolds(key)) && run(this.code, field2(r), field2(r + 5) - 1, this.sets, anchored ? path2 : name, true)) {
+            const line = field2(r + 3);
+            return Object.freeze({ negative: (line & 1) === 1, line: line >> 1 });
+          }
+        }
+        return void 0;
+      }
+    };
   }
 });
 
@@ -10090,7 +10443,6 @@ async function readEntries(absolute, displayPath) {
       name,
       rawName,
       validUtf8,
-      matchBytes: validUtf8 ? Buffer.from(name, "utf8") : nameBytes,
       kind: entryKindOf(dirent)
     };
   }).sort((left, right) => Buffer.compare(left.nameBytes, right.nameBytes));
@@ -10130,14 +10482,20 @@ async function readGitignore(directory, root) {
   } catch (err) {
     throw new MethodTreeError("not_listable", `Cannot read '${path2}' under ${root}: ${describeIoError(err)}`, { names: [path2] });
   }
-  const body = bytes.subarray(0, 3).equals(UTF8_BOM) ? bytes.subarray(3) : bytes;
-  let text;
-  try {
-    text = strictUtf84.decode(body);
-  } catch {
+  const patterns = PatternList.fromBytes(bytes, directory.path);
+  if (patterns === void 0) {
     throw new MethodTreeError("gitignore_not_utf8", `The file '${path2}' under ${root} is not UTF-8; a .gitignore file of a method tree is read as UTF-8, so re-save it in that encoding.`, { names: [path2] });
   }
-  return parseGitignore(text, directory.matchPath, "gitignore");
+  return patterns;
+}
+function patternExclusion(gitignoreLists, manifestPatterns, path2, isDirectory2) {
+  for (let index = gitignoreLists.length - 1; index >= 0; index -= 1) {
+    const matched2 = gitignoreLists[index].lastMatch(path2, isDirectory2);
+    if (matched2 !== void 0)
+      return matched2.negative ? null : "gitignore";
+  }
+  const matched = manifestPatterns?.lastMatch(path2, isDirectory2);
+  return matched === void 0 || matched.negative ? null : "package_exclude";
 }
 async function walk(listing, directory) {
   const ownPatterns = await readGitignore(directory, listing.root);
@@ -10159,7 +10517,6 @@ async function walk(listing, directory) {
     const path2 = joinPath(directory.path, entry.name);
     const rawPath = joinPath(directory.rawPath, entry.rawName);
     const absolute = Buffer.concat([directory.absolute, SEPARATOR, entry.nameBytes]);
-    const matchPath = directory.matchPath.length === 0 ? entry.matchBytes : Buffer.concat([directory.matchPath, SLASH2, entry.matchBytes]);
     const isDirectory2 = entry.kind === "directory";
     let rule = null;
     let children = null;
@@ -10170,7 +10527,7 @@ async function walk(listing, directory) {
     } else if (isRunInputsFile(entry.rawName, entry.kind)) {
       rule = "run_inputs";
     } else {
-      const patternRule = excludingSource(gitignoreLists, listing.manifestPatterns, matchPath, entry.matchBytes, isDirectory2);
+      const patternRule = patternExclusion(gitignoreLists, listing.manifestPatterns, path2, isDirectory2);
       if (isDirectory2) {
         const displayPath = `${listing.root}${sep2}${rawPath}`;
         children = patternRule === null ? await readEntries(absolute, displayPath) : await tryReadEntries(absolute, displayPath);
@@ -10198,7 +10555,6 @@ async function walk(listing, directory) {
           absolute,
           path: path2,
           rawPath,
-          matchPath,
           invalidName: directory.invalidName || !entry.validUtf8,
           gitignoreLists,
           entries: children
@@ -10231,7 +10587,7 @@ async function readManifestPatterns(root) {
   if (!Array.isArray(exclude) || !exclude.every((pattern) => typeof pattern === "string" && isValidExcludePattern(pattern))) {
     throw new MethodTreeError("manifest_invalid", `[package] exclude in ${manifestPath} must be an array of patterns, each a string without a line break.`, { names: [MANIFEST_NAME] });
   }
-  return parseExcludePatterns(exclude);
+  return PatternList.fromEntries(exclude, "");
 }
 function exclusionCovering(exclusions, treePath) {
   for (const prefix of ["", ...directoriesOf(treePath), treePath]) {
@@ -10329,7 +10685,6 @@ async function listMethodTree(handedOver, options = {}) {
       absolute: rootAbsolute,
       path: "",
       rawPath: "",
-      matchPath: Buffer.alloc(0),
       invalidName: false,
       gitignoreLists: [],
       entries: rootEntries
@@ -10375,7 +10730,7 @@ async function listMethodTree(handedOver, options = {}) {
     exclusions: listing.exclusions
   });
 }
-var UTF8_BOM, SEPARATOR, SLASH2, strictUtf84, lenientUtf8, Listing;
+var SEPARATOR, strictUtf84, lenientUtf8, Listing;
 var init_lister = __esm({
   "node_modules/mthds/dist/method-tree/lister.js"() {
     init_dist();
@@ -10387,9 +10742,7 @@ var init_lister = __esm({
     init_membership();
     init_tree_path();
     init_tree();
-    UTF8_BOM = Buffer.from([239, 187, 191]);
     SEPARATOR = Buffer.from(sep2);
-    SLASH2 = Buffer.from("/");
     strictUtf84 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
     lenientUtf8 = new TextDecoder("utf-8", { ignoreBOM: true });
     Listing = class {
@@ -10909,7 +11262,7 @@ function tableIn(parent, key) {
 }
 function outcomeOrderReader(content) {
   let renamed;
-  const read = () => {
+  const read2 = () => {
     try {
       const { text, prefix } = withIndexKeysRenamed(content);
       return { pipes: tableIn(parse(text), "pipe"), prefix };
@@ -10920,7 +11273,7 @@ function outcomeOrderReader(content) {
   return (pipeCode, keys) => {
     if (keys.length < 2 || !keys.some((key) => INDEX_LIKE.test(key)))
       return [...keys];
-    renamed ??= read();
+    renamed ??= read2();
     const { pipes, prefix } = renamed;
     const code = INDEX_LIKE.test(pipeCode) ? `${prefix}${pipeCode}` : pipeCode;
     const outcomes = tableIn(tableIn(pipes, code), "outcomes");
@@ -10956,9 +11309,9 @@ function readHints(raw) {
   const hints = {};
   if (!isPlainObject2(raw))
     return hints;
-  for (const [key, word] of Object.entries(raw)) {
-    if (typeof word === "string")
-      hints[key] = word;
+  for (const [key, word2] of Object.entries(raw)) {
+    if (typeof word2 === "string")
+      hints[key] = word2;
   }
   return hints;
 }
@@ -10968,12 +11321,12 @@ function parseConceptRef(raw) {
   const match = CONCEPT_REF.exec(raw.trim());
   if (!match)
     return null;
-  const [, alias, domain, code, multiplicity] = match;
+  const [, alias, domain, code, count, listWithGaps] = match;
   return {
     alias: alias ?? null,
     domain: domain ?? null,
     code,
-    multiplicity: multiplicity === void 0 ? null : multiplicity === "" ? true : Number.parseInt(multiplicity, 10)
+    multiplicity: listWithGaps !== void 0 || count === "" ? true : count === void 0 ? null : Number.parseInt(count, 10)
   };
 }
 function resolveConcept(parts, domain, declared) {
@@ -11220,7 +11573,7 @@ function readMethodDecls(bundles, diagnostics) {
   const domains = /* @__PURE__ */ new Map();
   let firstDomain = null;
   const mainPipeDeclarations = [];
-  const read = [];
+  const read2 = [];
   bundles.forEach((text, index) => {
     const name = bundleName(text, index);
     let root;
@@ -11253,7 +11606,7 @@ function readMethodDecls(bundles, diagnostics) {
       return;
     }
     firstDomain ??= domain;
-    read.push({ domain, pipeCodes: new Set(Object.keys(root.pipe ?? {})) });
+    read2.push({ domain, pipeCodes: new Set(Object.keys(root.pipe ?? {})) });
     const declaredPipe = str(root.main_pipe);
     if (declaredPipe !== null)
       mainPipeDeclarations.push({ ref: declaredPipe, domain });
@@ -11295,7 +11648,7 @@ function readMethodDecls(bundles, diagnostics) {
       }
     }
   });
-  return { domains, firstDomain, mainPipeDeclarations, bundles: read };
+  return { domains, firstDomain, mainPipeDeclarations, bundles: read2 };
 }
 var NATIVE_DOMAIN, NATIVE_CODES, CONCEPT_REF, BINDING_PATH, PLAIN_NAME, SIGNATURE_KEYS;
 var init_bundles = __esm({
@@ -11325,7 +11678,7 @@ var init_bundles = __esm({
       "Anything",
       "Composite"
     ]);
-    CONCEPT_REF = /^(?:([a-z][a-z0-9_]*)->)?(?:([A-Za-z0-9_][A-Za-z0-9_.]*)\.)?([A-Za-z0-9_]+)(?:\[(\d*)\])?([?!])?$/;
+    CONCEPT_REF = /^(?:([a-z][a-z0-9_]*)->)?(?:([A-Za-z0-9_][A-Za-z0-9_.]*)\.)?([A-Za-z0-9_]+)(?:\[(\d*)\]|(\?\[\])|\?\??|!)?$/;
     BINDING_PATH = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/;
     PLAIN_NAME = /^[a-z][a-z0-9_]*$/;
     SIGNATURE_KEYS = /* @__PURE__ */ new Set([
@@ -11608,8 +11961,8 @@ var init_concepts = __esm({
         if (ref === null || this.reachesAnyNative(ref))
           return [];
         return this.fields(ref).filter((fieldDecl) => {
-          const word = this.fieldHints(fieldDecl)[key];
-          return word !== void 0 && words.includes(word);
+          const word2 = this.fieldHints(fieldDecl)[key];
+          return word2 !== void 0 && words.includes(word2);
         }).map((fieldDecl) => fieldDecl.name);
       }
       /** Whether a concept holds a `part`: one of its fields has it, effective. */
@@ -11620,10 +11973,10 @@ var init_concepts = __esm({
        * Whether a concept holds an `intent`: one of its fields has it, effective, or the concept
        * declares it, directly or along its refinement chain, and the word applies to the concept.
        */
-      holdsIntent(ref, word) {
-        if (this.fieldsWithHint(ref, "intent", word).length > 0)
+      holdsIntent(ref, word2) {
+        if (this.fieldsWithHint(ref, "intent", word2).length > 0)
           return true;
-        return this.hints(ref).intent === word && this.intentApplies(word, this.conceptClasses(ref));
+        return this.hints(ref).intent === word2 && this.intentApplies(word2, this.conceptClasses(ref));
       }
       /** A structure of the method's own: a concept outside the native domain that reaches no native concept and has at least one field. */
       isStructure(ref) {
@@ -11664,13 +12017,13 @@ var init_concepts = __esm({
           return this.conceptClasses(fieldDecl.conceptRef);
         return /* @__PURE__ */ new Set();
       }
-      intentApplies(word, classes) {
-        return [...classes].some((siteClass) => intentWordAppliesTo(word, siteClass));
+      intentApplies(word2, classes) {
+        return [...classes].some((siteClass) => intentWordAppliesTo(word2, siteClass));
       }
       /** Whether a `part` applies to a field, judged against the field itself, never a list field's item. */
-      partApplies(word, fieldDecl) {
+      partApplies(word2, fieldDecl) {
         const classes = this.fieldClasses(fieldDecl, false);
-        switch (word) {
+        switch (word2) {
           case "title":
           case "summary":
             return classes.has("text");
@@ -11723,7 +12076,7 @@ var init_concepts = __esm({
 var DEFAULT_READINGS_STANDARD_VERSION, VALUE_STANDINGS, STAGE_RULES, TASK_RULES, FOCUS_RULES, STAKES_RULES, ROLE_RULES, STANDING_RULES, THREAD_RULES, READING_RULES;
 var init_rules = __esm({
   "node_modules/mthds/dist/readings/rules.js"() {
-    DEFAULT_READINGS_STANDARD_VERSION = "13.0.0";
+    DEFAULT_READINGS_STANDARD_VERSION = "14.0.0";
     VALUE_STANDINGS = ["deliverable", "finding", "working"];
     STAGE_RULES = {
       "stage.binding-step": { value: "support", when: "The site is a binding step" },
@@ -11889,8 +12242,8 @@ function encodeOutcomeKey(key) {
   return encoded;
 }
 function namesRoutedOn(pipe) {
-  const read = pipe.expressionField === "expression_template" ? [...pipe.expression.matchAll(TEMPLATE_BLOCK)].map((block) => block[1] ?? block[2] ?? "").join(" ") : pipe.expression;
-  return new Set(read.replace(STRING_LITERAL, " ").match(ROOT_NAME) ?? []);
+  const read2 = pipe.expressionField === "expression_template" ? [...pipe.expression.matchAll(TEMPLATE_BLOCK)].map((block) => block[1] ?? block[2] ?? "").join(" ") : pipe.expression;
+  return new Set(read2.replace(STRING_LITERAL, " ").match(ROOT_NAME) ?? []);
 }
 function resolvePipeRef(decls, ref, domain) {
   if (ref.includes("->"))
@@ -12295,15 +12648,16 @@ var init_walk = __esm({
         return { output: combined, eachOutputs };
       }
       condition(site, pipe, scope, resultName) {
+        const linksBefore = this.links.length;
         const conditionScope = new Map(scope);
         const eachOutputs = [];
         if (pipe.aliasFromExpression !== null) {
           const alias = pipe.aliasFromExpression;
           const address = this.mint(`${site.path}:alias:${alias}`, alias, "native.Text", site.path, "alias");
           const routed = namesRoutedOn(pipe);
-          for (const read of site.reads) {
-            if (routed.has(read.name))
-              this.links.push({ kind: "condition_alias", from: read.address, to: address });
+          for (const read2 of site.reads) {
+            if (routed.has(read2.name))
+              this.links.push({ kind: "condition_alias", from: read2.address, to: address });
           }
           conditionScope.set(alias, { address });
           eachOutputs.push([alias, address]);
@@ -12345,11 +12699,16 @@ var init_walk = __esm({
         const shared2 = this.mint(`${site.path}:${name}`, name, pipe.output?.concept ?? null, null, kind);
         for (const output of outputs)
           if (output.startsWith(`${site.path}/`))
-            this.rename(output, shared2);
+            this.rename(output, shared2, site, linksBefore);
         site.writes = [shared2];
         return { output: shared2, eachOutputs };
       }
-      rename(from, to) {
+      /**
+       * Put the value `to` in place of `from`, an output made below the condition `site`. Only the
+       * sites from the condition down, and the links added since its walk began at `linksBefore`, can
+       * hold that output, so no others are read: a method of many conditions costs one pass.
+       */
+      rename(from, to, site, linksBefore) {
         const makers = this.values.get(from)?.makers ?? [];
         const target = this.values.get(to);
         if (target) {
@@ -12357,15 +12716,22 @@ var init_walk = __esm({
             if (!target.makers.includes(maker))
               target.makers.push(maker);
         }
-        for (const site of this.sites.values()) {
-          for (const read of site.reads)
-            if (read.address === from)
-              read.address = to;
-          site.writes = site.writes.map((address) => address === from ? to : address);
-          if (site.dottedRoot === from)
-            site.dottedRoot = to;
+        const pending = [site];
+        for (let holder = pending.pop(); holder !== void 0; holder = pending.pop()) {
+          for (const read2 of holder.reads)
+            if (read2.address === from)
+              read2.address = to;
+          holder.writes = holder.writes.map((address) => address === from ? to : address);
+          if (holder.dottedRoot === from)
+            holder.dottedRoot = to;
+          for (const path2 of holder.children) {
+            const child = this.sites.get(path2);
+            if (child !== void 0)
+              pending.push(child);
+          }
         }
-        for (const link of this.links) {
+        for (let index = linksBefore; index < this.links.length; index += 1) {
+          const link = this.links[index];
           if (link.from === from)
             link.from = to;
           if (link.to === from)
@@ -12417,8 +12783,8 @@ var init_walk = __esm({
 });
 
 // node_modules/mthds/dist/readings/readings.js
-function inVocabulary(words, word) {
-  return typeof word === "string" && words.includes(word);
+function inVocabulary(words, word2) {
+  return typeof word2 === "string" && words.includes(word2);
 }
 function routedPath(text, field2) {
   if (field2 === "expression") {
@@ -12676,13 +13042,13 @@ var init_readings = __esm({
         const declared = [...this.declaredInputs];
         const fileInputs = declared.filter(([, slot]) => this.concepts.isFileValued(slot.concept)).map(([name]) => name);
         const inputs = declared.map(([name, slot], index) => {
-          const address = root.reads.find((read) => read.name === name)?.address ?? `input:${name}`;
+          const address = root.reads.find((read2) => read2.name === name)?.address ?? `input:${name}`;
           const slotStates = Object.hasOwn(slot.hints, "role");
-          const word = slotStates ? slot.hints.role : this.concepts.hints(slot.concept).role;
+          const word2 = slotStates ? slot.hints.role : this.concepts.hints(slot.concept).role;
           let role;
-          if (inVocabulary(ROLE_WORDS, word)) {
-            role = slotStates ? statedBy(word, this.mainRef) : {
-              value: word,
+          if (inVocabulary(ROLE_WORDS, word2)) {
+            role = slotStates ? statedBy(word2, this.mainRef) : {
+              value: word2,
               source: {
                 from: "stated",
                 concept: this.concepts.hintSource(slot.concept, "role") ?? void 0
@@ -12708,14 +13074,14 @@ var init_readings = __esm({
         for (const site of this.sites) {
           if (site.pipeType === "PipeCondition" && site.pipe) {
             const routed = namesRoutedOn(site.pipe);
-            for (const read of site.reads)
-              if (routed.has(read.name))
-                add(read.address, site.path);
+            for (const read2 of site.reads)
+              if (routed.has(read2.name))
+                add(read2.address, site.path);
           } else if (site.dottedRoot !== null) {
             add(site.dottedRoot, site.path);
           } else if (_Reader.isOperator(site)) {
-            for (const read of site.reads)
-              add(read.address, site.path);
+            for (const read2 of site.reads)
+              add(read2.address, site.path);
           }
         }
         return readers;
@@ -12754,8 +13120,8 @@ var init_readings = __esm({
         this.sites.forEach((site, index) => {
           if (!_Reader.isOperator(site) || site.writes.length === 0)
             return;
-          for (const read of site.reads)
-            _Reader.addTrigger(triggers, read.address, index);
+          for (const read2 of site.reads)
+            _Reader.addTrigger(triggers, read2.address, index);
         });
         this.walk.links.forEach((link, index) => _Reader.addTrigger(triggers, link.from, this.sites.length + index));
         const scheduled = /* @__PURE__ */ new Set();
@@ -12827,8 +13193,8 @@ var init_readings = __esm({
         const seeds = [...this.walk.root?.writes ?? []];
         for (const site of this.sites) {
           if (site.pipeType === "PipeDocGen")
-            for (const read of site.reads)
-              seeds.push(read.address);
+            for (const read2 of site.reads)
+              seeds.push(read2.address);
         }
         const derivedFrom = /* @__PURE__ */ new Map();
         for (const link of this.walk.links)
@@ -12837,8 +13203,8 @@ var init_readings = __esm({
           if (!_Reader.isOperator(site))
             continue;
           for (const address of site.writes)
-            for (const read of site.reads)
-              _Reader.addEdge(derivedFrom, address, read.address);
+            for (const read2 of site.reads)
+              _Reader.addEdge(derivedFrom, address, read2.address);
         }
         return _Reader.closure(seeds, derivedFrom);
       }
@@ -12857,8 +13223,8 @@ var init_readings = __esm({
           const pipe = site.pipe;
           const pipeRef = pipe ? `${pipe.domain}.${pipe.code}` : null;
           const own = this.derive(site, {
-            readsReference: site.reads.some((read) => {
-              const role = roleOf.get(read.address);
+            readsReference: site.reads.some((read2) => {
+              const role = roleOf.get(read2.address);
               return role === "reference" || role === "setting";
             }),
             makesMainOutput: site.writes.some((address) => mainOutputs.has(address)),
@@ -12875,9 +13241,9 @@ var init_readings = __esm({
             task: pipeRef && inVocabulary(TASK_WORDS, hints.task) ? statedBy(hints.task, pipeRef) : own.task,
             focus: pipeRef && inVocabulary(FOCUS_WORDS, hints.focus) ? statedBy(hints.focus, pipeRef) : focusOf(stage.value),
             stakes: pipeRef && inVocabulary(STAKES_WORDS, hints.stakes) ? statedBy(hints.stakes, pipeRef) : derived(null, "stakes.unstated"),
-            reads: site.reads.map((read) => read.address),
+            reads: site.reads.map((read2) => read2.address),
             writes: [...site.writes],
-            onThread: site.reads.some((read) => thread.has(read.address))
+            onThread: site.reads.some((read2) => thread.has(read2.address))
           };
         }
         for (const site of [...this.sites].reverse()) {
@@ -13025,6 +13391,7 @@ var init_readings2 = __esm({
 // node_modules/mthds/dist/index.js
 var dist_exports = {};
 __export(dist_exports, {
+  ABSENCE_KINDS: () => ABSENCE_KINDS,
   AGGREGATES: () => AGGREGATES,
   AUDIO_FILE_FORMATS: () => AUDIO_FILE_FORMATS,
   ApiResponseError: () => ApiResponseError2,
@@ -13133,6 +13500,7 @@ __export(dist_exports, {
   fileClassTakesFormat: () => fileClassTakesFormat,
   fileFormatOfMediaType: () => fileFormatOfMediaType,
   findManifestDirectory: () => findManifestDirectory,
+  firstAbsence: () => firstAbsence,
   fixSafety: () => fixSafety,
   formatItem: () => formatItem,
   formatLocation: () => formatLocation,
@@ -13142,7 +13510,9 @@ __export(dist_exports, {
   hasMethodSource: () => hasMethodSource,
   inlineFileEntry: () => inlineFileEntry,
   intentWordAppliesTo: () => intentWordAppliesTo,
+  isAbsenceDocument: () => isAbsenceDocument,
   isApplicableFix: () => isApplicableFix,
+  isBatchStoppingCode: () => isBatchStoppingCode,
   isCoreErrorCode: () => isCoreErrorCode,
   isExcludedName: () => isExcludedName,
   isFileFormat: () => isFileFormat,
@@ -13150,6 +13520,7 @@ __export(dist_exports, {
   isFocusWord: () => isFocusWord,
   isHintKey: () => isHintKey,
   isIntentWord: () => isIntentWord,
+  isKnownAbsence: () => isKnownAbsence,
   isKnownFixOp: () => isKnownFixOp,
   isPartWord: () => isPartWord,
   isPipeHintKey: () => isPipeHintKey,
@@ -13160,6 +13531,7 @@ __export(dist_exports, {
   isStageWord: () => isStageWord,
   isStakesWord: () => isStakesWord,
   isTaskWord: () => isTaskWord,
+  isTolerableCode: () => isTolerableCode,
   isTreePath: () => isTreePath,
   isValidExcludePattern: () => isValidExcludePattern,
   isValueHintKey: () => isValueHintKey,
@@ -13934,17 +14306,17 @@ function innermost(spans, offset) {
   return holder;
 }
 function linesAsRead(lines, quoting) {
-  const read = [];
+  const read2 = [];
   for (const line of lines) {
     const asRead = lineAsRead(line, quoting);
     if (asRead === LOST) {
       return [];
     }
     if (asRead !== null) {
-      read.push(asRead);
+      read2.push(asRead);
     }
   }
-  return read;
+  return read2;
 }
 var LOST = /* @__PURE__ */ Symbol("lost");
 var EXPANSION_START = /[\w{(@*#?$!-]/;
@@ -13955,7 +14327,7 @@ function lineAsRead(line, quoting) {
   }
   const initial = quoting === "single-quoted" ? "single" : quoting === "double-quoted" ? "double" : "heredoc";
   let state = initial;
-  let read = "";
+  let read2 = "";
   let known = true;
   for (let index = 0; index < line.length; index++) {
     const char = line[index];
@@ -13964,7 +14336,7 @@ function lineAsRead(line, quoting) {
       if (char === "'") {
         state = "unquoted";
       } else {
-        read += char;
+        read2 += char;
       }
     } else if (char === "\\") {
       if (next === void 0) {
@@ -13972,20 +14344,20 @@ function lineAsRead(line, quoting) {
       }
       const escapable = state === "double" ? '$`"\\' : state === "heredoc" ? "$`\\" : next;
       if (escapable.includes(next)) {
-        read += next;
+        read2 += next;
         index++;
       } else {
-        read += char;
+        read2 += char;
       }
     } else if (char === "`" || char === "$" && next !== void 0 && EXPANSION_START.test(next)) {
       known = false;
     } else if (state === "heredoc") {
-      read += char;
+      read2 += char;
     } else if (state === "double") {
       if (char === '"') {
         state = "unquoted";
       } else {
-        read += char;
+        read2 += char;
       }
     } else if (char === "'") {
       state = "single";
@@ -13994,13 +14366,13 @@ function lineAsRead(line, quoting) {
     } else if (UNQUOTED_BREAK.test(char)) {
       return LOST;
     } else {
-      read += char;
+      read2 += char;
     }
   }
   if (state !== initial) {
     return LOST;
   }
-  return known ? read : null;
+  return known ? read2 : null;
 }
 var Unparsed = class extends Error {
 };
@@ -14384,11 +14756,11 @@ var ScriptParser = class {
       substitutions: []
     };
   }
-  readReserved(word) {
-    if (!this.atReservedWord(word)) {
+  readReserved(word2) {
+    if (!this.atReservedWord(word2)) {
       throw new Unparsed();
     }
-    this.pos += word.length;
+    this.pos += word2.length;
   }
   atRedirection() {
     return /^(?:\d*[<>]|&>)/.test(this.src.slice(this.pos, this.pos + 24));
@@ -14458,13 +14830,13 @@ var ScriptParser = class {
     }
   }
   readWord() {
-    const word = bareWord(this.pos, this.pos);
+    const word2 = bareWord(this.pos, this.pos);
     while (!this.atEnd()) {
       const char = this.src[this.pos];
       if (WORD_BREAKS.has(char)) {
-        if (char === "(" && /^[A-Za-z_][A-Za-z0-9_]*\+?=$/.test(this.src.slice(word.start, this.pos))) {
+        if (char === "(" && /^[A-Za-z_][A-Za-z0-9_]*\+?=$/.test(this.src.slice(word2.start, this.pos))) {
           this.skipArrayValue();
-          word.expands = true;
+          word2.expands = true;
           continue;
         }
         break;
@@ -14473,42 +14845,42 @@ var ScriptParser = class {
         const escaped = this.src[this.pos + 1];
         this.pos = Math.min(this.pos + 2, this.src.length);
         if (escaped !== "\n") {
-          word.quoted = true;
-          word.value += escaped ?? "";
+          word2.quoted = true;
+          word2.value += escaped ?? "";
         }
       } else if (char === "'") {
         const close = this.src.indexOf("'", this.pos + 1);
         if (close === -1) {
           throw new Unparsed();
         }
-        word.value += this.src.slice(this.pos + 1, close);
-        word.quoted = true;
+        word2.value += this.src.slice(this.pos + 1, close);
+        word2.quoted = true;
         this.quoted.push({ start: this.pos, end: close + 1, quoting: "single-quoted" });
         this.pos = close + 1;
       } else if (char === '"') {
-        this.readDoubleQuoted(word);
+        this.readDoubleQuoted(word2);
       } else if (char === "$") {
-        this.readDollar(word, false);
+        this.readDollar(word2, false);
       } else if (char === "`") {
         this.skipBackticks();
-        word.expands = true;
+        word2.expands = true;
       } else {
         if ("*?[{}".includes(char)) {
-          word.pattern = true;
+          word2.pattern = true;
         }
-        if ((char === "~" || char === "=") && this.pos === word.start) {
-          word.expandsHome = true;
+        if ((char === "~" || char === "=") && this.pos === word2.start) {
+          word2.expandsHome = true;
         }
-        word.value += char;
+        word2.value += char;
         this.pos++;
       }
     }
-    word.end = this.pos;
-    word.assignment = ASSIGNMENT_PREFIX.test(this.src.slice(word.start, word.end));
-    return word;
+    word2.end = this.pos;
+    word2.assignment = ASSIGNMENT_PREFIX.test(this.src.slice(word2.start, word2.end));
+    return word2;
   }
-  readDoubleQuoted(word) {
-    word.quoted = true;
+  readDoubleQuoted(word2) {
+    word2.quoted = true;
     const start = this.pos;
     this.pos++;
     for (; ; ) {
@@ -14526,27 +14898,27 @@ var ScriptParser = class {
         if (escaped === "\n") {
           this.pos += 2;
         } else if (escaped !== void 0 && '$`"\\'.includes(escaped)) {
-          word.value += escaped;
+          word2.value += escaped;
           this.pos += 2;
         } else {
-          word.value += char;
+          word2.value += char;
           this.pos++;
         }
       } else if (char === "$") {
-        this.readDollar(word, true);
+        this.readDollar(word2, true);
       } else if (char === "`") {
         this.skipBackticks();
-        word.expands = true;
+        word2.expands = true;
       } else {
-        word.value += char;
+        word2.value += char;
         this.pos++;
       }
     }
   }
   /** A `$` construct: `$'…'`, `$"…"`, `$(( … ))`, `$( … )`, `${ … }`, or a parameter. */
-  readDollar(word, inDoubleQuotes) {
+  readDollar(word2, inDoubleQuotes) {
     const next = this.src[this.pos + 1];
-    word.expands = true;
+    word2.expands = true;
     if (next === "'" && !inDoubleQuotes) {
       this.pos += 2;
       for (; ; ) {
@@ -14558,29 +14930,29 @@ var ScriptParser = class {
         if (char === "'") {
           break;
         }
-        word.value += char;
+        word2.value += char;
       }
-      word.quoted = true;
+      word2.quoted = true;
     } else if (next === '"' && !inDoubleQuotes) {
       this.pos++;
-      this.readDoubleQuoted(word);
+      this.readDoubleQuoted(word2);
     } else if (next === "(" && this.src[this.pos + 2] === "(") {
       this.pos += 3;
       this.skipArithmetic();
     } else if (next === "(") {
       this.pos += 2;
-      word.substitutions.push(this.parseList([")"]));
+      word2.substitutions.push(this.parseList([")"]));
       this.pos++;
     } else if (next === "{") {
       this.pos += 2;
-      this.skipParameterExpansion(word);
+      this.skipParameterExpansion(word2);
     } else {
-      word.value += "$";
+      word2.value += "$";
       this.pos++;
     }
   }
   /** Past the closing `}` of a `${ … }`, collecting the substitutions inside it. */
-  skipParameterExpansion(word) {
+  skipParameterExpansion(word2) {
     for (; ; ) {
       if (this.atEnd()) {
         throw new Unparsed();
@@ -14601,11 +14973,11 @@ var ScriptParser = class {
       } else if (char === '"') {
         const inner = bareWord(this.pos, this.pos);
         this.readDoubleQuoted(inner);
-        word.substitutions.push(...inner.substitutions);
+        word2.substitutions.push(...inner.substitutions);
       } else if (char === "$") {
         const inner = bareWord(this.pos, this.pos);
         this.readDollar(inner, true);
-        word.substitutions.push(...inner.substitutions);
+        word2.substitutions.push(...inner.substitutions);
       } else if (char === "`") {
         this.skipBackticks();
       } else {
@@ -14735,13 +15107,13 @@ function bareWord(start, end) {
     substitutions: []
   };
 }
-function isReservedWord(word, reserved) {
-  return !word.quoted && !word.expands && reserved.has(word.value);
+function isReservedWord(word2, reserved) {
+  return !word2.quoted && !word2.expands && reserved.has(word2.value);
 }
-function addWord(command, word) {
-  command.words.push(word);
-  command.substitutions.push(...word.substitutions);
-  command.end = word.end;
+function addWord(command, word2) {
+  command.words.push(word2);
+  command.substitutions.push(...word2.substitutions);
+  command.end = word2.end;
 }
 var UnknownDirectory = class {
 };
@@ -14958,14 +15330,14 @@ var DirectoryWalk = class {
     for (const substitution of command.substitutions) {
       this.list(substitution, directory);
     }
-    const read = this.reader !== void 0;
+    const read2 = this.reader !== void 0;
     const placed = typeof this.reader === "string" ? this.reader : null;
     this.reader = reader;
     if (command.end > command.start) {
-      this.extents.push({ start: command.start, end: command.end, read, directory: placed });
+      this.extents.push({ start: command.start, end: command.end, read: read2, directory: placed });
     }
     for (const [start, end] of command.heredocs) {
-      this.extents.push({ start, end, read, directory: placed });
+      this.extents.push({ start, end, read: read2, directory: placed });
     }
   }
 };
@@ -15249,7 +15621,7 @@ function pathSpan(path2) {
     CONTROL_CHARACTERS,
     (character) => NAMED_ESCAPES[character] ?? `\\u${character.codePointAt(0).toString(16).padStart(4, "0")}`
   );
-  const longestRun = Math.max(0, ...(shown.match(/`+/g) ?? []).map((run) => run.length));
+  const longestRun = Math.max(0, ...(shown.match(/`+/g) ?? []).map((run2) => run2.length));
   const fence = "`".repeat(longestRun + 1);
   const padded = shown.startsWith("`") || shown.endsWith("`") || shown.startsWith(" ") && shown.endsWith(" ") && /[^ ]/.test(shown);
   return padded ? `${fence} ${shown} ${fence}` : `${fence}${shown}${fence}`;
@@ -15680,6 +16052,17 @@ var RequestArgumentError = class extends PipelexRequestError {
       causeOption(options?.cause)
     );
     this.name = "RequestArgumentError";
+  }
+};
+var SecretFileRefusedError = class extends RequestArgumentError {
+  files;
+  constructor(message, options) {
+    super(message, {
+      cause: options?.cause,
+      problem: argumentInvalidProblem(options?.form ?? "tree", "holds_a_secret")
+    });
+    this.name = "SecretFileRefusedError";
+    this.files = options?.files ?? [];
   }
 };
 var InputPreparationError = class extends PipelexRequestError {
@@ -16254,16 +16637,16 @@ function readRunDegradation(value) {
 }
 var GOING_PROGRESS_STATUSES = /* @__PURE__ */ new Set(["pending", "running"]);
 var ENDED_PROGRESS_STATUSES = /* @__PURE__ */ new Set(["succeeded", "failed", "canceled"]);
-function isFresherRunProgress(read, held) {
+function isFresherRunProgress(read2, held) {
   if (held === void 0) return true;
-  if (GOING_PROGRESS_STATUSES.has(read.status) && ENDED_PROGRESS_STATUSES.has(held.status)) {
+  if (GOING_PROGRESS_STATUSES.has(read2.status) && ENDED_PROGRESS_STATUSES.has(held.status)) {
     return false;
   }
-  if (ENDED_PROGRESS_STATUSES.has(read.status) && GOING_PROGRESS_STATUSES.has(held.status)) {
+  if (ENDED_PROGRESS_STATUSES.has(read2.status) && GOING_PROGRESS_STATUSES.has(held.status)) {
     return true;
   }
-  if (read.version !== held.version) return read.version > held.version;
-  return instantMicros(read.assembled_at) > instantMicros(held.assembled_at);
+  if (read2.version !== held.version) return read2.version > held.version;
+  return instantMicros(read2.assembled_at) > instantMicros(held.assembled_at);
 }
 function instantMicros(timestamp) {
   const match = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/i.exec(
@@ -16549,15 +16932,15 @@ function announcedTreeLimits2(version) {
   const limits = objectMember2(version, "limits");
   const tree = limits === void 0 ? void 0 : objectMember2(limits, "method_tree");
   if (tree === void 0) return {};
-  const read = (name) => {
+  const read2 = (name) => {
     const value = tree[name];
     return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : void 0;
   };
   const announced = {};
-  const maxFiles = read("max_files");
-  const maxFileBytes = read("max_file_bytes");
-  const maxTotalBytes = read("max_total_bytes");
-  const maxInlineBytes = read("max_inline_bytes");
+  const maxFiles = read2("max_files");
+  const maxFileBytes = read2("max_file_bytes");
+  const maxTotalBytes = read2("max_total_bytes");
+  const maxInlineBytes = read2("max_inline_bytes");
   if (maxFiles !== void 0) announced.maxFiles = maxFiles;
   if (maxFileBytes !== void 0) announced.maxFileBytes = maxFileBytes;
   if (maxTotalBytes !== void 0) announced.maxTotalBytes = maxTotalBytes;
@@ -16580,13 +16963,21 @@ function inlineMapBytes2(files) {
 function treeTotalSize2(tree) {
   return tree.files.reduce((total, file) => total + file.size, 0);
 }
-async function readTreeBytesInto(tree, read, signal) {
+async function readTreeBytes(tree, signal) {
+  const bytes = /* @__PURE__ */ new Map();
   for (const file of tree.files) {
-    if (read.has(file.path)) continue;
     throwIfAborted(signal);
-    read.set(file.path, await tree.readFile(file.path));
+    bytes.set(file.path, await tree.readFile(file.path));
   }
-  return read;
+  return bytes;
+}
+async function readTreeBytesInto(tree, read2, signal) {
+  for (const file of tree.files) {
+    if (read2.has(file.path)) continue;
+    throwIfAborted(signal);
+    read2.set(file.path, await tree.readFile(file.path));
+  }
+  return read2;
 }
 function inlineFilesOf2(tree, bytesByPath) {
   const files = {};
@@ -16670,7 +17061,7 @@ async function contentsTreeSource(contents, call, sending) {
       }
       bytesByPath.set(treePath, UTF8_ENCODER.encode(content));
     } else if (content instanceof Uint8Array) {
-      bytesByPath.set(treePath, content);
+      bytesByPath.set(treePath, Uint8Array.prototype.slice.call(content));
     } else {
       throw new RequestArgumentError(
         `${call}() got contents['${treePath}'] that is neither a string nor a Uint8Array.`,
@@ -17187,7 +17578,10 @@ function randomHex(byteCount) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-// src/hooks/secret-guard.ts
+// src/tree-screen.ts
+init_protocol();
+
+// src/secret-guard.ts
 function isZipArchive(bytes) {
   return bytes[0] === 80 && bytes[1] === 75 && bytes[2] === 3 && bytes[3] === 4;
 }
@@ -17205,29 +17599,30 @@ var SECRET_NAMES = [
     reason: "an SSH key under its default name"
   },
   { pattern: /^credentials(\.json)?$/i, reason: "a credentials file" },
-  { pattern: /^client_secret.*\.json$/i, reason: "an OAuth client secret export" }
+  { pattern: /^client_secret.*\.json$/i, reason: "an OAuth client secret export" },
+  { pattern: /^\.env(?:\.|(?:rc)?$)/i, reason: "an environment file (.env)" }
 ];
 var KEY_FORMATS = [
   {
-    pattern: /-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----(?:[ \t]*|[\s\S]{0,200}?(?:\n|\\n)[ \t]*)[A-Za-z0-9+/]{40,}/,
+    pattern: /-----BEGIN (?:[A-Z0-9]{1,32} ){0,8}PRIVATE KEY(?: BLOCK)?-----(?:[ \t]*|[\s\S]{0,200}?(?:\n|\\n)[ \t]*)[A-Za-z0-9+/]{40}/,
     reason: "a private key block (PEM)"
   },
   { pattern: /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/, reason: "an AWS access key id" },
-  { pattern: /\bgh[pousr]_[A-Za-z0-9]{36,}\b/, reason: "a GitHub token" },
-  { pattern: /\bgithub_pat_[A-Za-z0-9_]{22,}/, reason: "a GitHub fine-grained token" },
-  { pattern: /\bglpat-[A-Za-z0-9_-]{20,}/, reason: "a GitLab token" },
-  { pattern: /\bxox[abprs]-[A-Za-z0-9-]{10,}/, reason: "a Slack token" },
-  { pattern: /\b(?:sk|rk)_live_[A-Za-z0-9]{16,}/, reason: "a Stripe live key" },
+  { pattern: /\bgh[pousr]_[A-Za-z0-9]{36,1024}\b/, reason: "a GitHub token" },
+  { pattern: /\bgithub_pat_[A-Za-z0-9_]{22}/, reason: "a GitHub fine-grained token" },
+  { pattern: /\bglpat-[A-Za-z0-9_-]{20}/, reason: "a GitLab token" },
+  { pattern: /\bxox[abprs]-[A-Za-z0-9-]{10}/, reason: "a Slack token" },
+  { pattern: /\b(?:sk|rk)_live_[A-Za-z0-9]{16}/, reason: "a Stripe live key" },
   { pattern: /\bAIza[0-9A-Za-z_-]{35}/, reason: "a Google API key" },
-  { pattern: /\bsk-ant-[A-Za-z0-9_-]{20,}/, reason: "an Anthropic API key" },
+  { pattern: /\bsk-ant-[A-Za-z0-9_-]{20}/, reason: "an Anthropic API key" },
   {
-    pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20,}/,
+    pattern: /\bsk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{20}/,
     reason: "an OpenAI API key"
   },
-  { pattern: /\bsk-[A-Za-z0-9]{32,}\b/, reason: "an OpenAI-style secret key" },
-  { pattern: /\bhf_[A-Za-z0-9]{30,}\b/, reason: "a Hugging Face token" },
+  { pattern: /\bsk-[A-Za-z0-9]{32,1024}\b/, reason: "an OpenAI-style secret key" },
+  { pattern: /\bhf_[A-Za-z0-9]{30,1024}\b/, reason: "a Hugging Face token" },
   { pattern: /\bnpm_[A-Za-z0-9]{36}\b/, reason: "an npm token" },
-  { pattern: /\bplx_sk_[A-Za-z0-9_-]{16,}/, reason: "a Pipelex API key" }
+  { pattern: /\bplx_sk_[A-Za-z0-9_-]{16}/, reason: "a Pipelex API key" }
 ];
 var ONE_CHARACTER_PER_BYTE = new TextDecoder("latin1");
 function searchableTexts(bytes) {
@@ -17254,6 +17649,74 @@ function secretFindings(files) {
     }
   }
   return findings;
+}
+
+// src/tree-screen.ts
+var SCREENED = /* @__PURE__ */ new WeakSet();
+async function screenTree(tree, signal) {
+  if (SCREENED.has(tree)) return { refused: false, tree, withheld: [] };
+  const bytesByPath = await readTreeBytes(copiesOf(tree), signal);
+  const findings = secretFindings(
+    [...bytesByPath].map(([treePath, bytes]) => ({ path: treePath, bytes }))
+  );
+  for (const finding of findings) bytesByPath.delete(finding.path);
+  const refusing = findings.filter((finding) => isReadByEveryValidation(finding.path));
+  if (refusing.length > 0 || findings.length > 0 && bytesByPath.size === 0) {
+    const others = findings.filter((finding) => !isReadByEveryValidation(finding.path));
+    return { refused: true, refusing: refusing.length, withheld: [...refusing, ...others] };
+  }
+  const files = tree.files.filter((file) => bytesByPath.has(file.path));
+  const kept = {
+    files,
+    digest: findings.length === 0 ? tree.digest : await treeDigestOf(files),
+    readFile: async (treePath) => {
+      const bytes = bytesByPath.get(treePath);
+      if (bytes === void 0) throw new Error(`The tree holds no file '${treePath}'.`);
+      return bytes;
+    }
+  };
+  SCREENED.add(kept);
+  return { refused: false, tree: kept, withheld: findings };
+}
+function copiesOf(tree) {
+  return {
+    files: tree.files,
+    digest: tree.digest,
+    // `Uint8Array`'s own `slice`: a Node `Buffer`'s shares its memory instead of copying it.
+    readFile: async (treePath) => Uint8Array.prototype.slice.call(await tree.readFile(treePath))
+  };
+}
+function isReadByEveryValidation(treePath) {
+  return treePath.endsWith(".mthds") || treePath === "METHODS.toml";
+}
+function secretRefusal(call, form, sending, screened) {
+  const { refusing, withheld } = screened;
+  const named2 = (refusing === 0 ? withheld : withheld.slice(0, refusing)).map((file) => `'${file.path}' (${file.reason})`).join(", ");
+  const why = refusing === 0 ? `every file of the method's tree looks like a secret, ${named2}` : `the method's tree holds what looks like a secret in ${named2}, which every validation reads, so the method cannot be sent without it`;
+  return new SecretFileRefusedError(
+    `${call}(): ${why}. ${capitalized(sending.unsent)}. Move the secret out of the file: a key belongs in the environment, never in a method.`,
+    { form, files: withheld }
+  );
+}
+function capitalized(sentence) {
+  return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+}
+async function namingWithheld(withheld, send) {
+  try {
+    const answer = await send();
+    if (withheld.length === 0) delete answer.withheldFiles;
+    return nameWithheld(answer, withheld);
+  } catch (err) {
+    throw err instanceof ProblemError ? nameWithheld(err, withheld) : err;
+  }
+}
+function nameWithheld(outcome, withheld) {
+  return withheld.length === 0 ? outcome : Object.assign(outcome, { withheldFiles: withheld });
+}
+function withheldFilesOf(outcome) {
+  if (outcome === null || typeof outcome !== "object") return [];
+  const { withheldFiles } = outcome;
+  return Array.isArray(withheldFiles) ? withheldFiles : [];
 }
 
 // src/hooks/bundle-gather.ts
@@ -17283,33 +17746,18 @@ async function gatherMethodTree(editedFilePath, caps = DEFAULT_GATHER_CAPS) {
   if (root === null || treePath === void 0 || !tree.files.some((f) => f.path === treePath)) {
     return { ok: false, reason: "outside" };
   }
-  const bytesByPath = /* @__PURE__ */ new Map();
+  let screened;
   try {
-    for (const file of tree.files) {
-      bytesByPath.set(file.path, await tree.readFile(file.path));
-    }
+    screened = await screenTree(tree);
   } catch {
     return { ok: false, reason: "unreadable" };
   }
-  const findings = secretFindings(
-    tree.files.map((file) => ({ path: file.path, bytes: bytesByPath.get(file.path) }))
-  );
   const shownRoot = shownRootOf(editedAbs, root);
-  const withheld = findings.map((finding) => ({
-    path: join5(shownRoot, ...finding.path.split("/")),
-    reason: finding.reason
+  const withheld = screened.withheld.map((file) => ({
+    path: join5(shownRoot, ...file.path.split("/")),
+    reason: file.reason
   }));
-  if (findings.some((finding) => isReadByEveryValidation(finding.path))) {
-    const firsts = findings.map((finding) => isReadByEveryValidation(finding.path));
-    const ordered = [
-      ...withheld.filter((_, index) => firsts[index]),
-      ...withheld.filter((_, index) => !firsts[index])
-    ];
-    return { ok: false, reason: "secret", root: shownRoot, withheld: ordered };
-  }
-  for (const finding of findings) bytesByPath.delete(finding.path);
-  const files = tree.files.filter((file) => bytesByPath.has(file.path));
-  return { ok: true, tree: await treeOver(files, bytesByPath), withheld };
+  return screened.refused ? { ok: false, reason: "secret", root: shownRoot, withheld } : { ok: true, tree: screened.tree, withheld };
 }
 function shownRootOf(editedAbs, root) {
   const editedDir = dirname4(editedAbs);
@@ -17319,20 +17767,6 @@ function shownRootOf(editedAbs, root) {
   } catch {
     return root;
   }
-}
-function isReadByEveryValidation(treePath) {
-  return treePath.endsWith(".mthds") || treePath === "METHODS.toml";
-}
-async function treeOver(files, bytesByPath) {
-  return {
-    files,
-    digest: await treeDigestOf(files),
-    readFile: async (treePath) => {
-      const bytes = bytesByPath.get(treePath);
-      if (bytes === void 0) throw new Error(`The tree holds no file '${treePath}'.`);
-      return bytes;
-    }
-  };
 }
 function treePathOf(editedAbs, root) {
   let real;
@@ -17548,8 +17982,65 @@ function readMethodFixedInputs(answer) {
   return { ...answer, method_id: answer.method_id, fixed, updated_at: updatedAt };
 }
 
+// src/older-runtime.ts
+var OLDER_ABSENCE_KEYS = [
+  "absent",
+  "variable_name",
+  "kind",
+  "reason",
+  "producing_pipe",
+  "upstream"
+];
+var OLDER_ABSENCE_KINDS = ["declared_absent", "skipped", "not_provided"];
+function mapValues(source, convert) {
+  return Object.fromEntries(Object.entries(source).map(([key, value]) => [key, convert(value)]));
+}
+function convertOlderContracts(contracts) {
+  if (!isPlainObject(contracts)) return contracts;
+  return mapValues(contracts, convertOlderContract);
+}
+function withPresentContracts(holder) {
+  if (!("pipe_io_contracts" in holder)) return holder;
+  return { ...holder, pipe_io_contracts: convertOlderContracts(holder.pipe_io_contracts) };
+}
+function convertOlderContract(contract) {
+  if (!isPlainObject(contract) || !isPlainObject(contract.output)) return contract;
+  const { output } = contract;
+  if (Object.hasOwn(output, "presence") || typeof output.optional !== "boolean") return contract;
+  const presence = output.optional ? "optional" : "plain";
+  const members = Object.entries(output).flatMap(
+    ([key, value]) => key === "optional" ? [
+      ["presence", presence],
+      [key, value]
+    ] : [[key, value]]
+  );
+  return { ...contract, output: Object.fromEntries(members) };
+}
+function convertOlderAbsence(value) {
+  if (!isPlainObject(value)) return value;
+  const keys = Object.keys(value);
+  if (keys.length !== OLDER_ABSENCE_KEYS.length || !OLDER_ABSENCE_KEYS.every((key) => keys.includes(key))) {
+    return value;
+  }
+  const { absent, ...members } = value;
+  const isAbsence = absent === true && typeof members.variable_name === "string" && typeof members.kind === "string" && OLDER_ABSENCE_KINDS.includes(members.kind) && typeof members.reason === "string" && (members.producing_pipe === null || typeof members.producing_pipe === "string") && (members.upstream === null || isPlainObject(members.upstream));
+  return isAbsence ? { _absent: true, ...withoutNullMembers(members) } : value;
+}
+function markOlderAbsenceRecord(record) {
+  if (!isPlainObject(record)) return record;
+  const document = { absent: true, ...record };
+  return convertOlderAbsence(document) === document ? record : document;
+}
+function withoutNullMembers(absence) {
+  const stated = Object.fromEntries(
+    Object.entries(absence).filter(([, member]) => member !== null)
+  );
+  if (isPlainObject(stated.upstream)) stated.upstream = withoutNullMembers(stated.upstream);
+  return stated;
+}
+
 // src/version.ts
-var SDK_VERSION = "0.93.1";
+var SDK_VERSION = "0.98.0";
 
 // src/user-agent.ts
 var SDK_TOKEN_NAME = "pipelex-sdk-js";
@@ -18327,6 +18818,7 @@ function withoutFinalPeriod2(text) {
 }
 
 // src/prepare-inputs.ts
+init_protocol();
 var PIPELEX_STORAGE_SCHEME = "pipelex-storage://";
 var HTTP_URL_RE = /^https?:\/\//i;
 var WALKED_KINDS = {
@@ -18451,6 +18943,7 @@ function describeUnsupported(value) {
   if (Array.isArray(value)) return "an array";
   if (isPlainObject3(value)) return "url" in value ? "{url} content" : 'an object with no "url" key';
   if (typeof value === "object") return "an object that is neither bytes nor {url} content";
+  if (typeof value === "bigint") return "a number";
   return `a ${typeof value}`;
 }
 var FILE_FORMS_WITH_UPLOADS = ": pass a local path, bytes (a Blob, File, ArrayBuffer or Uint8Array), a data: URL, an http(s) URL or a pipelex-storage:// reference, bare or as the url of {url} content.";
@@ -18498,6 +18991,10 @@ async function resolveNode(ctx, node, callerValue, at) {
       if (!Array.isArray(callerValue)) return callerValue;
       const resolved = [];
       for (const [index, element] of callerValue.entries()) {
+        if (node.optional_items === true && isAbsenceDocument(element)) {
+          resolved.push(element);
+          continue;
+        }
         resolved.push(
           await resolveNode(ctx, node.item, element, {
             name: at.name,
@@ -18684,18 +19181,22 @@ function resolveUploadAs(raw) {
 }
 async function fetchSignature(client, selector, pipeRef, signal) {
   const request = pipeRef === void 0 ? { ...selector } : { ...selector, pipe_ref: pipeRef };
-  let result;
   try {
-    result = await client.pipeIo(request, signal === void 0 ? {} : { signal });
+    return await client.pipeIo(request, signal === void 0 ? {} : { signal });
   } catch (error) {
     if (error instanceof ApiResponseError && PIPE_SELECTION_CODES2.has(error.code)) {
-      throw new InputPreparationError(`Cannot prepare inputs: ${error.problem.detail}`, {
-        cause: error,
-        problem: error.problem
-      });
+      throw nameWithheld(
+        new InputPreparationError(`Cannot prepare inputs: ${error.problem.detail}`, {
+          cause: error,
+          problem: error.problem
+        }),
+        withheldFilesOf(error)
+      );
     }
     throw error;
   }
+}
+function validSignature(result) {
   const answer = result;
   if (!isPlainObject3(answer) || typeof answer.is_valid !== "boolean") {
     throw new InputPreparationError(
@@ -18746,7 +19247,7 @@ function inputFormFault(entry) {
   if (!isPlainObject3(entry)) {
     return fault("", `expected an object with a list of fields, got ${described(entry)}`);
   }
-  return fieldsFault(entry.fields, "fields");
+  return fieldsFault(entry.fields, "fields", true);
 }
 function fault(path2, problem) {
   return {
@@ -18755,7 +19256,7 @@ function fault(path2, problem) {
     message: `malformed${path2 === "" ? "" : ` at ${path2}`}: ${problem}`
   };
 }
-function fieldsFault(fields, path2) {
+function fieldsFault(fields, path2, isTopLevel) {
   if (!Array.isArray(fields)) {
     return fault(path2, `expected a list of fields, got ${described(fields)}`);
   }
@@ -18767,12 +19268,12 @@ function fieldsFault(fields, path2) {
     if (typeof field2.name !== "string") {
       return fault(`${at}.name`, `expected a string, got ${described(field2.name)}`);
     }
-    const found = nodeFault(field2, at);
+    const found = nodeFault(field2, at, isTopLevel);
     if (found !== void 0) return found;
   }
   return void 0;
 }
-function nodeFault(node, path2) {
+function nodeFault(node, path2, isTopLevel) {
   if (!isPlainObject3(node)) {
     return fault(path2, `expected a node with a string kind, got ${described(node)}`);
   }
@@ -18786,8 +19287,27 @@ function nodeFault(node, path2) {
       `${described(kind)} is not a kind this version of @pipelex/sdk knows (${[...KNOWN_KINDS].join(", ")}); a newer API may need a newer SDK`
     );
   }
-  if (kind === "object") return fieldsFault(node.fields, `${path2}.fields`);
-  if (kind === "list") return nodeFault(node.item, `${path2}.item`);
+  const misplaced = optionalItemsFault(node, `${path2}.optional_items`, isTopLevel);
+  if (misplaced !== void 0) return misplaced;
+  if (kind === "object") return fieldsFault(node.fields, `${path2}.fields`, false);
+  if (kind === "list") return nodeFault(node.item, `${path2}.item`, false);
+  return void 0;
+}
+function optionalItemsFault(node, path2, isTopLevel) {
+  const optionalItems = node.optional_items;
+  if (optionalItems === void 0) return void 0;
+  if (optionalItems !== true) {
+    return fault(path2, `expected true or no such member, got ${described(optionalItems)}`);
+  }
+  if (!isTopLevel || node.kind !== "list") {
+    return fault(path2, "only the list of the pipe's own input has items that may be absent");
+  }
+  if (node.item_count !== void 0) {
+    return fault(path2, "a list that states an item_count has no items that may be absent");
+  }
+  if (node.presence !== "plain") {
+    return fault(path2, `expected beside the presence "plain", got ${described(node.presence)}`);
+  }
   return void 0;
 }
 function described(value) {
@@ -18807,34 +19327,37 @@ async function prepareInputs(client, request) {
   const allowUploads = resolveAllowUploads(request.allowUploads);
   const uploadAs = resolveUploadAs(request.upload);
   throwIfAborted(request.signal);
-  const report = await fetchSignature(client, selector, pipeRef, request.signal);
-  throwIfAborted(request.signal);
-  const descriptor = selectedDescriptor(report);
-  const declared = new Map(
-    descriptor.fields.map((field2) => [field2.name, field2])
-  );
-  const ctx = {
-    client,
-    signal: request.signal,
-    allowUploads,
-    uploadAs,
-    uploads: [],
-    dedup: /* @__PURE__ */ new Map()
-  };
-  const rewritten = { ...request.inputs };
-  for (const [name, callerValue] of Object.entries(request.inputs)) {
-    const field2 = declared.get(name);
-    if (field2 === void 0) {
-      continue;
+  const answer = await fetchSignature(client, selector, pipeRef, request.signal);
+  return namingWithheld(withheldFilesOf(answer), async () => {
+    throwIfAborted(request.signal);
+    const report = validSignature(answer);
+    const descriptor = selectedDescriptor(report);
+    const declared = new Map(
+      descriptor.fields.map((field2) => [field2.name, field2])
+    );
+    const ctx = {
+      client,
+      signal: request.signal,
+      allowUploads,
+      uploadAs,
+      uploads: [],
+      dedup: /* @__PURE__ */ new Map()
+    };
+    const rewritten = { ...request.inputs };
+    for (const [name, callerValue] of Object.entries(request.inputs)) {
+      const field2 = declared.get(name);
+      if (field2 === void 0) {
+        continue;
+      }
+      if (isExplicitEnvelope(callerValue)) {
+        const walked = await resolveNode(ctx, field2, callerValue.content, { name, path: name });
+        rewritten[name] = { ...callerValue, content: walked };
+      } else {
+        rewritten[name] = await resolveNode(ctx, field2, callerValue, { name, path: name });
+      }
     }
-    if (isExplicitEnvelope(callerValue)) {
-      const walked = await resolveNode(ctx, field2, callerValue.content, { name, path: name });
-      rewritten[name] = { ...callerValue, content: walked };
-    } else {
-      rewritten[name] = await resolveNode(ctx, field2, callerValue, { name, path: name });
-    }
-  }
-  return { inputs: rewritten, uploads: ctx.uploads };
+    return { inputs: rewritten, uploads: ctx.uploads };
+  });
 }
 
 // src/artifacts.ts
@@ -19119,7 +19642,7 @@ function parseArtifactText(artifact, text, status) {
     if (error instanceof SyntaxError) throw unreadable2(artifact, "it is not JSON", status, error);
     throw error;
   }
-  if (artifact !== "tokens_usages") return { [artifact]: value };
+  if (artifact !== "tokens_usages") return withPresentContracts({ [artifact]: value });
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw unreadable2(artifact, "it is not the usage envelope object", status);
   }
@@ -19308,13 +19831,13 @@ function filenameFor(segments, extension, scope) {
   const named2 = segments.at(-1) === "url" ? segments.slice(0, -1) : segments;
   const words = named2.map(
     (segment) => typeof segment === "number" ? String(segment) : segment.replace(/[^A-Za-z0-9_]/gu, "_")
-  ).filter((word) => word !== "");
+  ).filter((word2) => word2 !== "");
   const stem = fitStem(words.length > 0 ? words : [scope], MAX_FILENAME_LENGTH - extension.length);
   return (WINDOWS_DEVICE_STEM.test(stem) ? `${stem}_` : stem) + extension;
 }
 function fitStem(words, budget) {
   let start = 0;
-  let length = words.reduce((sum, word) => sum + word.length, 0) + words.length - 1;
+  let length = words.reduce((sum, word2) => sum + word2.length, 0) + words.length - 1;
   while (length > budget && start < words.length - 1) {
     length -= words[start].length + 1;
     start += 1;
@@ -20217,14 +20740,14 @@ async function downloadArtifacts(client, request) {
       { problem: argumentInvalidProblem("run_id", "not_exactly_one_selector") }
     );
   }
-  const read = hasResults ? request.results : await readCompletedResults(client, request.run_id, scope, request.signal);
+  const read2 = hasResults ? request.results : await readCompletedResults(client, request.run_id, scope, request.signal);
   const linkBounds = {
     maxBytes: request.maxBytes,
     timeoutMs: request.timeoutMs,
     allowHttp: request.allowHttp,
     signal: request.signal
   };
-  const results = await followArtifactLinks(client, read, { ...linkBounds, artifacts: [scope] });
+  const results = await followArtifactLinks(client, read2, { ...linkBounds, artifacts: [scope] });
   const runId = results.pipeline_run_id;
   const walked = scope === "main_stuff" ? results.main_stuff : results["working_memory"];
   if (walked == null) {
@@ -20545,14 +21068,21 @@ function osErrorReason(cause) {
   return typeof code === "string" && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : "unwritable";
 }
 
+// src/absence.ts
+init_protocol();
+function readAbsence(value) {
+  const document = convertOlderAbsence(value);
+  return isAbsenceDocument(document) ? document : null;
+}
+
 // src/execute-result.ts
 var RESERVED_EXTENSION_KEYS = /* @__PURE__ */ new Set(["main_stuff", "__proto__", "constructor", "prototype"]);
 var PipelexExecuteResult = class {
   pipeline_run_id;
   pipe_output;
   /**
-   * The working-memory `root` key the completed execute response names as its main stuff
-   * (pipelex >= 0.37 always sends it). `null` only if a runner omits it, in which case
+   * The name the completed execute response gives its main stuff: a key of the working memory's
+   * `root`, or of its `absences` when the run left its output absent (pipelex >= 0.37 always sends it). `null` only if a runner omits it, in which case
    * `.main_stuff` throws `MissingMainStuffError`.
    */
   main_stuff_name;
@@ -20568,7 +21098,8 @@ var PipelexExecuteResult = class {
     }
   }
   /**
-   * The resolved main output content, dug out of the working memory via `main_stuff_name`.
+   * The resolved main output content, dug out of the working memory via `main_stuff_name`, or the
+   * absence document of an output the run left absent, which `readAbsence` tells from a value.
    * Throws `MissingMainStuffError` if the completed run named no locatable main stuff. An
    * empty-but-present value (`{ items: [] }`, `{ text: "" }`) is a valid output and is returned
    * as-is.
@@ -20577,23 +21108,32 @@ var PipelexExecuteResult = class {
     const name = this.main_stuff_name;
     const stuff = name != null ? this.pipe_output?.working_memory?.root?.[name] : void 0;
     if (stuff == null || stuff.content == null) {
+      const absence = name != null ? recordedAbsence(this.pipe_output, name) : null;
+      if (absence !== null) return absence;
       throw new MissingMainStuffError(
-        `Blocking run '${this.pipeline_run_id}' delivered no locatable main stuff (main_stuff_name=${JSON.stringify(name)} is absent from the working-memory root, or its resolved content is null) \u2014 a completed run always delivers a main stuff.`,
+        `Blocking run '${this.pipeline_run_id}' delivered no locatable main stuff (main_stuff_name=${JSON.stringify(name)} is absent from the working-memory root, or its resolved content is null, and no absence is recorded under it) \u2014 a completed run always delivers a main stuff.`,
         this.pipeline_run_id
       );
     }
     return stuff.content;
   }
 };
+function recordedAbsence(pipeOutput, name) {
+  const memory = pipeOutput?.working_memory;
+  const absences = isPlainObject(memory) ? memory.absences : null;
+  if (!isPlainObject(absences) || !Object.hasOwn(absences, name)) return null;
+  const document = markOlderAbsenceRecord(absences[name]);
+  return readAbsence(document) === null ? null : document;
+}
 function resultsFromExecute(response) {
   const pipeIoArtifacts = response.pipe_output["pipe_io_artifacts"] ?? null;
-  return {
+  const results = {
     pipeline_run_id: response.pipeline_run_id,
     main_stuff: response.main_stuff,
     working_memory: response.pipe_output.working_memory ?? null,
     graph_spec: response.pipe_output["graph_spec"] ?? null,
     graph_assembly_error: response.pipe_output["graph_assembly_error"] ?? null,
-    pipe_io_contracts: pipeIoArtifacts?.pipe_io_contracts ?? null,
+    pipe_io_contracts: convertOlderContracts(pipeIoArtifacts?.pipe_io_contracts ?? null),
     input_form: pipeIoArtifacts?.input_form ?? null,
     output_form: pipeIoArtifacts?.output_form ?? null,
     pipe_io_artifacts_error: response.pipe_output["pipe_io_artifacts_error"] ?? null,
@@ -20601,6 +21141,7 @@ function resultsFromExecute(response) {
     tokens_usages: response.pipe_output["tokens_usages"] ?? null,
     usage_assembly_error: response.pipe_output["usage_assembly_error"] ?? null
   };
+  return nameWithheld(results, withheldFilesOf(response));
 }
 
 // src/client.ts
@@ -21262,7 +21803,7 @@ var PipelexApiClient = class {
    * may create a run, which the server accepted. `code` is the decompressor's, named in the
    * message, and the decoding failure is its `cause`.
    */
-  undecodableAnswer(method, url, response, code, cause, run) {
+  undecodableAnswer(method, url, response, code, cause, run2) {
     const path2 = new URL(url).pathname;
     return new ApiResponseError(
       `API ${method} ${path2} answered ${response.status} with a body that could not be decoded (${code ?? "decoding error"})`,
@@ -21270,7 +21811,7 @@ var PipelexApiClient = class {
       response.status,
       response.statusText,
       "",
-      { cause, headers: response.headers, mayStartRun: run.mayStartRun === true }
+      { cause, headers: response.headers, mayStartRun: run2.mayStartRun === true }
     );
   }
   /**
@@ -21298,21 +21839,36 @@ var PipelexApiClient = class {
   }
   /**
    * A methods-catalog route answering one stored method (`createMethod`, `writeDraft`,
-   * `renameMethod`, `setMethodLayoutsOff`), read as `readObjectAnswer` reads it.
+   * `renameMethod`, `setMethodLayoutsOff`), read by `readMethodData`.
    */
   async requestMethodData(method, endpoint, body, options = {}) {
     const res = await this.requestProductAnswer(method, endpoint, body, options);
-    return this.readObjectAnswer(method, endpoint, res);
+    return this.readMethodData(method, endpoint, res);
+  }
+  /**
+   * One stored method as `res` carried it, read as `readObjectAnswer` reads it and with
+   * `parseExactJson`, so an integer past the safe range in its `input_data` or `pipe_output` is a
+   * `bigint` holding its exact digits.
+   */
+  readMethodData(method, endpoint, res) {
+    return this.readObjectAnswer(method, endpoint, res, {}, parseExactJson);
   }
   /**
    * A route answering a saved tree's listing beside what names it (`getMethod`,
-   * `getMethodVersion`), read as `readObjectAnswer` reads it, then its `files` checked: a listing
+   * `getMethodVersion`), read as `readObjectAnswer` reads it and with `parseExactJson`, since a
+   * method carries a person's `input_data`, then its `files` checked: a listing
    * that is not an array of `{ path, sha256, size, url, expires_at }`, each a string but `size`, a
    * non-negative integer, is an answer the SDK cannot read, since `writeMethodTree` would write
    * from it. Throws the `ApiResponseError` `unreadableAnswer` builds, `subject` naming the answer.
    */
   readSavedTree(method, endpoint, res, subject) {
-    const answer = this.readObjectAnswer(method, endpoint, res);
+    const answer = this.readObjectAnswer(
+      method,
+      endpoint,
+      res,
+      {},
+      parseExactJson
+    );
     const fault2 = savedFilesFault(answer.files);
     if (fault2 !== null) {
       throw this.unreadableAnswer(
@@ -21471,16 +22027,16 @@ var PipelexApiClient = class {
     }
     return res;
   }
-  throwApiResponseError(method, endpoint, res, run = {}) {
-    this.throwApiResponseErrorAt(method, `/${API_PREFIX2}/${endpoint}`, res, run);
+  throwApiResponseError(method, endpoint, res, run2 = {}) {
+    this.throwApiResponseErrorAt(method, `/${API_PREFIX2}/${endpoint}`, res, run2);
   }
   /** The JSON body of a `/v1` route's 2xx answer; see `readAnswerAt`. */
   readAnswer(method, endpoint, res) {
     return this.readAnswerAt(method, `/${API_PREFIX2}/${endpoint}`, res);
   }
   /** The JSON object body of a `/v1` route's 2xx answer; see `readObjectAnswerAt`. */
-  readObjectAnswer(method, endpoint, res, run = {}, parse2 = readJson) {
-    return this.readObjectAnswerAt(method, `/${API_PREFIX2}/${endpoint}`, res, run, parse2);
+  readObjectAnswer(method, endpoint, res, run2 = {}, parse2 = readJson) {
+    return this.readObjectAnswerAt(method, `/${API_PREFIX2}/${endpoint}`, res, run2, parse2);
   }
   /**
    * The JSON body of a 2xx answer, naming the route by its `path` from the origin as a refusal
@@ -21497,14 +22053,14 @@ var PipelexApiClient = class {
    * cannot read too, with `JSON.parse`'s own failure as `cause` when it has one.
    * The one place a success body is parsed.
    */
-  readAnswerAt(method, path2, res, run = {}, parse2 = readJson) {
+  readAnswerAt(method, path2, res, run2 = {}, parse2 = readJson) {
     if (!res.utf8) {
-      throw this.unreadableAnswer(method, path2, res, "a body that is not UTF-8", void 0, run);
+      throw this.unreadableAnswer(method, path2, res, "a body that is not UTF-8", void 0, run2);
     }
     const reading = parseJsonBody(res.body);
     if (!reading.ok) {
       const what = res.body ? "a body that is not JSON" : "an empty body where JSON was expected";
-      throw this.unreadableAnswer(method, path2, res, what, jsonParseFailure(res.body), run);
+      throw this.unreadableAnswer(method, path2, res, what, jsonParseFailure(res.body), run2);
     }
     if (parse2 === readJson) return reading.value;
     try {
@@ -21514,7 +22070,7 @@ var PipelexApiClient = class {
       if (err instanceof ExactJsonUnsupportedError) {
         what = "a body holding a number past Number.MAX_SAFE_INTEGER, which this runtime cannot read exactly";
       } else what = res.body ? "a body that is not JSON" : "an empty body where JSON was expected";
-      throw this.unreadableAnswer(method, path2, res, what, err, run);
+      throw this.unreadableAnswer(method, path2, res, what, err, run2);
     }
   }
   /**
@@ -21522,8 +22078,8 @@ var PipelexApiClient = class {
    * reads it. A body that is JSON but not an object — `null`, a number, a string, an array — is
    * an answer the SDK cannot read either, and throws the same `ApiResponseError`, with no `cause`.
    */
-  readObjectAnswerAt(method, path2, res, run = {}, parse2 = readJson) {
-    const answer = this.readAnswerAt(method, path2, res, run, parse2);
+  readObjectAnswerAt(method, path2, res, run2 = {}, parse2 = readJson) {
+    const answer = this.readAnswerAt(method, path2, res, run2, parse2);
     if (!isPlainObject(answer)) {
       throw this.unreadableAnswer(
         method,
@@ -21531,7 +22087,7 @@ var PipelexApiClient = class {
         res,
         "a body that is not an object",
         void 0,
-        run
+        run2
       );
     }
     return answer;
@@ -21546,7 +22102,7 @@ var PipelexApiClient = class {
    * (`RawResponse.carriesLinks`) is held with every link hidden, and with no `cause`, which could
    * quote one.
    */
-  unreadableAnswer(method, path2, res, what, cause, run = {}) {
+  unreadableAnswer(method, path2, res, what, cause, run2 = {}) {
     const carriesLinks = res.carriesLinks === true;
     return new ApiResponseError(
       `API ${method} ${path2} answered ${res.status} with ${what}`,
@@ -21556,7 +22112,7 @@ var PipelexApiClient = class {
       carriesLinks ? redactSignedLinks(res.body) : res.body,
       {
         cause: carriesLinks ? void 0 : cause,
-        problem: run.mayStartRun === true ? outcomeUnknownProblem(runIdNamedBy(res.body)) : buildProblem("client.response_unreadable", { status: res.status }),
+        problem: run2.mayStartRun === true ? outcomeUnknownProblem(runIdNamedBy(res.body)) : buildProblem("client.response_unreadable", { status: res.status }),
         headers: res.headers
       }
     );
@@ -21568,10 +22124,10 @@ var PipelexApiClient = class {
    * message quotes, and otherwise the problem the edge's bare answer reads as, the message
    * quoting the body as it came, or the status text for an empty one.
    */
-  throwApiResponseErrorAt(method, path2, res, run = {}) {
+  throwApiResponseErrorAt(method, path2, res, run2 = {}) {
     const { problem, fromBody } = readHostedAnswer(
       { status: res.status, headers: res.headers, body: res.body },
-      { createsRun: run.mayStartRun === true }
+      { createsRun: run2.mayStartRun === true }
     );
     const said = fromBody ? problem.detail : res.body || res.statusText;
     throw new ApiResponseError(
@@ -21736,47 +22292,49 @@ var PipelexApiClient = class {
   async executeRun(options, signal, sending, caller = "execute") {
     const parts = this.runParts("execute", options);
     const source = sending?.source ?? await this.treeToSend("execute", parts.forms, REQUEST_SENDING, signal);
-    const res = await this.postMethodRequest(
-      source,
-      "execute",
-      REQUEST_SENDING,
-      { signal },
-      async (files) => {
-        const request = runRequestBody2("execute", options, files, parts);
-        throwIfAborted(signal);
-        return this.requestRaw("POST", this.url("execute"), {
-          body: request,
-          ...STARTS_RUN
-        });
-      },
-      sending?.initial
-    );
-    this.throwIfExecuteDegraded(res);
-    if (res.status < 200 || res.status >= 300) {
-      try {
-        this.throwApiResponseError("POST", "execute", res, STARTS_RUN);
-      } catch (err) {
-        throw this.executeRefusal(err, caller);
-      }
-    }
-    const answer = this.readObjectAnswer(
-      "POST",
-      "execute",
-      res,
-      STARTS_RUN,
-      parseExactJson
-    );
-    if (!isCompletedRunAnswer(answer)) {
-      throw this.unreadableAnswer(
-        "POST",
-        `/${API_PREFIX2}/execute`,
-        res,
-        "a body that is not the answer the route returns",
-        void 0,
-        STARTS_RUN
+    return namingWithheld(withheldOf(source), async () => {
+      const res = await this.postMethodRequest(
+        source,
+        "execute",
+        REQUEST_SENDING,
+        { signal },
+        async (files) => {
+          const request = runRequestBody2("execute", options, files, parts);
+          throwIfAborted(signal);
+          return this.requestRaw("POST", this.url("execute"), {
+            body: request,
+            ...STARTS_RUN
+          });
+        },
+        sending?.initial
       );
-    }
-    return new PipelexExecuteResult(answer);
+      this.throwIfExecuteDegraded(res);
+      if (res.status < 200 || res.status >= 300) {
+        try {
+          this.throwApiResponseError("POST", "execute", res, STARTS_RUN);
+        } catch (err) {
+          throw this.executeRefusal(err, caller);
+        }
+      }
+      const answer = this.readObjectAnswer(
+        "POST",
+        "execute",
+        res,
+        STARTS_RUN,
+        parseExactJson
+      );
+      if (!isCompletedRunAnswer(answer)) {
+        throw this.unreadableAnswer(
+          "POST",
+          `/${API_PREFIX2}/execute`,
+          res,
+          "a body that is not the answer the route returns",
+          void 0,
+          STARTS_RUN
+        );
+      }
+      return new PipelexExecuteResult(answer);
+    });
   }
   /**
    * The error a refused `POST /v1/execute` throws: an `ExecuteUnsupportedError` carrying the
@@ -21839,42 +22397,44 @@ var PipelexApiClient = class {
     const idempotencyKey = idempotencyKeyOf(options);
     const parts = this.runParts("start", options);
     const source = sending?.source ?? await this.treeToSend("start", parts.forms, REQUEST_SENDING, signal);
-    const url = this.url("start");
-    const res = await this.postMethodRequest(
-      source,
-      "start",
-      REQUEST_SENDING,
-      // A start under a key is bound to the refusal the platform stores, so it is not sent again.
-      { signal, retryTooLarge: idempotencyKey === void 0 },
-      async (files) => {
-        const request = runRequestBody2("start", options, files, parts);
-        const needsLongCeiling = files !== void 0 || parts.api.method_ref !== void 0 || carriesExtraBundle(parts.extensions);
-        throwIfAborted(signal);
-        return this.requestRaw("POST", url, {
-          body: request,
-          timeoutMs: needsLongCeiling ? this.requestTimeoutMs : POLL_REQUEST_TIMEOUT_MS2,
-          idempotencyKey,
-          ...STARTS_RUN
-        });
-      },
-      sending?.initial
-    );
-    await this.throwIfLifecycleUnavailableOffHosted(res, url);
-    if (res.status < 200 || res.status >= 300) {
-      this.throwApiResponseError("POST", "start", res, STARTS_RUN);
-    }
-    const ack = this.readObjectAnswer("POST", "start", res, STARTS_RUN);
-    if (typeof ack.pipeline_run_id !== "string" || ack.pipeline_run_id === "") {
-      throw this.unreadableAnswer(
-        "POST",
-        `/${API_PREFIX2}/start`,
-        res,
-        "a body that is not the answer the route returns",
-        void 0,
-        STARTS_RUN
+    return namingWithheld(withheldOf(source), async () => {
+      const url = this.url("start");
+      const res = await this.postMethodRequest(
+        source,
+        "start",
+        REQUEST_SENDING,
+        // A start under a key is bound to the refusal the platform stores, so it is not sent again.
+        { signal, retryTooLarge: idempotencyKey === void 0 },
+        async (files) => {
+          const request = runRequestBody2("start", options, files, parts);
+          const needsLongCeiling = files !== void 0 || parts.api.method_ref !== void 0 || carriesExtraBundle(parts.extensions);
+          throwIfAborted(signal);
+          return this.requestRaw("POST", url, {
+            body: request,
+            timeoutMs: needsLongCeiling ? this.requestTimeoutMs : POLL_REQUEST_TIMEOUT_MS2,
+            idempotencyKey,
+            ...STARTS_RUN
+          });
+        },
+        sending?.initial
       );
-    }
-    return ack;
+      await this.throwIfLifecycleUnavailableOffHosted(res, url);
+      if (res.status < 200 || res.status >= 300) {
+        this.throwApiResponseError("POST", "start", res, STARTS_RUN);
+      }
+      const ack = this.readObjectAnswer("POST", "start", res, STARTS_RUN);
+      if (typeof ack.pipeline_run_id !== "string" || ack.pipeline_run_id === "") {
+        throw this.unreadableAnswer(
+          "POST",
+          `/${API_PREFIX2}/start`,
+          res,
+          "a body that is not the answer the route returns",
+          void 0,
+          STARTS_RUN
+        );
+      }
+      return ack;
+    });
   }
   /**
    * Parse, validate, and dry-run a method — `POST /v1/validate`.
@@ -21970,34 +22530,36 @@ var PipelexApiClient = class {
     }
     const signal = options.signal;
     const sent = await this.treeToSend("validate", forms, REQUEST_SENDING, signal);
-    const res = await this.postMethodRequest(
-      sent,
-      "validate",
-      REQUEST_SENDING,
-      { signal },
-      (files) => {
-        const body = { allow_signatures: allowSignatures };
-        if (files != null) body.files = files;
-        if (methodRef !== void 0) body.method_ref = methodRef;
-        if (methodId !== void 0) body.method_id = methodId;
-        body.render = withValidateMarkdownRender2(options.render);
-        if (options.views !== void 0) {
-          body.views = options.views;
+    return namingWithheld(withheldOf(sent), async () => {
+      const res = await this.postMethodRequest(
+        sent,
+        "validate",
+        REQUEST_SENDING,
+        { signal },
+        (files) => {
+          const body = { allow_signatures: allowSignatures };
+          if (files != null) body.files = files;
+          if (methodRef !== void 0) body.method_ref = methodRef;
+          if (methodId !== void 0) body.method_id = methodId;
+          body.render = withValidateMarkdownRender2(options.render);
+          if (options.views !== void 0) {
+            body.views = options.views;
+          }
+          throwIfAborted(signal);
+          return this.requestRaw("POST", this.url("validate"), {
+            body,
+            timeoutMs: options.timeoutMs,
+            signal
+          });
         }
-        throwIfAborted(signal);
-        return this.requestRaw("POST", this.url("validate"), {
-          body,
-          timeoutMs: options.timeoutMs,
-          signal
-        });
+      );
+      if (res.status < 200 || res.status >= 300) {
+        this.throwApiResponseError("POST", "validate", res);
       }
-    );
-    if (res.status < 200 || res.status >= 300) {
-      this.throwApiResponseError("POST", "validate", res);
-    }
-    return withReadLayouts(
-      withVerdictItems(this.readObjectAnswer("POST", "validate", res))
-    );
+      return withReadLayouts(
+        withReadVerdict(this.readObjectAnswer("POST", "validate", res))
+      );
+    });
   }
   // ── Tools extensions (Pipelex API — `/v1/lint`, `/v1/format`) ─────────
   //
@@ -22327,26 +22889,28 @@ var PipelexApiClient = class {
       signal
     );
     const packages = presentMap(dependencies);
-    const res = await this.postMethodRequest(
-      source,
-      call,
-      REQUEST_SENDING,
-      { signal, readScope: nonEmptyString3(request.read_scope) },
-      (sent) => {
-        const body = { ...rest };
-        if (sent != null) body.files = sent;
-        if (packages !== void 0) body.dependencies = packages;
-        throwIfAborted(signal);
-        return this.requestRaw("POST", this.url(endpoint), {
-          body,
-          timeoutMs: this.crateRequestTimeoutMs(request, sent)
-        });
+    return namingWithheld(withheldOf(source), async () => {
+      const res = await this.postMethodRequest(
+        source,
+        call,
+        REQUEST_SENDING,
+        { signal, readScope: nonEmptyString3(request.read_scope) },
+        (sent) => {
+          const body = { ...rest };
+          if (sent != null) body.files = sent;
+          if (packages !== void 0) body.dependencies = packages;
+          throwIfAborted(signal);
+          return this.requestRaw("POST", this.url(endpoint), {
+            body,
+            timeoutMs: this.crateRequestTimeoutMs(request, sent)
+          });
+        }
+      );
+      if (res.status < 200 || res.status >= 300) {
+        this.throwApiResponseError("POST", endpoint, res);
       }
-    );
-    if (res.status < 200 || res.status >= 300) {
-      this.throwApiResponseError("POST", endpoint, res);
-    }
-    return withVerdictItems(this.readObjectAnswer("POST", endpoint, res));
+      return withReadVerdict(this.readObjectAnswer("POST", endpoint, res));
+    });
   }
   /**
    * The request budget for a crate route's closure (`resolve`, `codegen`, `pipeIo`): the
@@ -22389,11 +22953,11 @@ var PipelexApiClient = class {
     if (res.status < 200 || res.status >= 300) {
       this.throwApiResponseError("GET", endpoint, res);
     }
-    const run = withCheckedDegradation(
+    const run2 = withCheckedDegradation(
       withCheckedProblem(this.readObjectAnswer("GET", endpoint, res))
     );
     const retryAfter = parseRetryAfter(res.headers);
-    return retryAfter !== null ? { ...run, retry_after_seconds: retryAfter } : run;
+    return retryAfter !== null ? { ...run2, retry_after_seconds: retryAfter } : run2;
   }
   /**
    * Read a run's progress snapshot by bare id — `GET /v1/runs/{pipeline_run_id}/progress`.
@@ -22500,7 +23064,9 @@ var PipelexApiClient = class {
     if (res.status < 200 || res.status >= 300) {
       this.throwApiResponseError("GET", endpoint, res);
     }
-    let result = this.readObjectAnswer("GET", endpoint, res, {}, parseExactJson);
+    let result = withPresentContracts(
+      this.readObjectAnswer("GET", endpoint, res, {}, parseExactJson)
+    );
     if (options.followArtifactLinks !== false) {
       result = await followArtifactLinks(this, result, { signal: options.signal });
     }
@@ -22653,41 +23219,46 @@ var PipelexApiClient = class {
     const signal = waitOptions.signal;
     const target = await this.readRunTarget(signal);
     throwIfAborted(signal);
+    const begun = await this.beginRun(options, target, waitOptions, onStarting);
+    if (begun.ack === void 0) return begun.results;
+    const { ack } = begun;
+    return namingWithheld(withheldFilesOf(ack), async () => {
+      onStarted?.(ack);
+      return this.waitForResult(ack.pipeline_run_id, waitOptions);
+    });
+  }
+  /**
+   * `startAndWaitForResult` up to its wait: the tree prepared, then the run started, answering its
+   * acknowledgement, or, on a runner without the durable routes, executed blocking, answering its
+   * results. Either names the files of the tree that stayed home, and so does an error.
+   */
+  async beginRun(options, target, waitOptions, onStarting) {
+    const { signal, loadStoredTexts: loadStoredTexts2 } = waitOptions;
     const durable = target === "hosted" || target === "other" && !this.durableStartDeclined;
     const sending = await this.prepareRunTree(durable ? "start" : "execute", options, signal);
-    if (durable) {
-      let ack;
+    return namingWithheld(withheldOf(sending.source), async () => {
+      throwIfAborted(signal);
+      onStarting?.();
+      if (!durable) {
+        const caller = this.durableStartDeclined ? "fallback" : "bare_runner";
+        return {
+          results: await this.executeBlocking(options, signal, sending, loadStoredTexts2, caller)
+        };
+      }
       try {
-        throwIfAborted(signal);
-        onStarting?.();
-        ack = await this.startRun(options, signal, sending);
+        return { ack: await this.startRun(options, signal, sending) };
       } catch (err) {
         if (target === "hosted") throw err;
         const routeMissing = err instanceof RunLifecycleUnavailableError;
         if (!routeMissing && !declinesCapability2(err, ASYNCHRONOUS_EXECUTION_CAPABILITY)) throw err;
         if (routeMissing) this.durableStartDeclined = true;
-        throwIfAborted(signal);
-        onStarting?.();
-        return this.executeBlocking(
-          options,
-          signal,
-          sending,
-          waitOptions.loadStoredTexts,
-          "fallback"
-        );
       }
-      onStarted?.(ack);
-      return this.waitForResult(ack.pipeline_run_id, waitOptions);
-    }
-    throwIfAborted(signal);
-    onStarting?.();
-    return this.executeBlocking(
-      options,
-      signal,
-      sending,
-      waitOptions.loadStoredTexts,
-      this.durableStartDeclined ? "fallback" : "bare_runner"
-    );
+      throwIfAborted(signal);
+      onStarting?.();
+      return {
+        results: await this.executeBlocking(options, signal, sending, loadStoredTexts2, "fallback")
+      };
+    });
   }
   /**
    * A run's tree prepared once for `startAndWaitForResult`, under `call`'s refusals: the run's
@@ -22698,9 +23269,11 @@ var PipelexApiClient = class {
     const parts = this.runParts(call, options);
     const source = await this.treeToSend(call, parts.forms, REQUEST_SENDING, signal);
     if (source === void 0) return { source, initial: void 0 };
-    const read = /* @__PURE__ */ new Map();
-    const prepared = await this.preparedFilesOf(source, call, REQUEST_SENDING, { signal }, read);
-    return { source, initial: { prepared, read } };
+    return namingWithheld(withheldOf(source), async () => {
+      const read2 = /* @__PURE__ */ new Map();
+      const prepared = await this.preparedFilesOf(source, call, REQUEST_SENDING, { signal }, read2);
+      return { source, initial: { prepared, read: read2 } };
+    });
   }
   // ── Pipelex product surface (hosted management routes) ─────────────────
   //
@@ -22893,7 +23466,9 @@ var PipelexApiClient = class {
    * the publish state. A method never published reads with both `null`, never as an error.
    * `files` lists the draft's tree in tree path order, each file with its SHA-256, its size and a
    * link to its bytes valid for about fifteen minutes, and is empty for an empty draft;
-   * `writeMethodTree` brings the tree to disk.
+   * `writeMethodTree` brings the tree to disk. An integer past `Number.MAX_SAFE_INTEGER` in
+   * `input_data` or `pipe_output` is a `bigint` holding its exact digits, which `writeDraft` and a
+   * run send back unchanged and `JSON.stringify` throws on: use `stringifyExactJson`.
    *
    * **Another organization's public method reads too, in a narrower shape**, a
    * `PublicMethodDetail`: its latest published version, that version's description, categories
@@ -22982,6 +23557,10 @@ var PipelexApiClient = class {
    * moved since is refused with a `409` whose `code` is `pipelex.catalog.update_conflict`, and nothing is
    * written. Without it, last writer wins.
    *
+   * A file of a `directory`, `contents` or `tree` that looks like a secret is left out of what is
+   * sent, so the draft written no longer holds it, even if the draft before did; the answer's
+   * `withheldFiles` names it.
+   *
    * Takes a bare catalog id, as `getMethod` does. Throws `RequestArgumentError` for a draft that
    * gives its tree in no form or in two, or `contents` holding no file, before any request;
    * `MethodFileTransferError` when a file the organization lacks could not be uploaded. Throws
@@ -23014,26 +23593,28 @@ var PipelexApiClient = class {
    * Send a save carrying a method's tree (`createMethod`, `writeDraft`) through the path every
    * request sends a tree by (`postMethodRequest`), its body built by `bodyOf` from the `files`
    * prepared, under `saveTimeoutMs`, and read the stored method it answers as
-   * `requestMethodData` reads it. `signal` is read before each step of the tree's preparation and
+   * `readMethodData` reads it. `signal` is read before each step of the tree's preparation and
    * reaches the save itself, so an abort stops the handshake, the blob route, an upload or the save
    * under way and is thrown as is.
    */
   async saveMethodTree(method, endpoint, call, source, signal, bodyOf) {
-    const res = await this.postMethodRequest(
-      source,
-      call,
-      SAVE_SENDING,
-      { signal },
-      (files) => this.requestRaw(method, this.url(endpoint), {
-        body: bodyOf(files),
-        timeoutMs: this.saveTimeoutMs(files),
-        signal
-      })
-    );
-    if (res.status < 200 || res.status >= 300) {
-      this.throwApiResponseError(method, endpoint, res);
-    }
-    return this.readObjectAnswer(method, endpoint, res);
+    return namingWithheld(withheldOf(source), async () => {
+      const res = await this.postMethodRequest(
+        source,
+        call,
+        SAVE_SENDING,
+        { signal },
+        (files) => this.requestRaw(method, this.url(endpoint), {
+          body: bodyOf(files),
+          timeoutMs: this.saveTimeoutMs(files),
+          signal
+        })
+      );
+      if (res.status < 200 || res.status >= 300) {
+        this.throwApiResponseError(method, endpoint, res);
+      }
+      return this.readMethodData(method, endpoint, res);
+    });
   }
   /**
    * The time limit of a save carrying `files`: the client's request ceiling, as for a `start`
@@ -23117,6 +23698,11 @@ var PipelexApiClient = class {
    * announces, so a tree past one is refused while it is listed, before any file is hashed; the
    * handshake that announces them is asked under `signal`. It is listed once per call: a request
    * sent again sends the tree this listing read.
+   *
+   * Every tree but a `files` map is held to the secret guard here, whatever call sends it
+   * (`screenTree`): a file that looks like a secret is left out and listed as `withheld`, which the
+   * call names to its caller (`namingWithheld`), and a bundle or the root manifest that looks like
+   * one is refused with `SecretFileRefusedError`.
    */
   async treeToSend(call, input, sending, signal) {
     const given = treeFormsGiven(input);
@@ -23134,13 +23720,24 @@ var PipelexApiClient = class {
       throwIfAborted(signal);
       const limits = listerLimitsOf2(announcedTreeLimits2(await this.cachedVersion(signal)));
       throwIfAborted(signal);
-      return { tree: await listDirectoryTree(directory, limits, call) };
+      const tree = await listDirectoryTree(directory, limits, call);
+      return this.screenedTree(call, "directory", tree, sending, signal);
     }
-    if (input.tree != null) return { tree: checkedTreeSource(call, input.tree) };
+    if (input.tree != null) {
+      const tree = checkedTreeSource(call, input.tree);
+      return this.screenedTree(call, "tree", tree, sending, signal);
+    }
     if (input.contents != null) {
-      return { tree: await contentsTreeSource(input.contents, call, sending) };
+      const tree = await contentsTreeSource(input.contents, call, sending);
+      return this.screenedTree(call, "contents", tree, sending, signal);
     }
     return input.files === void 0 ? void 0 : { files: input.files };
+  }
+  /** `tree`, given to `call` as its `form`, without the files that look like secrets (`treeToSend`). */
+  async screenedTree(call, form, tree, sending, signal) {
+    const screened = await screenTree(tree, signal);
+    if (screened.refused) throw secretRefusal(call, form, sending, screened);
+    return { tree: screened.tree, withheld: screened.withheld };
   }
   /**
    * Post a request carrying a method's tree, by `mthds`'s `MthdsApiClient` rule: prepare the
@@ -23164,13 +23761,13 @@ var PipelexApiClient = class {
    * whole, its status unread, with the `files` it carried.
    */
   async postMethodRequest(source, call, sending, options, post, initial) {
-    const read = initial?.read ?? /* @__PURE__ */ new Map();
+    const read2 = initial?.read ?? /* @__PURE__ */ new Map();
     let ready = initial?.prepared;
     const send = async () => {
-      const prepared = ready ?? await this.preparedFilesOf(source, call, sending, options, read);
+      const prepared = ready ?? await this.preparedFilesOf(source, call, sending, options, read2);
       ready = void 0;
       throwIfAborted(options.signal);
-      return this.postWithBlobRetry(prepared, read, post, sending, options);
+      return this.postWithBlobRetry(prepared, read2, post, sending, options);
     };
     const res = await send();
     if (source === void 0 || !("tree" in source) || options.retryTooLarge === false || !isMethodTreeTooLarge2(res.status, res.body)) {
@@ -23186,7 +23783,7 @@ var PipelexApiClient = class {
    * refusal left uncreated; any other answer, or a list naming a blob the tree does not hold, is
    * answered as it came.
    */
-  async postWithBlobRetry(prepared, read, post, sending, options) {
+  async postWithBlobRetry(prepared, read2, post, sending, options) {
     const res = await post(prepared.files);
     const tree = prepared.byHashTree;
     if (tree === void 0) return res;
@@ -23201,7 +23798,7 @@ var PipelexApiClient = class {
       options.readScope,
       options.signal
     );
-    await this.uploadMissing(tree, asked, read, sending, options.signal);
+    await this.uploadMissing(tree, asked, read2, sending, options.signal);
     throwIfAborted(options.signal);
     return post(prepared.files);
   }
@@ -23209,12 +23806,12 @@ var PipelexApiClient = class {
    * The `files` a request or a save sends for `source`: a `files` map prepared (`prepareMap`), a
    * tree prepared (`prepareTree`), or none. A `files: null`, which empties a draft, is sent as is.
    */
-  async preparedFilesOf(source, call, sending, options, read) {
+  async preparedFilesOf(source, call, sending, options, read2) {
     if (source === void 0) return { files: void 0, byHashTree: void 0 };
     if ("files" in source) {
-      return source.files === null ? { files: null, byHashTree: void 0 } : this.prepareMap(source.files, sending, options, read);
+      return source.files === null ? { files: null, byHashTree: void 0 } : this.prepareMap(source.files, sending, options, read2);
     }
-    return this.prepareTree(source.tree, call, sending, options, read);
+    return this.prepareTree(source.tree, call, sending, options, read2);
   }
   /**
    * Make a `files` map one the platform takes inline — for a caller posting a map to a route of
@@ -23264,7 +23861,7 @@ var PipelexApiClient = class {
    * says the handshake that declared the store is stale, so it is forgotten and the map prepared
    * once more on a fresh one, as `prepareTree` does.
    */
-  async prepareMap(files, sending, options, read, retried = false) {
+  async prepareMap(files, sending, options, read2, retried = false) {
     const { signal, readScope } = options;
     const asGiven = { files, byHashTree: void 0 };
     if (!isPlainObject(files) || !carriesInlineEntry(files)) return asGiven;
@@ -23282,11 +23879,11 @@ var PipelexApiClient = class {
     } catch (err) {
       if (!retried && err instanceof ApiResponseError && err.status === 404) {
         this.forgetHandshake();
-        return this.prepareMap(files, sending, options, read, true);
+        return this.prepareMap(files, sending, options, read2, true);
       }
       throw err;
     }
-    await this.uploadMissing(tree, asked, read, sending, signal);
+    await this.uploadMissing(tree, asked, read2, sending, signal);
     return { files: withEntriesByHash(files, tree), byHashTree: tree };
   }
   /**
@@ -23296,8 +23893,8 @@ var PipelexApiClient = class {
    * When the handshake declares a blob store, a tree whose inline map weighs no more than the
    * inline threshold travels inline, measured as the request spends it, its JSON with no
    * whitespace in UTF-8; the threshold is the lower of 256 KiB (`INLINE_TREE_MAX_BYTES`) and the
-   * `max_inline_bytes` the handshake announces, and a tree whose files alone pass it is not read
-   * to be weighed. A heavier tree travels by hash: `POST /v1/blobs/missing` is asked which files
+   * `max_inline_bytes` the handshake announces, and a tree whose files alone pass it is not
+   * encoded to be weighed. A heavier tree travels by hash: `POST /v1/blobs/missing` is asked which files
    * the receiver lacks, naming the tree's digest, each one it lacks is uploaded once, and every
    * file travels by hash. A `404` from the blob route says the handshake that declared the store
    * is stale, so it is forgotten and the tree prepared once more on a fresh one. When the
@@ -23309,7 +23906,7 @@ var PipelexApiClient = class {
    * before each read, the handshake, the blob route and each upload, and is passed to each of
    * them, so an abort also stops a request or an upload under way.
    */
-  async prepareTree(tree, call, sending, options, read, retried = false) {
+  async prepareTree(tree, call, sending, options, read2, retried = false) {
     const { signal, readScope } = options;
     if (tree.files.length === 0) throw emptyTreeRefusal(call, "a tree", sending);
     throwIfAborted(signal);
@@ -23317,12 +23914,12 @@ var PipelexApiClient = class {
     throwIfAborted(signal);
     const announced = announcedTreeLimits2(version);
     if (!declaresBlobStore2(version)) {
-      const files = await inlineWithin(tree, call, sending, announced.maxInlineBytes, read, signal);
+      const files = await inlineWithin(tree, call, sending, announced.maxInlineBytes, read2, signal);
       return { files, byHashTree: void 0 };
     }
     const threshold = inlineThreshold(announced);
     if (treeTotalSize2(tree) <= threshold) {
-      const inline = inlineFilesOf2(tree, await readTreeBytesInto(tree, read, signal));
+      const inline = inlineFilesOf2(tree, await readTreeBytesInto(tree, read2, signal));
       if (inlineMapBytes2(inline) <= threshold) return { files: inline, byHashTree: void 0 };
     }
     throwIfAborted(signal);
@@ -23336,11 +23933,11 @@ var PipelexApiClient = class {
     } catch (err) {
       if (!retried && err instanceof ApiResponseError && err.status === 404) {
         this.forgetHandshake();
-        return this.prepareTree(tree, call, sending, options, read, true);
+        return this.prepareTree(tree, call, sending, options, read2, true);
       }
       throw err;
     }
-    await this.uploadMissing(tree, asked, read, sending, signal);
+    await this.uploadMissing(tree, asked, read2, sending, signal);
     return { files: hashMethodFiles2(tree), byHashTree: tree };
   }
   /**
@@ -23382,7 +23979,7 @@ var PipelexApiClient = class {
    * has aborted, no further blob is read or sent, the uploads in flight are stopped, and the abort
    * is thrown rather than a transfer failure.
    */
-  async uploadMissing(tree, asked, read, sending, userSignal) {
+  async uploadMissing(tree, asked, read2, sending, userSignal) {
     const missing = asked.result.missing;
     const byBlob = fileByBlob2(tree);
     const strangers = missing.filter((blob) => byBlob.get(blob.sha256)?.size !== blob.size).map((blob) => blob.sha256);
@@ -23398,7 +23995,7 @@ var PipelexApiClient = class {
     try {
       await forEachConcurrently2(missing, MAX_CONCURRENT_TRANSFERS, async (blob, signal) => {
         linked ??= eitherSignal(signal, userSignal);
-        await this.uploadOne(tree, blob, byBlob, read, sending, linked.signal, userSignal);
+        await this.uploadOne(tree, blob, byBlob, read2, sending, linked.signal, userSignal);
       });
     } catch (err) {
       if (userSignal?.aborted === true) throw userSignal.reason;
@@ -23408,10 +24005,10 @@ var PipelexApiClient = class {
     }
   }
   /** Read, check and upload one missing blob (see `uploadMissing`). */
-  async uploadOne(tree, blob, byBlob, read, sending, signal, userSignal) {
+  async uploadOne(tree, blob, byBlob, read2, sending, signal, userSignal) {
     const file = byBlob.get(blob.sha256);
     throwIfAborted(userSignal);
-    const bytes = read?.get(file.path) ?? await tree.readFile(file.path);
+    const bytes = read2?.get(file.path) ?? await tree.readFile(file.path);
     const bytesSha256 = await sha256Hex2(bytes);
     if (bytes.length !== blob.size || bytesSha256 !== blob.sha256) {
       throw new RequestArgumentError(
@@ -23503,7 +24100,8 @@ var PipelexApiClient = class {
     const { answer, outcome, subject } = this.readVerdict("POST", endpoint, res, {
       verdict: "a publish result",
       outcomes: ["published", "unchanged", "refused"],
-      member: "method"
+      member: "method",
+      parse: parseExactJson
     });
     const method = subject;
     if (outcome !== "refused") {
@@ -23527,7 +24125,7 @@ var PipelexApiClient = class {
     return {
       ...answer,
       outcome,
-      validation: withVerdictItems(validation),
+      validation: withReadVerdict(validation),
       method
     };
   }
@@ -24034,7 +24632,8 @@ var PipelexApiClient = class {
     if (fault2 !== null) {
       throw this.unreadableAnswer("GET", `/${API_PREFIX2}/${endpoint}`, res, `a showcase ${fault2}`);
     }
-    return answer;
+    const detail = answer;
+    return { ...detail, document: withPresentContracts(detail.document) };
   }
   /**
    * Set which catalogs of a method have their layouts switched off —
@@ -24276,7 +24875,13 @@ var PipelexApiClient = class {
     }
     const idempotencyKey = idempotencyKeyOf(options, "copy the method");
     const res = await this.requestProductAnswer("POST", endpoint, body, { idempotencyKey });
-    const answer = this.readObjectAnswer("POST", endpoint, res);
+    const answer = this.readObjectAnswer(
+      "POST",
+      endpoint,
+      res,
+      {},
+      parseExactJson
+    );
     let fault2;
     switch (answer.outcome) {
       case "copied":
@@ -24487,7 +25092,7 @@ var PipelexApiClient = class {
     const call = "recordMethodExampleLatestRun";
     const endpoint = `${methodExamplePath(methodId, exampleId, call)}/latest-run`;
     const { run_id: runId, input_revision: revision } = input ?? {};
-    const run = requireNonEmptyId(runId, call, RECORD_RUN_ID_ARGUMENT);
+    const run2 = requireNonEmptyId(runId, call, RECORD_RUN_ID_ARGUMENT);
     if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
       throw argumentRefusal(
         call,
@@ -24500,7 +25105,7 @@ var PipelexApiClient = class {
       );
     }
     const res = await this.requestProductAnswer("PUT", endpoint, {
-      run_id: run,
+      run_id: run2,
       input_revision: revision
     });
     const { answer, outcome, subject } = this.readVerdict("PUT", endpoint, res, {
@@ -25876,7 +26481,13 @@ var PipelexApiClient = class {
       body.expected_updated_at = token;
     }
     const res = await this.requestProductAnswer("POST", endpoint, body);
-    const answer = this.readObjectAnswer("POST", endpoint, res);
+    const answer = this.readObjectAnswer(
+      "POST",
+      endpoint,
+      res,
+      {},
+      parseExactJson
+    );
     let fault2;
     if (!DRAFT_FILE_BLOBS.includes(answer.blob)) {
       fault2 = `whose \`blob\` is not ${inWords(
@@ -26145,9 +26756,9 @@ var PipelexApiClient = class {
    */
   async getRunWebhookDelivery(runId, deliveryId) {
     const call = "getRunWebhookDelivery";
-    const run = idPathSegment(runId, call, RUN_ID_ARGUMENT);
+    const run2 = idPathSegment(runId, call, RUN_ID_ARGUMENT);
     const delivery = idPathSegment(deliveryId, call, DELIVERY_ID_ARGUMENT);
-    return this.requestProductObject("GET", `runs/${run}/webhook-deliveries/${delivery}`);
+    return this.requestProductObject("GET", `runs/${run2}/webhook-deliveries/${delivery}`);
   }
   /**
    * Send a settled delivery again — `POST /v1/runs/{id}/webhook-deliveries/{delivery_id}/replay`:
@@ -26180,9 +26791,9 @@ var PipelexApiClient = class {
    */
   async replayRunWebhookDelivery(runId, deliveryId, options = {}) {
     const call = "replayRunWebhookDelivery";
-    const run = idPathSegment(runId, call, RUN_ID_ARGUMENT);
+    const run2 = idPathSegment(runId, call, RUN_ID_ARGUMENT);
     const delivery = idPathSegment(deliveryId, call, DELIVERY_ID_ARGUMENT);
-    const endpoint = `runs/${run}/webhook-deliveries/${delivery}/replay`;
+    const endpoint = `runs/${run2}/webhook-deliveries/${delivery}/replay`;
     const idempotencyKey = idempotencyKeyOf(options, "replay the delivery");
     const res = await this.requestProductAnswer("POST", endpoint, void 0, { idempotencyKey });
     return this.readObjectAnswer("POST", endpoint, res);
@@ -26346,6 +26957,9 @@ function carriesLargeInlineTree(files) {
     return false;
   }
 }
+function withheldOf(source) {
+  return source !== void 0 && "tree" in source ? source.withheld : [];
+}
 function runRequestBody2(call, options, files, parts) {
   const dropNull = call === "start";
   return {
@@ -26383,7 +26997,7 @@ function checkedTreeSource(call, value) {
   }
   return value;
 }
-async function inlineWithin(tree, call, sending, maxInlineBytes, read, signal) {
+async function inlineWithin(tree, call, sending, maxInlineBytes, read2, signal) {
   if (maxInlineBytes !== void 0 && treeTotalSize2(tree) > maxInlineBytes) {
     throw inlineLimitRefusal(
       call,
@@ -26393,7 +27007,7 @@ async function inlineWithin(tree, call, sending, maxInlineBytes, read, signal) {
       maxInlineBytes
     );
   }
-  const inline = inlineFilesOf2(tree, await readTreeBytesInto(tree, read, signal));
+  const inline = inlineFilesOf2(tree, await readTreeBytesInto(tree, read2, signal));
   if (maxInlineBytes !== void 0) {
     const weight = inlineMapBytes2(inline);
     if (weight > maxInlineBytes) {
@@ -26716,22 +27330,22 @@ function runResultConflict(runId, res) {
     error: isProblem(nested) ? nested : null
   };
 }
-function withVerdictItems(answer) {
+function withReadVerdict(answer) {
   if (!isPlainObject(answer)) return answer;
-  const read = { ...answer };
-  if (answer.is_valid === false) read.errors = readProblemItems(answer.errors);
-  else if (Object.hasOwn(answer, "warnings")) read.warnings = readProblemItems(answer.warnings);
-  return read;
+  const read2 = { ...answer };
+  if (answer.is_valid === false) read2.errors = readProblemItems(answer.errors);
+  else if (Object.hasOwn(answer, "warnings")) read2.warnings = readProblemItems(answer.warnings);
+  return withPresentContracts(read2);
 }
 function withReadLayouts(answer) {
   if (!isPlainObject(answer) || answer.is_valid !== true || !Object.hasOwn(answer, "layouts")) {
     return answer;
   }
-  const read = { ...answer };
+  const read2 = { ...answer };
   const layouts = readMethodLayouts(answer.layouts);
-  if (layouts.length === 0) delete read.layouts;
-  else read.layouts = layouts;
-  return read;
+  if (layouts.length === 0) delete read2.layouts;
+  else read2.layouts = layouts;
+  return read2;
 }
 function sentMembers(members, source) {
   const sent = {};
@@ -26808,9 +27422,9 @@ function brandingTemplatesPath(orgId, call) {
 function brandingKitsPath(orgId, call) {
   return `organizations/${idPathSegment(orgId, call, ORG_ID_ARGUMENT)}/branding/kits`;
 }
-function withCheckedDegradation(run) {
-  if (!Object.hasOwn(run, "degradation")) return run;
-  return { ...run, degradation: readRunDegradation(run.degradation) };
+function withCheckedDegradation(run2) {
+  if (!Object.hasOwn(run2, "degradation")) return run2;
+  return { ...run2, degradation: readRunDegradation(run2.degradation) };
 }
 function knownRunStatus(value) {
   return typeof value === "string" && RUN_STATUSES.includes(value) ? value : void 0;
